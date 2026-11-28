@@ -627,20 +627,6 @@ export const ProjectsPage: React.FC = () => {
                   {TASK_STATUSES.map((s) => <option key={s} value={s}>{thLabel(s)}</option>)}
                 </Select>
                 <Badge tone={statusTone(activeTask.priority)}>ความสำคัญ: {thLabel(activeTask.priority)}</Badge>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() =>
-                    startTimer({
-                      taskId: activeTask.id,
-                      projectId: activeTask.projectId,
-                      clientId: activeTask.clientId,
-                      description: activeTask.title,
-                    })
-                  }
-                >
-                  <Clock className="w-3.5 h-3.5" /> จับเวลางานนี้
-                </Button>
               </div>
               {activeTask.dependsOnTaskId && (
                 <Badge tone="purple">

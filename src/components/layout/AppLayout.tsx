@@ -61,7 +61,6 @@ const NAV_GROUPS = [
     label: 'บริหารจัดการและอัตโนมัติ',
     items: [
       { to: '/automations', label: 'งานประจำและอัตโนมัติ', icon: Repeat },
-      { to: '/time-tracking', label: 'บันทึกเวลาและภาระงาน', icon: Timer },
       { to: '/availability', label: 'ตารางความพร้อมทีม', icon: UserCheck },
       { to: '/employees', label: 'พนักงานและการลา', icon: Users },
       { to: '/meetings', label: 'การประชุมและสรุปงาน', icon: Video },
@@ -434,7 +433,6 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                     { label: 'สร้างงาน (Task)', to: '/projects?new=task' },
                     { label: 'เพิ่มบรีฟกราฟิก', to: '/creative?new=1' },
                     { label: 'เพิ่มแพลนบทความ', to: '/content?new=1' },
-                    { label: 'บันทึกเวลาทำงาน', to: '/time-tracking' },
                     { label: 'นัดหมายการประชุม', to: '/meetings?new=1' },
                   ].map((item) => (
                     <button
