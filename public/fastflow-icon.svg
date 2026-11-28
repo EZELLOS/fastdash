@@ -1,0 +1,19 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fastflowGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#402D7F" />
+      <stop offset="100%" stop-color="#6349B5" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#fastflowGrad)" />
+  <g transform="translate(88, 88) scale(12)">
+    <path
+      d="M5 8.5H20.5C21.6 8.5 22.3 9.7 21.7 10.6L19.6 13.8H11.2L8.4 18.2H5.8C4.8 18.2 4.2 17.1 4.7 16.2L7.2 12.2H5C4.2 12.2 3.5 11.5 3.5 10.7V10C3.5 9.2 4.2 8.5 5 8.5Z"
+      fill="#FFFFFF"
+    />
+    <path
+      d="M12.5 15.8H22.5C23.5 15.8 24.1 16.9 23.5 17.8L20.4 22.4C20 23 19.3 23.3 18.6 23.3H10.5C9.5 23.3 8.9 22.2 9.5 21.3L12.5 15.8Z"
+      fill="#C7B7F5"
+    />
+  </g>
+</svg>
