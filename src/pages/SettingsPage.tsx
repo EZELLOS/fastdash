@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Shield,
   Database,
@@ -9,6 +10,7 @@ import {
   FileSpreadsheet,
   Building2,
   CheckCircle2,
+  BookOpen,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -39,6 +41,7 @@ const ROLE_MATRIX = [
 
 export const SettingsPage: React.FC = () => {
   const { db, updateSettings, updateEmployee, resetDemoData, pushToast } = useAgency();
+  const navigate = useNavigate();
 
   const [tab, setTab] = useState('general');
   const [companyName, setCompanyName] = useState(db.settings.companyName);
@@ -225,6 +228,11 @@ export const SettingsPage: React.FC = () => {
       <PageHeader
         title="ตั้งค่าระบบและการบริหารจัดการ"
         description="จัดการข้อมูลบริษัท สิทธิ์ผู้ใช้งานตามบทบาท (RBAC) การเชื่อมต่อ Supabase และบันทึกการใช้งานระบบ"
+        actions={
+          <Button variant="secondary" onClick={() => navigate('/guide')}>
+            <BookOpen className="w-4 h-4" /> คู่มือการใช้งานระบบ
+          </Button>
+        }
       />
 
       <Tabs

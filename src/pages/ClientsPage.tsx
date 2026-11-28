@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   Edit2,
   Upload,
-  ExternalLink,
+  Copy,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -41,7 +41,7 @@ const SERVICE_TYPES: ServiceType[] = [
 ];
 
 export const ClientsPage: React.FC = () => {
-  const { db, currentUser, canSeeAllClients, canAccessClient, addClient, updateClient, deleteClient } = useAgency();
+  const { db, currentUser, canSeeAllClients, canAccessClient, addClient, updateClient, deleteClient, pushToast } = useAgency();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -251,6 +251,7 @@ export const ClientsPage: React.FC = () => {
           const projectCount = db.projects.filter((p) => p.clientId === client.id).length;
           const artworkCount = db.artworks.filter((a) => a.clientId === client.id).length;
           const siteCount = db.websites.filter((w) => w.clientId === client.id).length;
+          const portalUrl = `${window.location.origin}/portal/${client.id}`;
           return (
             <Card key={client.id} className="p-5 flex flex-col justify-between gap-4 hover:border-[#C7B7F5] hover:shadow-soft-md transition-all">
               <div>
@@ -337,10 +338,13 @@ export const ClientsPage: React.FC = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => navigate(`/portal/${client.id}`)}
-                    title="เปิด Client Portal สำหรับแชร์ให้ลูกค้า"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(portalUrl);
+                      pushToast(`คัดลอกลิงก์พอร์ทัลรวมของ ${client.brandName} แล้ว`);
+                    }}
+                    title="คัดลอกลิงก์พอร์ทัลรวมของลูกค้า"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#402D7F]" />
+                    <Copy className="w-3.5 h-3.5 text-[#402D7F]" />
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => openEditModal(client)} title="แก้ไขข้อมูลลูกค้า">
                     <Edit2 className="w-3.5 h-3.5" />

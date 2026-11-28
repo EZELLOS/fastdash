@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ThumbsUp,
@@ -23,6 +23,7 @@ import {
   Card,
   Input,
   ProgressBar,
+  Select,
   Tabs,
   ToastContainer,
   statusTone,
@@ -44,9 +45,14 @@ const CONTENT_STAGES: { value: ContentWorkflowStatus; label: string; color: stri
 
 export const ClientPortalPage: React.FC = () => {
   const { clientId } = useParams<{ clientId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { db, submitClientPortalDecision, updateArtwork, toasts, dismissToast, pushToast } = useAgency();
+  const { db, submitClientPortalDecision, updateArtwork, updateContentItem, toasts, dismissToast, pushToast } = useAgency();
 
+  const focusedArtId = searchParams.get('art');
+  const focusedArtIdsParam = searchParams.get('arts');
+  const focusedView = searchParams.get('view');
+  const focusedSiteId = searchParams.get('site');
   const [tab, setTab] = useState<'review' | 'content' | 'projects' | 'websites'>('review');
   const [feedbackMap, setFeedbackMap] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
@@ -121,6 +127,424 @@ export const ClientPortalPage: React.FC = () => {
             <ArrowLeft className="w-4 h-4" /> กลับหน้าหลัก Fastflow
           </Button>
         </Card>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // 1. INTERACTIVE CLIENT ARTICLE TABLE MODE (/portal/:clientId?view=content&site=:siteId)
+  // =========================================================================
+  if (focusedView === 'content') {
+    const siteObj = focusedSiteId ? clientWebsites.find((w) => w.id === focusedSiteId) : null;
+    const sheetRows = focusedSiteId
+      ? clientContent.filter((c) => c.websiteId === focusedSiteId)
+      : clientContent;
+
+    const CLIENT_CONTENT_STATUSES: { value: ContentWorkflowStatus; label: string }[] = [
+      { value: 'Planning', label: 'วางแผน' },
+      { value: 'Writing', label: 'กำลังเขียน' },
+      { value: 'Reviewing', label: 'รอลูกค้าตรวจ' },
+      { value: 'Scheduled', label: 'อนุมัติแล้ว (พร้อมลง)' },
+      { value: 'Published', label: 'เผยแพร่แล้ว' },
+    ];
+
+    return (
+      <div className="min-h-screen bg-ambient-mesh">
+        <header className="sticky top-0 z-30 liquid-glass border-b border-white/75">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {client.logoUrl ? (
+                <img
+                  src={client.logoUrl}
+                  alt={client.brandName}
+                  className="h-8 w-8 rounded-[9px] object-cover border border-[#ECE9F3] bg-white shrink-0"
+                />
+              ) : (
+                <div
+                  style={{ backgroundColor: client.logoColor }}
+                  className="h-8 w-8 rounded-[9px] text-white font-bold text-[12px] flex items-center justify-center shrink-0"
+                >
+                  {client.brandName.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-bold text-[#28243A] truncate">
+                  {client.brandName} {siteObj ? `· ${siteObj.domain.domainName}` : ''}
+                </p>
+                <p className="text-[10.5px] text-[#77738A]">ตารางตรวจและอนุมัติบทความสำหรับลูกค้า</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button variant="outline" size="sm" onClick={handleCopyLink}>
+                {copied ? <Check className="w-3.5 h-3.5 text-[#39B982]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setSearchParams({}, { replace: true })}>
+                ดูพอร์ทัลรวม
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+          <Card className="p-4 sm:p-5 bg-gradient-banner border-[#E7DFFC] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-[18px] sm:text-[20px] font-bold text-[#28243A]">
+                ตารางบทความ · {client.brandName}
+              </h1>
+              <p className="text-[12.5px] text-[#77738A] mt-0.5">
+                คลิกที่ชื่อบทความเพื่อเปิดอ่านลิงก์เอกสาร (Google Docs) และสามารถเปลี่ยนสถานะหรือกดอนุมัติในตารางได้ทันที
+              </p>
+            </div>
+            <Badge tone="purple">ทั้งหมด {sheetRows.length} บทความ</Badge>
+          </Card>
+
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[720px]">
+                <thead>
+                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                    <th className="py-3 px-4 w-10">#</th>
+                    <th className="py-3 px-4">หัวข้อบทความ &amp; ลิงก์เอกสาร</th>
+                    <th className="py-3 px-4 w-36">คีย์เวิร์ด</th>
+                    <th className="py-3 px-4 w-28">วันที่ลง</th>
+                    <th className="py-3 px-4 w-48">สถานะ (ลูกค้าแก้ได้)</th>
+                    <th className="py-3 px-4 w-36 text-right">อนุมัติไว</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1EEF7] text-[13px]">
+                  {sheetRows.map((item, idx) => {
+                    const isApprovedOrLive =
+                      item.status === 'Scheduled' || item.status === 'Published';
+                    return (
+                      <tr key={item.id} className="hover:bg-[#F8F6FD]/60">
+                        <td className="py-3 px-4 text-[#A5A1B2] font-medium">{idx + 1}</td>
+                        <td className="py-3 px-4 space-y-1">
+                          <p className="font-semibold text-[#28243A] leading-snug">{item.topic}</p>
+                          {item.articleUrl ? (
+                            <a
+                              href={item.articleUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EBF3FF] text-[#1A56DB] hover:bg-[#DBEAFE] text-[11.5px] font-medium transition-colors"
+                            >
+                              <FileText className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate max-w-[260px]">
+                                {item.docTitle || 'เปิดอ่านเอกสารบทความ'}
+                              </span>
+                              <ExternalLink className="w-3 h-3 shrink-0" />
+                            </a>
+                          ) : (
+                            <span className="text-[11px] text-[#A5A1B2]">ยังไม่มีลิงก์เอกสารแนบ</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-[12px] text-[#77738A]">
+                          {item.targetKeyword || '—'}
+                        </td>
+                        <td className="py-3 px-4 text-[12px] text-[#77738A] whitespace-nowrap">
+                          {item.publishDate ? formatDate(item.publishDate) : '—'}
+                        </td>
+                        <td className="py-3 px-4">
+                          <Select
+                            value={item.status}
+                            onChange={(e) => {
+                              const nextSt = e.target.value as ContentWorkflowStatus;
+                              updateContentItem(item.id, { status: nextSt });
+                              if (nextSt === 'Scheduled' || nextSt === 'Published') {
+                                triggerCelebration();
+                              }
+                              pushToast('อัปเดตสถานะบทความแล้ว', item.topic);
+                            }}
+                            className="h-8 text-[12px] bg-white"
+                          >
+                            {CLIENT_CONTENT_STATUSES.map((st) => (
+                              <option key={st.value} value={st.value}>
+                                {st.label}
+                              </option>
+                            ))}
+                          </Select>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {isApprovedOrLive ? (
+                            <Badge tone="success">
+                              <CheckCircle2 className="w-3 h-3" /> อนุมัติแล้ว
+                            </Badge>
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                updateContentItem(item.id, { status: 'Scheduled' });
+                                triggerCelebration();
+                                pushToast('อนุมัติบทความแล้ว', item.topic);
+                              }}
+                            >
+                              <ThumbsUp className="w-3 h-3" /> อนุมัติ
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {sheetRows.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-[#A5A1B2]">
+                        ยังไม่มีบทความในตารางนี้
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <footer className="text-center text-[11.5px] text-[#A5A1B2] py-2">
+            Fastflow Client Content Sheet · {client.brandName}
+          </footer>
+        </main>
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // 2. FOCUSED SINGLE OR MULTI-SELECTED ARTWORKS MODE (?art=id or ?arts=id1,id2)
+  // =========================================================================
+  const selectedIdsList = focusedArtIdsParam
+    ? focusedArtIdsParam.split(',').map((s) => s.trim()).filter(Boolean)
+    : focusedArtId
+    ? [focusedArtId]
+    : [];
+  const selectedArtworks =
+    selectedIdsList.length > 0
+      ? clientArtworks.filter((a) => selectedIdsList.includes(a.id))
+      : [];
+
+  if (selectedArtworks.length > 0) {
+    return (
+      <div className="min-h-screen bg-ambient-mesh">
+        <header className="sticky top-0 z-30 liquid-glass border-b border-white/75">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {client.logoUrl ? (
+                <img
+                  src={client.logoUrl}
+                  alt={client.brandName}
+                  className="h-8 w-8 rounded-[9px] object-cover border border-[#ECE9F3] bg-white shrink-0"
+                />
+              ) : (
+                <div
+                  style={{ backgroundColor: client.logoColor }}
+                  className="h-8 w-8 rounded-[9px] text-white font-bold text-[12px] flex items-center justify-center shrink-0"
+                >
+                  {client.brandName.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-bold text-[#28243A] truncate">{client.brandName}</p>
+                <p className="text-[10.5px] text-[#77738A]">
+                  ตรวจและอนุมัติงานกราฟิก ({selectedArtworks.length} ชิ้นงาน)
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <Button variant="outline" size="sm" onClick={handleCopyLink}>
+                {copied ? <Check className="w-3.5 h-3.5 text-[#39B982]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setSearchParams({}, { replace: true })}>
+                ดูงานทั้งหมด
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {selectedArtworks.map((focusedArtwork) => {
+            const key = `art-${focusedArtwork.id}`;
+            const isAlreadyApproved =
+              focusedArtwork.status === 'Approved' || focusedArtwork.status === 'Completed';
+            return (
+              <Card key={focusedArtwork.id} className="overflow-hidden">
+                <div className="p-4 sm:p-5 border-b border-[#F1EEF7] flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h1 className="text-[17px] sm:text-[19px] font-bold text-[#28243A] leading-snug">
+                      {focusedArtwork.name}
+                    </h1>
+                    <p className="text-[12px] text-[#77738A] mt-0.5">
+                      {focusedArtwork.artworkType} · {focusedArtwork.dimensions} · กำหนดส่ง{' '}
+                      {formatDate(focusedArtwork.deadline)}
+                    </p>
+                  </div>
+                  <Badge tone={isAlreadyApproved ? 'success' : 'purple'}>
+                    {thLabel(focusedArtwork.status)}
+                  </Badge>
+                </div>
+
+                <div className="p-4 sm:p-5 bg-[#F8F6FD] border-b border-[#ECE9F3]">
+                  {focusedArtwork.imageUrl ? (
+                    <ArtworkPinCanvas
+                      imageUrl={focusedArtwork.imageUrl}
+                      alt={focusedArtwork.name}
+                      pins={focusedArtwork.pinComments ?? []}
+                      authorName={`${client.brandName} (ลูกค้า)`}
+                      onChangePins={(nextPins) => {
+                        updateArtwork(focusedArtwork.id, { pinComments: nextPins });
+                        pushToast('บันทึกหมุดจุดแก้แล้ว', 'ทีมดีไซเนอร์จะเห็นจุดที่คุณปักไว้ทันที');
+                      }}
+                      onOpenFullscreen={() => setFullscreenArtId(focusedArtwork.id)}
+                      boxHeightClass="h-72 sm:h-96"
+                    />
+                  ) : (
+                    <div
+                      style={{ background: focusedArtwork.previewGradient }}
+                      className="h-56 rounded-[12px] p-6 text-white flex flex-col justify-between"
+                    >
+                      <span className="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full w-fit">
+                        ยังไม่ได้อัปโหลดภาพตัวอย่าง
+                      </span>
+                      <h2 className="text-[20px] font-bold">{focusedArtwork.name}</h2>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  {focusedArtwork.textDesign?.trim() && (
+                    <div className="p-3.5 rounded-[11px] bg-[#F8F6FD] border border-[#ECE9F3] space-y-1">
+                      <p className="text-[11.5px] font-semibold text-[#402D7F]">
+                        ข้อความบนภาพ (Text Design)
+                      </p>
+                      <p className="text-[13px] text-[#28243A] whitespace-pre-wrap leading-relaxed">
+                        {focusedArtwork.textDesign}
+                      </p>
+                    </div>
+                  )}
+
+                  {focusedArtwork.description?.trim() && (
+                    <p className="text-[13px] text-[#77738A] leading-relaxed">
+                      {focusedArtwork.description}
+                    </p>
+                  )}
+
+                  {isAlreadyApproved ? (
+                    <div className="p-3.5 rounded-[12px] bg-[#E6F7EF] border border-[#C6EBD7] flex items-center gap-2.5 text-[#177A4D]">
+                      <CheckCircle2 className="w-5 h-5 shrink-0" />
+                      <div>
+                        <p className="text-[13.5px] font-bold">อนุมัติงานชิ้นนี้เรียบร้อยแล้ว</p>
+                        <p className="text-[12px]">ขอบคุณครับ ทีมงานจะดำเนินการขั้นตอนถัดไปทันที</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3 pt-2 border-t border-[#F1EEF7]">
+                      <p className="text-[12px] text-[#77738A]">
+                        แตะบนรูปด้านบนเพื่อปักหมุดจุดแก้ หรือพิมพ์ความคิดเห็นเพิ่มเติมด้านล่างได้เลยครับ
+                      </p>
+                      <Input
+                        value={feedbackMap[key] ?? ''}
+                        onChange={(e) =>
+                          setFeedbackMap((prev) => ({ ...prev, [key]: e.target.value }))
+                        }
+                        placeholder="พิมพ์ความคิดเห็น หรือจุดที่ต้องการให้แก้ไขเพิ่มเติม..."
+                      />
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            const openPins = (focusedArtwork.pinComments ?? []).filter(
+                              (p) => !p.resolved
+                            );
+                            const note =
+                              feedbackMap[key]?.trim() ||
+                              (openPins.length > 0
+                                ? `ปักหมุดจุดแก้บนภาพ ${openPins.length} จุด: ${openPins
+                                    .map((p, i) => `#${i + 1} ${p.comment}`)
+                                    .join(' | ')}`
+                                : '');
+                            if (!note) {
+                              pushToast(
+                                'กรุณาปักหมุดบนภาพหรือพิมพ์จุดที่ต้องการแก้ไข',
+                                undefined,
+                                'warning'
+                              );
+                              return;
+                            }
+                            submitClientPortalDecision(
+                              client.id,
+                              'Artwork',
+                              focusedArtwork.id,
+                              'Revision Requested',
+                              note
+                            );
+                            setFeedbackMap((prev) => ({ ...prev, [key]: '' }));
+                          }}
+                        >
+                          <RotateCcw className="w-4 h-4" /> ส่งจุดแก้ไข
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            submitClientPortalDecision(
+                              client.id,
+                              'Artwork',
+                              focusedArtwork.id,
+                              'Approved',
+                              feedbackMap[key] ?? ''
+                            );
+                            triggerCelebration();
+                            setFeedbackMap((prev) => ({ ...prev, [key]: '' }));
+                          }}
+                        >
+                          <ThumbsUp className="w-4 h-4" /> อนุมัติงานนี้
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
+
+          <footer className="text-center text-[11.5px] text-[#A5A1B2] py-2">
+            Fastflow Client Review · {client.brandName}
+          </footer>
+        </main>
+
+        {fullscreenArtId && (() => {
+          const fsArt = selectedArtworks.find((a) => a.id === fullscreenArtId);
+          if (!fsArt?.imageUrl) return null;
+          return (
+            <div
+              onClick={() => setFullscreenArtId(null)}
+              className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-6 overflow-y-auto"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-6xl bg-white rounded-[18px] p-3.5 sm:p-5 shadow-2xl space-y-3 max-h-[94dvh] overflow-y-auto"
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F1EEF7]">
+                  <div className="min-w-0">
+                    <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{fsArt.name}</h3>
+                    <p className="text-[11px] text-[#77738A]">
+                      แตะบนรูปเพื่อปักหมุดจุดแก้ · ถ่าง 2 นิ้วหรือหมุนลูกกลิ้งเพื่อซูม
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => setFullscreenArtId(null)}>
+                    ปิด
+                  </Button>
+                </div>
+                <ArtworkPinCanvas
+                  imageUrl={fsArt.imageUrl}
+                  alt={fsArt.name}
+                  pins={fsArt.pinComments ?? []}
+                  authorName={`${client.brandName} (ลูกค้า)`}
+                  onChangePins={(nextPins) => updateArtwork(fsArt.id, { pinComments: nextPins })}
+                  studioLayout={true}
+                />
+              </div>
+            </div>
+          );
+        })()}
+
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </div>
     );
   }

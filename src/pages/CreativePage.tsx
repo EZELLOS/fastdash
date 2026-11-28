@@ -30,6 +30,7 @@ import {
   AlertCircle,
   Clock,
   MapPin,
+  Send,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -186,6 +187,9 @@ export const CreativePage: React.FC = () => {
   const [pinFullscreenOpen, setPinFullscreenOpen] = useState(false);
   const [hoverPreview, setHoverPreview] = useState<{ url: string; title: string; x: number; y: number } | null>(null);
   const [bgModalOpen, setBgModalOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareClientId, setShareClientId] = useState<string>(db.clients[0]?.id ?? '');
+  const [shareSelectedIds, setShareSelectedIds] = useState<string[]>([]);
 
   // Per-client custom board background images (persisted in localStorage)
   const [clientBoardBgs, setClientBoardBgs] = useState<Record<string, string>>(() => {
@@ -1041,7 +1045,28 @@ export const CreativePage: React.FC = () => {
         title="จัดการงานกราฟิกและครีเอทีฟ"
         description="จัดการบอร์ดงานกราฟิกรายเดือน อัปโหลดรูปตรวจเวอร์ชัน ใส่ข้อความ Text Design และเช็กลิสต์ส่งงาน"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const targetCid =
+                  clientFilter !== 'All'
+                    ? clientFilter
+                    : accessibleClients[0]?.id ?? db.clients[0]?.id ?? '';
+                setShareClientId(targetCid);
+                const preselected = db.artworks
+                  .filter(
+                    (a) =>
+                      a.clientId === targetCid &&
+                      (a.status === 'Client Review' || a.status === 'Internal Review')
+                  )
+                  .map((a) => a.id);
+                setShareSelectedIds(preselected);
+                setShareModalOpen(true);
+              }}
+            >
+              <Send className="w-4 h-4" /> เลือกงานส่งลูกค้า
+            </Button>
             {activeBrand && view === 'monthly' && (
               <Button variant="outline" onClick={() => setBgModalOpen(true)} title={`ตั้งค่าพื้นหลังบอร์ดของ ${activeBrand.brandName}`}>
                 <ImagePlus className="w-4 h-4" /> พื้นหลังบอร์ด
@@ -1655,10 +1680,40 @@ export const CreativePage: React.FC = () => {
                   />
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="purple">
                   โควตาแก้ไข: {selectedArtwork.usedRevisions} / {selectedArtwork.revisionQuota}
                 </Badge>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const url = `${window.location.origin}/portal/${selectedArtwork.clientId}?art=${selectedArtwork.id}`;
+                    navigator.clipboard?.writeText(url);
+                    if (
+                      selectedArtwork.status !== 'Client Review' &&
+                      selectedArtwork.status !== 'Approved' &&
+                      selectedArtwork.status !== 'Completed'
+                    ) {
+                      updateArtwork(selectedArtwork.id, { status: 'Client Review' });
+                    }
+                    pushToast(
+                      'คัดลอกลิงก์ส่งงานชิ้นนี้ให้ลูกค้าแล้ว',
+                      'วางลิงก์ใน LINE ลูกค้าเพื่อตรวจและปักหมุดเฉพาะงานนี้ได้เลย'
+                    );
+                  }}
+                >
+                  <Send className="w-3.5 h-3.5" /> ส่งงานชิ้นนี้ให้ลูกค้า
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    window.open(`/portal/${selectedArtwork.clientId}?art=${selectedArtwork.id}`, '_blank')
+                  }
+                  title="เปิดดูหน้าตรวจงานที่ลูกค้าจะเห็น"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> ดูหน้าลูกค้า
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -1670,7 +1725,7 @@ export const CreativePage: React.FC = () => {
                     )
                   }
                 >
-                  <Download className="w-3.5 h-3.5" /> ดาวน์โหลดล่าสุด
+                  <Download className="w-3.5 h-3.5" /> ดาวน์โหลด
                 </Button>
               </div>
             </div>
@@ -2160,15 +2215,17 @@ export const CreativePage: React.FC = () => {
               {/* Text Design & Brief */}
               <div className="p-4 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3] space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[14px] font-semibold text-[#28243A] flex items-center gap-1.5">
-                    <AlignLeft className="w-4 h-4 text-[#402D7F]" /> ข้อความบนภาพ (Text Design) & บรีฟ
+                  <h4 className="text-[13.5px] font-semibold text-[#28243A] flex items-center gap-1.5 min-w-0">
+                    <AlignLeft className="w-4 h-4 text-[#402D7F] shrink-0" />
+                    <span className="truncate">ข้อความบนภาพ (Text Design)</span>
                   </h4>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handleCopyTextDesign(editTextDesign)}
+                    className="shrink-0"
                   >
-                    <Copy className="w-3.5 h-3.5" /> คัดลอกข้อความ
+                    <Copy className="w-3.5 h-3.5" /> คัดลอก
                   </Button>
                 </div>
 
@@ -2568,6 +2625,156 @@ export const CreativePage: React.FC = () => {
             <Button onClick={handleAddMonthColumn}>เพิ่มคอลัมน์เดือน</Button>
           </div>
         </div>
+      </Modal>
+
+      {/* MULTI-SELECT ARTWORKS TO SEND TO CLIENT MODAL */}
+      <Modal
+        open={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        title="เลือกงานกราฟิกที่จะส่งให้ลูกค้าตรวจ"
+        subtitle="ติ๊กเลือกเฉพาะชิ้นงานที่ต้องการส่ง (เลือกกี่ชิ้นก็ได้) แล้วคัดลอกลิงก์ส่งใน LINE ได้ทันที"
+        size="lg"
+      >
+        {(() => {
+          const clientArts = db.artworks.filter((a) => a.clientId === shareClientId);
+          const allSelected =
+            clientArts.length > 0 && clientArts.every((a) => shareSelectedIds.includes(a.id));
+          const shareUrl =
+            shareSelectedIds.length > 0
+              ? `${window.location.origin}/portal/${shareClientId}?arts=${shareSelectedIds.join(',')}`
+              : '';
+
+          return (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="w-full sm:w-60">
+                  <FieldLabel label="เลือกแบรนด์ลูกค้า">
+                    <Select
+                      value={shareClientId}
+                      onChange={(e) => {
+                        const cid = e.target.value;
+                        setShareClientId(cid);
+                        setShareSelectedIds([]);
+                      }}
+                    >
+                      {accessibleClients.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.brandName}
+                        </option>
+                      ))}
+                    </Select>
+                  </FieldLabel>
+                </div>
+                {clientArts.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setShareSelectedIds(allSelected ? [] : clientArts.map((a) => a.id))
+                    }
+                  >
+                    {allSelected ? 'ล้างที่เลือกทั้งหมด' : `เลือกทั้งหมด (${clientArts.length})`}
+                  </Button>
+                )}
+              </div>
+
+              <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
+                {clientArts.length === 0 ? (
+                  <p className="py-8 text-center text-[13px] text-[#A5A1B2]">
+                    ยังไม่มีงานกราฟิกของแบรนด์นี้
+                  </p>
+                ) : (
+                  clientArts.map((art) => {
+                    const checked = shareSelectedIds.includes(art.id);
+                    const thumb = art.imageUrl || getPreviousVersions(art).slice(-1)[0]?.imageUrl;
+                    return (
+                      <label
+                        key={art.id}
+                        className={`flex items-center justify-between gap-3 p-2.5 rounded-[11px] border cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-[#F2EDFC]/80 border-[#402D7F]'
+                            : 'bg-white border-[#ECE9F3] hover:border-[#C7B7F5]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setShareSelectedIds((prev) =>
+                                checked ? prev.filter((id) => id !== art.id) : [...prev, art.id]
+                              )
+                            }
+                            className="w-4 h-4 rounded accent-[#402D7F] shrink-0 cursor-pointer"
+                          />
+                          {thumb ? (
+                            <img
+                              src={thumb}
+                              alt={art.name}
+                              className="w-11 h-11 rounded-lg object-cover border border-[#ECE9F3] shrink-0"
+                            />
+                          ) : (
+                            <div
+                              style={{ background: art.previewGradient }}
+                              className="w-11 h-11 rounded-lg shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold text-[#28243A] truncate">
+                              {art.name}
+                            </p>
+                            <p className="text-[11px] text-[#77738A]">
+                              {formatMonthLabel(getArtworkMonthKey(art))} · {art.artworkType}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge tone={statusTone(art.status)} className="shrink-0">
+                          {thLabel(art.status)}
+                        </Badge>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#F1EEF7]">
+                <span className="text-[12px] font-semibold text-[#402D7F]">
+                  เลือกแล้ว {shareSelectedIds.length} ชิ้นงาน
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={shareSelectedIds.length === 0}
+                    onClick={() => window.open(shareUrl, '_blank')}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> เปิดดูหน้าลูกค้า
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={shareSelectedIds.length === 0}
+                    onClick={() => {
+                      navigator.clipboard?.writeText(shareUrl);
+                      shareSelectedIds.forEach((id) => {
+                        const a = db.artworks.find((x) => x.id === id);
+                        if (a && a.status !== 'Client Review' && a.status !== 'Approved' && a.status !== 'Completed') {
+                          updateArtwork(a.id, { status: 'Client Review' });
+                        }
+                      });
+                      pushToast(
+                        `คัดลอกลิงก์ส่งงาน ${shareSelectedIds.length} ชิ้นแล้ว`,
+                        'ส่งลิงก์ในแชท LINE ให้ลูกค้าตรวจและปักหมุดได้เลย'
+                      );
+                      setShareModalOpen(false);
+                    }}
+                  >
+                    <Copy className="w-3.5 h-3.5" /> คัดลอกลิงก์ส่งลูกค้า ({shareSelectedIds.length})
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
 
       {/* BOARD BACKGROUND SETTINGS MODAL */}

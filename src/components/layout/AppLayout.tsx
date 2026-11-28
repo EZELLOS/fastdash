@@ -96,6 +96,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/credentials': 'บัญชีและรหัสผ่าน',
   '/notifications': 'ศูนย์แจ้งเตือน',
   '/settings': 'ตั้งค่าระบบ',
+  '/guide': 'คู่มือการใช้งานระบบ',
 };
 
 export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => void }> = ({

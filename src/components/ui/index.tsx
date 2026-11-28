@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, AlertCircle, CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 import { cn, getInitials } from '@/lib/utils';
 
@@ -181,7 +182,7 @@ export const Modal: React.FC<{
 }> = ({ open, onClose, title, subtitle, size = 'md', children }) => {
   if (!open) return null;
   const widths = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
-  return (
+  return createPortal(
     <div
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#28243A]/35 backdrop-blur-[6px] animate-backdrop-fade"
@@ -193,7 +194,7 @@ export const Modal: React.FC<{
           widths[size]
         )}
       >
-        <div className="flex items-start justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#ECE9F3]/80 bg-white/55">
+        <div className="flex items-start justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#ECE9F3] bg-white shrink-0">
           <div className="min-w-0">
             <h3 className="text-[15px] sm:text-[16px] font-semibold text-[#28243A] truncate">{title}</h3>
             {subtitle && <p className="text-[11.5px] sm:text-[12px] text-[#77738A] mt-0.5 line-clamp-2">{subtitle}</p>}
@@ -207,7 +208,8 @@ export const Modal: React.FC<{
         </div>
         <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

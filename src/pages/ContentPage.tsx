@@ -21,6 +21,7 @@ import {
   Upload,
   ArrowLeft,
   ArrowUpRight,
+  Share2,
 } from 'lucide-react';
 import {
   BarChart,
@@ -742,6 +743,36 @@ export const ContentPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {activeClient && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const siteParam = selectedWebsiteId !== 'All' ? `&site=${selectedWebsiteId}` : '';
+                const url = `${window.location.origin}/portal/${activeClient.id}?view=content${siteParam}`;
+                navigator.clipboard?.writeText(url);
+                pushToast(
+                  `คัดลอกลิงก์ตารางบทความ ${activeClient.brandName} แล้ว`,
+                  'ลูกค้าสามารถเปิดอ่านลิงก์บทความและเปลี่ยนสถานะ/กดอนุมัติในตารางได้เลย'
+                );
+              }}
+            >
+              <Share2 className="w-4 h-4" /> แชร์ตารางให้ลูกค้า
+            </Button>
+          )}
+          {activeClient && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const siteParam = selectedWebsiteId !== 'All' ? `&site=${selectedWebsiteId}` : '';
+                window.open(`/portal/${activeClient.id}?view=content${siteParam}`, '_blank');
+              }}
+              title="เปิดดูตัวอย่างตารางที่ลูกค้าจะเห็น"
+            >
+              <ArrowUpRight className="w-4 h-4" /> ดูหน้าลูกค้า
+            </Button>
+          )}
           {activeWebsite && (
             <Button variant="outline" size="sm" onClick={() => openBrandSettings(activeWebsite.id)}>
               <Settings2 className="w-4 h-4" /> ตั้งค่าแบรนด์

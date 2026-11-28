@@ -128,9 +128,22 @@ export const ClientDetailPage: React.FC = () => {
         <Button variant="ghost" size="sm" onClick={() => navigate('/clients')}>
           <ArrowLeft className="w-4 h-4" /> กลับหน้ารายชื่อลูกค้า
         </Button>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate(`/portal/${client.id}`)}>
-            <Share2 className="w-3.5 h-3.5 text-[#402D7F]" /> เปิด Client Portal (แชร์ให้ลูกค้า)
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => navigate(`/portal/${client.id}`)}>
+            <Share2 className="w-3.5 h-3.5" /> ส่งงานลูกค้า (เปิดพอร์ทัล)
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              navigator.clipboard?.writeText(`${window.location.origin}/portal/${client.id}`);
+              pushToast(
+                `คัดลอกลิงก์ส่งงาน ${client.brandName} แล้ว`,
+                'ส่งลิงก์นี้ในแชท LINE ให้ลูกค้าตรวจงานได้เลย'
+              );
+            }}
+          >
+            <Copy className="w-3.5 h-3.5 text-[#402D7F]" /> คัดลอกลิงก์ส่งลูกค้า
           </Button>
           <Button variant="secondary" size="sm" onClick={openEditProfile}>
             <Edit2 className="w-3.5 h-3.5" /> แก้ไขข้อมูลและ Brand Guideline

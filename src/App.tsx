@@ -22,6 +22,7 @@ import { TeamAvailabilityPage } from '@/pages/TeamAvailabilityPage';
 import { ClientPortalPage } from '@/pages/ClientPortalPage';
 import { TimelinePage } from '@/pages/TimelinePage';
 import { CredentialsPage } from '@/pages/CredentialsPage';
+import { GuidePage } from '@/pages/GuidePage';
 import { LoginPage } from '@/pages/LoginPage';
 
 const AUTH_SESSION_KEY = 'fastdash_auth_session_v1';
@@ -84,6 +85,7 @@ export const App: React.FC = () => {
                     <Route path="/credentials" element={<CredentialsPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/guide" element={<GuidePage />} />
                     <Route path="/approvals" element={<ApprovalsPage />} />
                     <Route path="/automations" element={<AutomationsPage />} />
                     <Route path="/time-tracking" element={<TimeTrackingPage />} />
