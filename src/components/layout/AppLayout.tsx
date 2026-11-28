@@ -31,6 +31,7 @@ import {
   Play,
   Square,
   X,
+  LogOut,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import { Avatar, Badge, Button, Modal, ToastContainer } from '@/components/ui';
@@ -96,7 +97,10 @@ const ROUTE_TITLES: Record<string, string> = {
   '/settings': 'ตั้งค่าระบบ',
 };
 
-export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => void }> = ({
+  children,
+  onLogout,
+}) => {
   const {
     db,
     currentUser,
@@ -556,6 +560,20 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                       ))}
                     </div>
                   </div>
+                  {onLogout && (
+                    <div className="px-3 pt-2 mt-1 border-t border-[#F1EEF7]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          onLogout();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12.5px] font-semibold text-[#D44F64] hover:bg-[#FEF2F4] transition-colors cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4" /> ออกจากระบบ
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

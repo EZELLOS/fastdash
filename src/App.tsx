@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AgencyProvider } from '@/store/AgencyContext';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -22,45 +22,78 @@ import { TeamAvailabilityPage } from '@/pages/TeamAvailabilityPage';
 import { ClientPortalPage } from '@/pages/ClientPortalPage';
 import { TimelinePage } from '@/pages/TimelinePage';
 import { CredentialsPage } from '@/pages/CredentialsPage';
+import { LoginPage } from '@/pages/LoginPage';
+
+const AUTH_SESSION_KEY = 'fastdash_auth_session_v1';
 
 export const App: React.FC = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(AUTH_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleLoginSuccess = () => {
+    try {
+      localStorage.setItem(AUTH_SESSION_KEY, '1');
+    } catch {
+      // ignore
+    }
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem(AUTH_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+    setIsAuthenticated(false);
+  };
+
   return (
     <AgencyProvider>
       <BrowserRouter>
         <Routes>
-          {/* Standalone Client-Facing Portal (No Internal Sidebar) */}
+          {/* Standalone Client-Facing Portal (No Internal Login Required) */}
           <Route path="/portal/:clientId" element={<ClientPortalPage />} />
 
-          {/* Internal Agency OS Shell */}
+          {/* Internal Agency OS Shell (Protected by Login Gate) */}
           <Route
             path="*"
             element={
-              <AppLayout>
-                <Routes>
-                  <Route path="/" element={<DashboardPage />} />
-                  <Route path="/employees" element={<EmployeesPage />} />
-                  <Route path="/clients" element={<ClientsPage />} />
-                  <Route path="/clients/:id" element={<ClientDetailPage />} />
-                  <Route path="/creative" element={<CreativePage />} />
-                  <Route path="/timeline" element={<TimelinePage />} />
-                  <Route path="/timeline/:clientId" element={<TimelinePage />} />
-                  <Route path="/content" element={<ContentPage />} />
-                  <Route path="/content/:websiteId" element={<ContentPage />} />
-                  <Route path="/projects" element={<ProjectsPage />} />
-                  <Route path="/websites" element={<WebsitesPage />} />
-                  <Route path="/assets" element={<AssetsPage />} />
-                  <Route path="/meetings" element={<MeetingsPage />} />
-                  <Route path="/subscriptions" element={<SubscriptionsPage />} />
-                  <Route path="/credentials" element={<CredentialsPage />} />
-                  <Route path="/notifications" element={<NotificationsPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="/approvals" element={<ApprovalsPage />} />
-                  <Route path="/automations" element={<AutomationsPage />} />
-                  <Route path="/time-tracking" element={<TimeTrackingPage />} />
-                  <Route path="/availability" element={<TeamAvailabilityPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </AppLayout>
+              isAuthenticated ? (
+                <AppLayout onLogout={handleLogout}>
+                  <Routes>
+                    <Route path="/" element={<DashboardPage />} />
+                    <Route path="/employees" element={<EmployeesPage />} />
+                    <Route path="/clients" element={<ClientsPage />} />
+                    <Route path="/clients/:id" element={<ClientDetailPage />} />
+                    <Route path="/creative" element={<CreativePage />} />
+                    <Route path="/timeline" element={<TimelinePage />} />
+                    <Route path="/timeline/:clientId" element={<TimelinePage />} />
+                    <Route path="/content" element={<ContentPage />} />
+                    <Route path="/content/:websiteId" element={<ContentPage />} />
+                    <Route path="/projects" element={<ProjectsPage />} />
+                    <Route path="/websites" element={<WebsitesPage />} />
+                    <Route path="/assets" element={<AssetsPage />} />
+                    <Route path="/meetings" element={<MeetingsPage />} />
+                    <Route path="/subscriptions" element={<SubscriptionsPage />} />
+                    <Route path="/credentials" element={<CredentialsPage />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/approvals" element={<ApprovalsPage />} />
+                    <Route path="/automations" element={<AutomationsPage />} />
+                    <Route path="/time-tracking" element={<TimeTrackingPage />} />
+                    <Route path="/availability" element={<TeamAvailabilityPage />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </AppLayout>
+              ) : (
+                <LoginPage onLoginSuccess={handleLoginSuccess} />
+              )
             }
           />
         </Routes>
