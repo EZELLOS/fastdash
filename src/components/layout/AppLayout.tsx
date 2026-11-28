@@ -197,7 +197,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       const id = location.pathname.split('/')[2];
       const client = db.clients.find((c) => c.id === id);
       return [
-        { label: 'Fastdash Board', to: '/' },
+        { label: 'Fastdash', to: '/' },
         { label: 'จัดการลูกค้า', to: '/clients' },
         { label: client?.brandName ?? 'ข้อมูลลูกค้า', to: location.pathname },
       ];
@@ -207,15 +207,15 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       const site = db.websites.find((w) => w.id === wId);
       const client = site ? db.clients.find((c) => c.id === site.clientId) : null;
       return [
-        { label: 'Fastdash Board', to: '/' },
+        { label: 'Fastdash', to: '/' },
         { label: 'แพลนบทความและคอนเทนต์', to: '/content' },
         { label: wId === 'all' ? 'ภาพรวมทุกแบรนด์' : client?.brandName ?? site?.name ?? 'รายละเอียดบทความ', to: location.pathname },
       ];
     }
     const current = ROUTE_TITLES[location.pathname] ?? 'ภาพรวม';
     return location.pathname === '/'
-      ? [{ label: 'Fastdash Board', to: '/' }, { label: 'แดชบอร์ดภาพรวม', to: '/' }]
-      : [{ label: 'Fastdash Board', to: '/' }, { label: current, to: location.pathname }];
+      ? [{ label: 'Fastdash', to: '/' }, { label: 'แดชบอร์ดภาพรวม', to: '/' }]
+      : [{ label: 'Fastdash', to: '/' }, { label: current, to: location.pathname }];
   }, [location.pathname, db.clients, db.websites]);
 
   // Permission-aware categorized Global Search
@@ -241,11 +241,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       <div className={cn('h-16 flex items-center justify-between px-4 border-b border-[#F1EEF7]', collapsed && 'justify-center px-2')}>
         <div className="flex items-center gap-2.5 min-w-0">
           {collapsed ? (
-            <img src="/logo.png" alt="Fastdash Board" className="h-7 w-7 object-contain object-left shrink-0" />
+            <img src="/logo.png" alt="Fastdash" className="h-7 w-7 object-contain object-left shrink-0" />
           ) : (
             <div className="min-w-0">
-              <img src="/logo.png" alt="Fastdash Board" className="h-6 w-auto object-contain" />
-              <p className="text-[11px] font-semibold text-[#7957D5] mt-0.5 tracking-tight">Fastdash Board</p>
+              <img src="/logo.png" alt="Fastdash" className="h-6 w-auto object-contain" />
+              <p className="text-[11px] font-semibold text-[#7957D5] mt-0.5 tracking-tight">Fastdash</p>
             </div>
           )}
         </div>

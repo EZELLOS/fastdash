@@ -18,13 +18,96 @@ const STORAGE_KEY = 'fastdash_monthly_timelines_v1';
 
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-const WEEK_HEADERS = [
-  { label: 'WEEK 1', bg: '#7957D5' },
-  { label: 'WEEK 2', bg: '#8869DE' },
-  { label: 'WEEK 3', bg: '#977CE6' },
-  { label: 'WEEK 4', bg: '#6F4ECA' },
-  { label: 'WEEK 5', bg: '#5E3EB8' },
+interface TimelineTheme {
+  id: string;
+  label: string;
+  swatch: string;
+  bannerBg: string;
+  projectBg: string;
+  weeks: [string, string, string, string, string];
+  subHeaderBg: string;
+  subHeaderText: string;
+  weekendBg: string;
+  borderColor: string;
+}
+
+const TIMELINE_THEMES: TimelineTheme[] = [
+  {
+    id: 'purple',
+    label: 'Fastdash Purple',
+    swatch: '#7957D5',
+    bannerBg: 'linear-gradient(125deg, #5F3FBC 0%, #7957D5 52%, #A38AEF 100%)',
+    projectBg: '#5638AC',
+    weeks: ['#7957D5', '#8869DE', '#977CE6', '#6F4ECA', '#5E3EB8'],
+    subHeaderBg: '#F2EDFC',
+    subHeaderText: '#6242BD',
+    weekendBg: '#EAE2FB',
+    borderColor: '#E7DFFC',
+  },
+  {
+    id: 'cyan',
+    label: 'Ocean Cyan',
+    swatch: '#00A9B5',
+    bannerBg: 'linear-gradient(125deg, #008B9B 0%, #00A9B5 55%, #38C6D4 100%)',
+    projectBg: '#0E7490',
+    weeks: ['#0891B2', '#06B6D4', '#22B8CF', '#0284C7', '#0369A1'],
+    subHeaderBg: '#ECFEFF',
+    subHeaderText: '#0E7490',
+    weekendBg: '#CFFAFE',
+    borderColor: '#CFFAFE',
+  },
+  {
+    id: 'emerald',
+    label: 'Emerald Mint',
+    swatch: '#10B981',
+    bannerBg: 'linear-gradient(125deg, #047857 0%, #10B981 55%, #34D399 100%)',
+    projectBg: '#065F46',
+    weeks: ['#059669', '#10B981', '#22C55E', '#0D9488', '#0F766E'],
+    subHeaderBg: '#ECFDF5',
+    subHeaderText: '#047857',
+    weekendBg: '#D1FAE5',
+    borderColor: '#D1FAE5',
+  },
+  {
+    id: 'coral',
+    label: 'Sunset Coral',
+    swatch: '#F26D5B',
+    bannerBg: 'linear-gradient(125deg, #D94E4E 0%, #F26D5B 55%, #FB923C 100%)',
+    projectBg: '#B91C1C',
+    weeks: ['#E11D48', '#F43F5E', '#FB7185', '#F97316', '#EA580C'],
+    subHeaderBg: '#FFF1F2',
+    subHeaderText: '#BE123C',
+    weekendBg: '#FFE4E6',
+    borderColor: '#FFE4E6',
+  },
+  {
+    id: 'navy',
+    label: 'Executive Navy',
+    swatch: '#1E3A5F',
+    bannerBg: 'linear-gradient(125deg, #0F172A 0%, #1E3A5F 55%, #3B5998 100%)',
+    projectBg: '#0F172A',
+    weeks: ['#1E3A5F', '#2B4C7E', '#3B629E', '#334155', '#1E293B'],
+    subHeaderBg: '#F1F5F9',
+    subHeaderText: '#1E3A5F',
+    weekendBg: '#E2E8F0',
+    borderColor: '#E2E8F0',
+  },
 ];
+
+function buildBrandTheme(hex: string): TimelineTheme {
+  return {
+    id: 'brand',
+    label: 'สีประจำแบรนด์ลูกค้า',
+    swatch: hex,
+    bannerBg: `linear-gradient(125deg, ${hex} 0%, ${hex}DD 60%, ${hex}AA 100%)`,
+    projectBg: hex,
+    weeks: [hex, `${hex}E6`, `${hex}CC`, `${hex}E6`, hex],
+    subHeaderBg: `${hex}14`,
+    subHeaderText: hex,
+    weekendBg: `${hex}22`,
+    borderColor: `${hex}38`,
+  };
+}
 
 const BAR_COLORS = [
   { name: 'ม่วง Fastdash', hex: '#7957D5' },
@@ -70,6 +153,7 @@ const ENG_MONTHS_SHORT = [
 interface TimelineStore {
   rowsByKey: Record<string, MonthlyTimelineRow[]>;
   subtitlesByKey: Record<string, string>;
+  themeByKey?: Record<string, string>;
 }
 
 function loadStore(): TimelineStore {
@@ -79,7 +163,7 @@ function loadStore(): TimelineStore {
   } catch {
     // ignore
   }
-  return { rowsByKey: {}, subtitlesByKey: {} };
+  return { rowsByKey: {}, subtitlesByKey: {}, themeByKey: {} };
 }
 
 function saveStore(store: TimelineStore) {
@@ -225,7 +309,26 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
     store.subtitlesByKey[activeKey] ??
     (activeClient ? `แผนคอนเทนต์ประจำเดือน · ${activeClient.brandName}` : 'แผนคอนเทนต์ประจำเดือน');
 
+  const themeId = store.themeByKey?.[activeKey] ?? 'purple';
+  const activeTheme: TimelineTheme = useMemo(() => {
+    if (themeId === 'brand' && activeClient?.logoColor) {
+      return buildBrandTheme(activeClient.logoColor);
+    }
+    return TIMELINE_THEMES.find((t) => t.id === themeId) ?? TIMELINE_THEMES[0];
+  }, [themeId, activeClient?.logoColor]);
+
   const slots = useMemo(() => buildMonthSlots(monthKey), [monthKey]);
+
+  const updateTheme = (val: string) => {
+    setStore((prev) => {
+      const next: TimelineStore = {
+        ...prev,
+        themeByKey: { ...(prev.themeByKey ?? {}), [activeKey]: val },
+      };
+      saveStore(next);
+      return next;
+    });
+  };
 
   const updateRows = (nextRows: MonthlyTimelineRow[]) => {
     setStore((prev) => {
@@ -428,6 +531,38 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                 />
               </FieldLabel>
             </div>
+
+            <div>
+              <FieldLabel label="ธีมสีตาราง">
+                <div className="flex items-center gap-1.5 h-[38px]">
+                  {TIMELINE_THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => updateTheme(t.id)}
+                      style={{ backgroundColor: t.swatch }}
+                      title={t.label}
+                      className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+                        themeId === t.id ? 'ring-2 ring-offset-2 ring-[#28243A] scale-110' : 'hover:scale-105'
+                      }`}
+                    />
+                  ))}
+                  {activeClient?.logoColor && (
+                    <button
+                      type="button"
+                      onClick={() => updateTheme('brand')}
+                      style={{ backgroundColor: activeClient.logoColor }}
+                      title={`ใช้สีแบรนด์ ${activeClient.brandName}`}
+                      className={`px-2 h-6 rounded-full text-[10px] font-bold text-white cursor-pointer transition-transform ${
+                        themeId === 'brand' ? 'ring-2 ring-offset-2 ring-[#28243A] scale-105' : 'opacity-85 hover:opacity-100'
+                      }`}
+                    >
+                      สีแบรนด์
+                    </button>
+                  )}
+                </div>
+              </FieldLabel>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -449,103 +584,105 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
         </p>
       </Card>
 
-      {/* PRINTABLE A4 LANDSCAPE TIMELINE SHEET — 100% Fastdash Pastel Purple Theme */}
+      {/* PRINTABLE A4 LANDSCAPE TIMELINE SHEET — Print-Safe Grid & Custom Theme */}
       <div
         id="a4-timeline-print-area"
-        className="bg-white rounded-[18px] border border-[#E7DFFC] shadow-soft p-4 overflow-x-auto select-none"
+        style={{ borderColor: activeTheme.borderColor }}
+        className="bg-white rounded-[18px] border shadow-soft p-4 overflow-x-auto select-none"
       >
-        <div className="min-w-[980px] space-y-3">
-          {/* Top Banner Header — Fastdash Pastel Purple Gradient */}
+        <div id="a4-timeline-print-inner" className="min-w-[980px] space-y-2.5">
+          {/* Top Banner Header — Clean solid/gradient without backdrop-filter seams on print */}
           <div
-            style={{
-              background: 'linear-gradient(125deg, #5F3FBC 0%, #7957D5 52%, #A38AEF 100%)',
-            }}
-            className="relative rounded-[16px] px-6 py-4 overflow-hidden text-white shadow-purple-glow"
+            style={{ background: activeTheme.bannerBg }}
+            className="relative rounded-[14px] px-6 py-3.5 overflow-hidden text-white"
           >
-            {/* Subtle ambient lavender curves */}
-            <svg
-              className="absolute inset-0 w-full h-full opacity-20 pointer-events-none"
-              viewBox="0 0 1000 130"
-              preserveAspectRatio="none"
-            >
-              <path d="M-20,95 C180,10 340,130 570,60 C750,10 890,95 1020,25" fill="none" stroke="white" strokeWidth="2" />
-              <path d="M-20,112 C195,28 355,142 585,74 C765,24 900,108 1020,40" fill="none" stroke="white" strokeWidth="1.2" />
-              <circle cx="930" cy="30" r="46" fill="white" fillOpacity="0.14" />
-              <circle cx="90" cy="115" r="32" fill="white" fillOpacity="0.12" />
-            </svg>
-
             <div className="relative z-10 flex items-center justify-between gap-4">
               {/* Brand Identity Pill */}
-              <div className="flex items-center gap-3 bg-white/15 backdrop-blur-xs border border-white/25 rounded-[12px] px-3.5 py-2 shrink-0">
+              <div className="flex items-center gap-3 bg-white/15 border border-white/30 rounded-[12px] px-3.5 py-2 shrink-0">
                 {activeClient?.logoUrl ? (
                   <img
                     src={activeClient.logoUrl}
                     alt={activeClient.brandName}
-                    className="w-9 h-9 rounded-lg object-cover bg-white p-0.5"
+                    className="w-8 h-8 rounded-lg object-cover bg-white p-0.5"
                   />
                 ) : (
                   <div
                     style={{ backgroundColor: activeClient?.logoColor ?? '#6242BD' }}
-                    className="w-9 h-9 rounded-lg flex items-center justify-center text-[13px] font-bold text-white shadow-xs"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[12px] font-bold text-white"
                   >
                     {(activeClient?.brandName ?? 'FD').slice(0, 2).toUpperCase()}
                   </div>
                 )}
                 <div className="text-left">
-                  <p className="text-[10px] uppercase tracking-wider text-white/75 font-semibold">CLIENT BRAND</p>
-                  <p className="text-[14px] font-bold leading-tight">{activeClient?.brandName ?? 'Fastdash'}</p>
+                  <p className="text-[9.5px] uppercase tracking-wider text-white/80 font-semibold">CLIENT BRAND</p>
+                  <p className="text-[13.5px] font-bold leading-tight">{activeClient?.brandName ?? 'Fastdash'}</p>
                 </div>
               </div>
 
               {/* Center Title */}
               <div className="flex-1 text-center">
-                <h2 className="text-[24px] font-extrabold tracking-wide leading-tight">
-                  MONTHLY <span className="font-light text-[#E7DFFC]">TIMELINE</span>
+                <h2 className="text-[22px] font-extrabold tracking-wide leading-tight">
+                  MONTHLY <span className="font-light text-white/85">TIMELINE</span>
                 </h2>
-                <div className="mt-1 flex items-center justify-center gap-2 text-[12.5px] font-medium text-white/95">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#C7B7F5]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                  </span>
+                <div className="mt-1 flex items-center justify-center gap-2 text-[12px] font-medium text-white/95">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/80" />
                   <span>{subtitle}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#C7B7F5]" />
-                  </span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/80" />
                 </div>
               </div>
 
               {/* Month/Year Pill */}
-              <div className="px-4 py-2 rounded-[12px] bg-white/18 backdrop-blur-xs border border-white/25 text-right shrink-0">
-                <p className="text-[9.5px] uppercase tracking-wider text-white/75 font-semibold">MONTH / YEAR</p>
-                <p className="text-[12.5px] font-bold text-white">{formatMonthDisplay(monthKey)}</p>
+              <div className="px-3.5 py-2 rounded-[12px] bg-white/15 border border-white/30 text-right shrink-0">
+                <p className="text-[9px] uppercase tracking-wider text-white/80 font-semibold">MONTH / YEAR</p>
+                <p className="text-[12px] font-bold text-white">{formatMonthDisplay(monthKey)}</p>
               </div>
             </div>
           </div>
 
-          {/* 5-Week Gantt Table — Fastdash Pastel Purple */}
-          <div className="border border-[#E7DFFC] rounded-[12px] overflow-hidden">
+          {/* 5-Week Gantt Table — Unified 210px + 35x1fr Grid for Pixel-Perfect A4 Print Alignment */}
+          <div
+            style={{ borderColor: activeTheme.borderColor }}
+            className="border rounded-[12px] overflow-hidden"
+          >
             {/* Row 1: PROJECT + WEEK 1..5 */}
-            <div className="grid grid-cols-[220px_repeat(35,minmax(0,1fr))] text-white text-[11px] font-bold">
-              <div className="bg-[#5638AC] px-3 py-2 flex items-center justify-center tracking-wide border-r border-white/30">
+            <div
+              style={{ display: 'grid', gridTemplateColumns: '210px repeat(35, minmax(0, 1fr))' }}
+              className="text-white text-[10.5px] font-bold"
+            >
+              <div
+                style={{ backgroundColor: activeTheme.projectBg }}
+                className="px-3 py-2 flex items-center justify-center tracking-wide border-r border-white/30"
+              >
                 รายการคอนเทนต์ / PROJECT
               </div>
-              {WEEK_HEADERS.map((w, idx) => (
+              {activeTheme.weeks.map((bg, idx) => (
                 <div
-                  key={w.label}
-                  style={{ backgroundColor: w.bg, gridColumn: `span 7 / span 7` }}
+                  key={idx}
+                  style={{ backgroundColor: bg, gridColumn: 'span 7 / span 7' }}
                   className={`py-2 text-center tracking-wider ${idx < 4 ? 'border-r border-white/30' : ''}`}
                 >
-                  {w.label}
+                  WEEK {idx + 1}
                 </div>
               ))}
             </div>
 
-            {/* Row 2: Soft Lavender Weekday Letters S M T W T F S + Date Number */}
-            <div className="grid grid-cols-[220px_repeat(35,minmax(0,1fr))] bg-[#F2EDFC] text-[#6242BD] text-[10px] font-bold border-b border-[#E7DFFC]">
-              <div className="px-3 py-1.5 text-[#6242BD] flex items-center justify-between border-r border-[#E7DFFC]">
+            {/* Row 2: Weekday Letters S M T W T F S + Date Number */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '210px repeat(35, minmax(0, 1fr))',
+                backgroundColor: activeTheme.subHeaderBg,
+                color: activeTheme.subHeaderText,
+                borderBottomColor: activeTheme.borderColor,
+              }}
+              className="text-[9.5px] font-bold border-b"
+            >
+              <div
+                style={{ borderRightColor: activeTheme.borderColor }}
+                className="px-3 py-1.5 flex items-center justify-between border-r"
+              >
                 <span>ทั้งหมด {rows.length} รายการ</span>
-                <span className="text-[9.5px] text-[#77738A] font-medium">ลากปรับวันได้</span>
+                <span className="no-print text-[9px] text-[#77738A] font-medium">ลากปรับวันได้</span>
               </div>
               {slots.map((dayNum, idx) => {
                 const isWeekBoundary = (idx + 1) % 7 === 0 && idx < 34;
@@ -553,19 +690,23 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                 return (
                   <div
                     key={idx}
+                    style={{
+                      backgroundColor: isWeekend ? activeTheme.weekendBg : undefined,
+                      borderRightColor: isWeekBoundary ? '#C8BEDF' : activeTheme.borderColor,
+                    }}
                     className={`py-1 flex flex-col items-center justify-center leading-tight ${
-                      isWeekBoundary ? 'border-r border-[#D6C9F5]' : 'border-r border-[#E7DFFC]/70'
-                    } ${isWeekend ? 'bg-[#EAE2FB]/70 text-[#7957D5]' : ''}`}
+                      idx < 34 ? 'border-r' : ''
+                    }`}
                   >
                     <span>{DAY_LETTERS[idx % 7]}</span>
-                    <span className="text-[8.5px] text-[#8B83A3] font-medium">{dayNum ?? ''}</span>
+                    <span className="text-[8px] opacity-70 font-medium">{dayNum ?? ''}</span>
                   </div>
                 );
               })}
             </div>
 
             {/* Data Rows */}
-            <div className="divide-y divide-[#F1EEF7]">
+            <div className="divide-y divide-[#ECE9F3]">
               {rows.map((row, rowIdx) => {
                 const isRowDragging =
                   dragRowId === row.id && dragAnchorSlot !== null && dragCurrentSlot !== null;
@@ -580,16 +721,15 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                 return (
                   <div
                     key={row.id}
-                    className={`grid grid-cols-[220px_repeat(35,minmax(0,1fr))] relative group ${
-                      rowIdx % 2 === 0 ? 'bg-white' : 'bg-[#FAF8FE]'
-                    }`}
+                    style={{ display: 'grid', gridTemplateColumns: '210px repeat(35, minmax(0, 1fr))' }}
+                    className={`relative group ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-[#FAF9FE]'}`}
                   >
                     {/* Left Project/Content Name Column */}
-                    <div className="px-3 py-2.5 border-r border-[#ECE9F3] flex items-center justify-between gap-1.5 min-h-[42px]">
+                    <div className="px-3 py-2 border-r border-[#E5E2EE] flex items-center justify-between gap-1.5 min-h-[38px]">
                       <button
                         type="button"
                         onClick={() => handleOpenEditRow(row)}
-                        className="text-left text-[11.5px] font-semibold text-[#28243A] hover:text-[#7957D5] leading-snug line-clamp-2 cursor-pointer flex-1"
+                        className="text-left text-[11px] font-semibold text-[#28243A] hover:text-[#7957D5] leading-snug line-clamp-2 cursor-pointer flex-1"
                         title="คลิกเพื่อแก้ไขรายการนี้"
                       >
                         {row.title}
@@ -640,9 +780,13 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                                 setDragCurrentSlot(slotNum);
                               }
                             }}
-                            className={`h-full min-h-[42px] cursor-crosshair transition-colors hover:bg-[#7957D5]/10 ${
-                              isWeekBoundary ? 'border-r border-[#DFD7F4]' : 'border-r border-[#F3F0FA]'
-                            } ${isWeekend ? 'bg-[#F8F6FD]/70' : ''}`}
+                            className={`h-full min-h-[38px] cursor-crosshair transition-colors hover:bg-[#7957D5]/10 ${
+                              idx < 34
+                                ? isWeekBoundary
+                                  ? 'border-r border-[#DCD6EB]'
+                                  : 'border-r border-[#F3F0FA]'
+                                : ''
+                            } ${isWeekend ? 'bg-[#F8F6FD]/60' : ''}`}
                           />
                         );
                       })}
@@ -659,12 +803,12 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                           backgroundColor: row.color,
                         }}
                         title={`${row.title} — ${row.barLabel} (คลิกเพื่อแก้ไข)`}
-                        className="absolute top-1/2 -translate-y-1/2 h-[24px] rounded-full px-2.5 flex items-center justify-between gap-1.5 text-white shadow-xs cursor-pointer hover:brightness-105 transition-all z-10 pointer-events-auto"
+                        className="absolute top-1/2 -translate-y-1/2 h-[22px] rounded-full px-2.5 flex items-center justify-between gap-1.5 text-white cursor-pointer hover:brightness-105 transition-all z-10 pointer-events-auto"
                       >
-                        <span className="text-[10.5px] font-semibold truncate leading-none">
+                        <span className="text-[10px] font-semibold truncate leading-none">
                           {row.barLabel}
                         </span>
-                        <span className="w-2.5 h-2.5 rounded-full bg-white shrink-0 shadow-2xs" />
+                        <span className="w-2 h-2 rounded-full bg-white shrink-0" />
                       </div>
                     </div>
                   </div>
@@ -681,7 +825,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
 
           {/* Subtle Print Footer */}
           <div className="flex items-center justify-between text-[10px] text-[#A5A1B2] px-1 pt-0.5">
-            <span>Fastdash Board · Monthly Content Timeline · {activeClient?.brandName}</span>
+            <span>Fastdash · Monthly Content Timeline · {activeClient?.brandName}</span>
             <button
               type="button"
               onClick={() => {

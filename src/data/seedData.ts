@@ -1627,7 +1627,7 @@ export const initialSeedData: AgencyDatabase = {
     },
   ],
   settings: {
-    companyName: 'Fastdash Board',
+    companyName: 'Fastdash',
     companyTagline: 'Full-Service Digital, Creative & AEO Agency',
     timezone: 'Asia/Bangkok (GMT+7)',
     currency: 'THB (฿)',

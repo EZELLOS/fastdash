@@ -172,7 +172,7 @@ export const DashboardPage: React.FC = () => {
       <div className="rounded-[16px] bg-gradient-banner border border-[#E7DFFC] p-5 lg:p-6 shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-[#E7DFFC] text-[11px] font-medium text-[#6242BD]">
-            <Sparkles className="w-3 h-3" /> ศูนย์ควบคุมการทำงาน Fastdash Board
+            <Sparkles className="w-3 h-3" /> ศูนย์ควบคุมการทำงาน Fastdash
           </div>
           <h1 className="text-[24px] lg:text-[26px] font-bold text-[#28243A] tracking-tight">
             สวัสดีครับ, คุณ{currentUser.nickname}

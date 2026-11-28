@@ -115,7 +115,7 @@ export const ClientPortalPage: React.FC = () => {
           <h1 className="text-[18px] font-bold text-[#28243A]">ไม่พบพอร์ทัลลูกค้านี้</h1>
           <p className="text-[13px] text-[#77738A]">ลิงก์อาจไม่ถูกต้องหรือลูกค้ารายนี้ถูกเก็บถาวรแล้ว</p>
           <Button variant="outline" onClick={() => navigate('/clients')}>
-            <ArrowLeft className="w-4 h-4" /> กลับหน้าหลัก Fastdash Board
+            <ArrowLeft className="w-4 h-4" /> กลับหน้าหลัก Fastdash
           </Button>
         </Card>
       </div>
@@ -546,7 +546,7 @@ export const ClientPortalPage: React.FC = () => {
       <footer className="py-5 text-center text-[11.5px] text-[#A5A1B2] flex items-center justify-center gap-2">
         <span>Powered by</span>
         <img src="/logo.png" alt="Fastclick" className="h-4 w-auto object-contain opacity-80" />
-        <span>· Fastdash Board</span>
+        <span>· Fastdash</span>
       </footer>
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

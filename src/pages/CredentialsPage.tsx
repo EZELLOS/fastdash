@@ -12,6 +12,7 @@ import {
   Globe,
   AppWindow,
   CreditCard,
+  Mail,
   ShieldCheck,
   Lock,
 } from 'lucide-react';
@@ -30,7 +31,7 @@ import {
 } from '@/components/ui';
 import { generateId } from '@/lib/utils';
 
-type CredentialCategory = 'Website' | 'Software' | 'Subscription';
+type CredentialCategory = 'Website' | 'CompanyEmail' | 'Software' | 'Subscription';
 
 interface CredentialItem {
   id: string;
@@ -49,9 +50,14 @@ const STORAGE_KEY = 'fastdash_credentials_v1';
 
 const CATEGORY_META: Record<
   CredentialCategory,
-  { label: string; icon: React.ComponentType<{ className?: string }>; tone: 'info' | 'purple' | 'warning' }
+  {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    tone: 'info' | 'purple' | 'warning' | 'success';
+  }
 > = {
   Website: { label: 'เว็บไซต์ที่ดูแล', icon: Globe, tone: 'info' },
+  CompanyEmail: { label: 'อีเมลบริษัท', icon: Mail, tone: 'success' },
   Software: { label: 'โปรแกรม / เครื่องมือ', icon: AppWindow, tone: 'purple' },
   Subscription: { label: 'Subscription / แพ็กเกจ', icon: CreditCard, tone: 'warning' },
 };
@@ -186,6 +192,7 @@ export const CredentialsPage: React.FC = () => {
     return {
       All: base.length,
       Website: base.filter((i) => i.category === 'Website').length,
+      CompanyEmail: base.filter((i) => i.category === 'CompanyEmail').length,
       Software: base.filter((i) => i.category === 'Software').length,
       Subscription: base.filter((i) => i.category === 'Subscription').length,
     };
@@ -287,7 +294,7 @@ export const CredentialsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="บัญชีและรหัสผ่าน"
-        description="ศูนย์รวมบัญชีล็อกอินสำหรับเว็บไซต์ที่ดูแล โปรแกรม และ Subscription ของออฟฟิศและลูกค้า"
+        description="ศูนย์รวมบัญชีล็อกอินสำหรับเว็บไซต์ที่ดูแล อีเมลบริษัท โปรแกรม และ Subscription ของออฟฟิศและลูกค้า"
         actions={
           <Button onClick={openCreateModal}>
             <Plus className="w-4 h-4" /> เพิ่มบัญชีรหัสผ่าน
@@ -304,6 +311,7 @@ export const CredentialsPage: React.FC = () => {
             tabs={[
               { id: 'All', label: 'ทั้งหมด', count: counts.All },
               { id: 'Website', label: 'เว็บไซต์ที่ดูแล', count: counts.Website },
+              { id: 'CompanyEmail', label: 'อีเมลบริษัท', count: counts.CompanyEmail },
               { id: 'Software', label: 'โปรแกรม / เครื่องมือ', count: counts.Software },
               { id: 'Subscription', label: 'Subscription', count: counts.Subscription },
             ]}
@@ -500,6 +508,7 @@ export const CredentialsPage: React.FC = () => {
                 onChange={(e) => setCategory(e.target.value as CredentialCategory)}
               >
                 <option value="Website">เว็บไซต์ที่ดูแล</option>
+                <option value="CompanyEmail">อีเมลบริษัท</option>
                 <option value="Software">โปรแกรม / เครื่องมือ</option>
                 <option value="Subscription">Subscription / แพ็กเกจ</option>
               </Select>
