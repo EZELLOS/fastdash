@@ -439,7 +439,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 <span className="hidden md:inline">สร้างด่วน</span>
               </Button>
               {quickOpen && (
-                <div className="absolute right-0 mt-2 w-52 liquid-glass-popover rounded-[14px] py-1.5 z-40 animate-popover-in">
+                <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-1.5rem)] liquid-glass-popover rounded-[14px] py-1.5 z-40 animate-popover-in">
                   {[
                     { label: 'เพิ่มลูกค้าใหม่', to: '/clients?new=1' },
                     { label: 'สร้างโปรเจกต์', to: '/projects?new=project' },
@@ -532,7 +532,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 <ChevronDown className="w-3.5 h-3.5 text-[#A5A1B2]" />
               </button>
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-64 liquid-glass-popover rounded-[16px] py-2 z-40 animate-popover-in">
+                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] liquid-glass-popover rounded-[16px] py-2 z-40 animate-popover-in">
                   <div className="px-4 py-2 border-b border-[#F1EEF7]">
                     <p className="text-[13px] font-semibold text-[#28243A]">{currentUser.fullName}</p>
                     <p className="text-[11.5px] text-[#77738A]">{currentUser.position}</p>

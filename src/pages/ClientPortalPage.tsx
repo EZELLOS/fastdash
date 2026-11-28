@@ -50,6 +50,7 @@ export const ClientPortalPage: React.FC = () => {
   const [tab, setTab] = useState<'review' | 'content' | 'projects' | 'websites'>('review');
   const [feedbackMap, setFeedbackMap] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
+  const [fullscreenArtId, setFullscreenArtId] = useState<string | null>(null);
 
   const client = db.clients.find((c) => c.id === clientId);
 
@@ -240,6 +241,7 @@ export const ClientPortalPage: React.FC = () => {
                                 updateArtwork(art.id, { pinComments: nextPins });
                                 pushToast('บันทึกหมุดจุดแก้แล้ว', 'ทีมดีไซเนอร์จะเห็นจุดที่คุณปักไว้ทันที');
                               }}
+                              onOpenFullscreen={() => setFullscreenArtId(art.id)}
                               boxHeightClass="h-64"
                             />
                           </div>
@@ -558,6 +560,43 @@ export const ClientPortalPage: React.FC = () => {
         <img src="/logo.png" alt="Fastclick" className="h-4 w-auto object-contain opacity-80" />
         <span>· Fastflow</span>
       </footer>
+
+      {/* Fullscreen Pin Studio for Mobile & Desktop Clients */}
+      {fullscreenArtId && (() => {
+        const fsArt = clientArtworks.find((a) => a.id === fullscreenArtId);
+        if (!fsArt?.imageUrl) return null;
+        return (
+          <div
+            onClick={() => setFullscreenArtId(null)}
+            className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-6 overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-6xl bg-white rounded-[18px] p-3.5 sm:p-5 shadow-2xl space-y-3 max-h-[94dvh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F1EEF7]">
+                <div className="min-w-0">
+                  <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{fsArt.name}</h3>
+                  <p className="text-[11px] text-[#77738A]">
+                    แตะบนรูปเพื่อปักหมุดจุดแก้ · ถ่าง 2 นิ้วหรือหมุนลูกกลิ้งเพื่อซูม
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => setFullscreenArtId(null)}>
+                  ปิด
+                </Button>
+              </div>
+              <ArtworkPinCanvas
+                imageUrl={fsArt.imageUrl}
+                alt={fsArt.name}
+                pins={fsArt.pinComments ?? []}
+                authorName={`${client.brandName} (ลูกค้า)`}
+                onChangePins={(nextPins) => updateArtwork(fsArt.id, { pinComments: nextPins })}
+                studioLayout={true}
+              />
+            </div>
+          </div>
+        );
+      })()}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>

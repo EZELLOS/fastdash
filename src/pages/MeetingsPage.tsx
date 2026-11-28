@@ -302,8 +302,8 @@ export const MeetingsPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-52">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="relative w-full sm:w-52">
             <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
             <Input
               value={search}
@@ -315,7 +315,7 @@ export const MeetingsPage: React.FC = () => {
           <Select
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
-            className="w-44"
+            className="w-full sm:w-44"
           >
             <option value="All">ทุกแบรนด์และออฟฟิศ</option>
             <option value="internal">โน้ตภายในออฟฟิศ</option>

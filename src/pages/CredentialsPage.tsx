@@ -334,8 +334,8 @@ export const CredentialsPage: React.FC = () => {
               { id: 'Subscription', label: 'Subscription', count: counts.Subscription },
             ]}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-60">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-60">
               <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
               <Input
                 value={search}
@@ -347,7 +347,7 @@ export const CredentialsPage: React.FC = () => {
             <Select
               value={clientFilter}
               onChange={(e) => setClientFilter(e.target.value)}
-              className="w-48"
+              className="w-full sm:w-48"
             >
               <option value="All">ทุกแบรนด์และออฟฟิศ</option>
               <option value="internal">บัญชีกลางของออฟฟิศ</option>

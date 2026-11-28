@@ -184,28 +184,28 @@ export const Modal: React.FC<{
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#28243A]/28 backdrop-blur-[6px] animate-backdrop-fade"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#28243A]/35 backdrop-blur-[6px] animate-backdrop-fade"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          'w-full liquid-glass-popover rounded-[18px] max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop',
+          'w-full liquid-glass-popover rounded-[18px] max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop',
           widths[size]
         )}
       >
-        <div className="flex items-start justify-between px-6 py-4 border-b border-[#ECE9F3]/80 bg-white/55">
-          <div>
-            <h3 className="text-[16px] font-semibold text-[#28243A]">{title}</h3>
-            {subtitle && <p className="text-[12px] text-[#77738A] mt-0.5">{subtitle}</p>}
+        <div className="flex items-start justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#ECE9F3]/80 bg-white/55">
+          <div className="min-w-0">
+            <h3 className="text-[15px] sm:text-[16px] font-semibold text-[#28243A] truncate">{title}</h3>
+            {subtitle && <p className="text-[11.5px] sm:text-[12px] text-[#77738A] mt-0.5 line-clamp-2">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#E7DFFC]/60 hover:text-[#28243A] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#E7DFFC]/60 hover:text-[#28243A] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );

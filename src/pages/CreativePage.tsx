@@ -862,6 +862,7 @@ export const CreativePage: React.FC = () => {
                 {latestCardImg && (
                   <div
                     onMouseEnter={(e) => {
+                      if (!window.matchMedia('(hover: hover)').matches) return;
                       const rect = e.currentTarget.getBoundingClientRect();
                       setHoverPreview({
                         url: latestCardImg,
@@ -1121,7 +1122,7 @@ export const CreativePage: React.FC = () => {
                 </button>
               </div>
             )}
-            <div className="relative w-56">
+            <div className="relative w-full sm:w-56">
               <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
               <Input
                 value={search}
@@ -1193,7 +1194,7 @@ export const CreativePage: React.FC = () => {
             activeBrand ? 'p-4 border shadow-soft' : ''
           }`}
         >
-          <div className="flex gap-4 overflow-x-auto pb-3 items-start">
+          <div className="flex gap-4 overflow-x-auto pb-3 items-start snap-x snap-mandatory sm:snap-none">
           {monthColumns.map((mk) => {
             const items = filteredArtworks.filter((a) => getArtworkMonthKey(a) === mk);
             const doneCount = items.filter((a) => a.status === 'Approved' || a.status === 'Completed').length;
@@ -1220,7 +1221,7 @@ export const CreativePage: React.FC = () => {
                   setDraggingArtId(null);
                   setDragOverMonth(null);
                 }}
-                className={`w-[292px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
+                className={`w-[84vw] sm:w-[292px] shrink-0 snap-start rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
                   isOver
                     ? 'bg-[#F2EDFC] border-[#402D7F] ring-2 ring-[#402D7F]/25'
                     : activeBoardBg
