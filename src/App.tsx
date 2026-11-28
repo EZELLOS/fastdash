@@ -19,34 +19,46 @@ import { ApprovalsPage } from '@/pages/ApprovalsPage';
 import { AutomationsPage } from '@/pages/AutomationsPage';
 import { TimeTrackingPage } from '@/pages/TimeTrackingPage';
 import { TeamAvailabilityPage } from '@/pages/TeamAvailabilityPage';
+import { ClientPortalPage } from '@/pages/ClientPortalPage';
 
 export const App: React.FC = () => {
   return (
     <AgencyProvider>
       <BrowserRouter>
-        <AppLayout>
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/employees" element={<EmployeesPage />} />
-            <Route path="/clients" element={<ClientsPage />} />
-            <Route path="/clients/:id" element={<ClientDetailPage />} />
-            <Route path="/creative" element={<CreativePage />} />
-            <Route path="/content" element={<ContentPage />} />
-            <Route path="/content/:websiteId" element={<ContentPage />} />
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/websites" element={<WebsitesPage />} />
-            <Route path="/assets" element={<AssetsPage />} />
-            <Route path="/meetings" element={<MeetingsPage />} />
-            <Route path="/subscriptions" element={<SubscriptionsPage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/approvals" element={<ApprovalsPage />} />
-            <Route path="/automations" element={<AutomationsPage />} />
-            <Route path="/time-tracking" element={<TimeTrackingPage />} />
-            <Route path="/availability" element={<TeamAvailabilityPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </AppLayout>
+        <Routes>
+          {/* Standalone Client-Facing Portal (No Internal Sidebar) */}
+          <Route path="/portal/:clientId" element={<ClientPortalPage />} />
+
+          {/* Internal Agency OS Shell */}
+          <Route
+            path="*"
+            element={
+              <AppLayout>
+                <Routes>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/employees" element={<EmployeesPage />} />
+                  <Route path="/clients" element={<ClientsPage />} />
+                  <Route path="/clients/:id" element={<ClientDetailPage />} />
+                  <Route path="/creative" element={<CreativePage />} />
+                  <Route path="/content" element={<ContentPage />} />
+                  <Route path="/content/:websiteId" element={<ContentPage />} />
+                  <Route path="/projects" element={<ProjectsPage />} />
+                  <Route path="/websites" element={<WebsitesPage />} />
+                  <Route path="/assets" element={<AssetsPage />} />
+                  <Route path="/meetings" element={<MeetingsPage />} />
+                  <Route path="/subscriptions" element={<SubscriptionsPage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/approvals" element={<ApprovalsPage />} />
+                  <Route path="/automations" element={<AutomationsPage />} />
+                  <Route path="/time-tracking" element={<TimeTrackingPage />} />
+                  <Route path="/availability" element={<TeamAvailabilityPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </AppLayout>
+            }
+          />
+        </Routes>
       </BrowserRouter>
     </AgencyProvider>
   );

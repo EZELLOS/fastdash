@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Edit2,
   Upload,
+  ExternalLink,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -332,7 +333,15 @@ export const ClientsPage: React.FC = () => {
                 ) : (
                   <span />
                 )}
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate(`/portal/${client.id}`)}
+                    title="เปิด Client Portal สำหรับแชร์ให้ลูกค้า"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-[#7957D5]" />
+                  </Button>
                   <Button variant="ghost" size="sm" onClick={() => openEditModal(client)} title="แก้ไขข้อมูลลูกค้า">
                     <Edit2 className="w-3.5 h-3.5" />
                   </Button>

@@ -136,6 +136,13 @@ interface AgencyContextValue {
     decision: ApprovalDecision,
     comment: string
   ) => { ok: boolean; error?: string };
+  submitClientPortalDecision: (
+    clientId: string,
+    entityType: 'Artwork' | 'Task',
+    entityId: string,
+    decision: 'Approved' | 'Revision Requested',
+    comment: string
+  ) => { ok: boolean; error?: string };
 
   // Feature 4: Recurring Tasks & Automation
   addRecurringRule: (rule: Omit<RecurringTaskRule, 'id' | 'occurrencesGenerated'>) => void;
@@ -1170,6 +1177,113 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return { ok: false, error: 'Unsupported approval entity' };
   };
 
+  // Client Portal external approval handler (strictly scoped to the owning clientId)
+  const submitClientPortalDecision = (
+    clientId: string,
+    entityType: 'Artwork' | 'Task',
+    entityId: string,
+    decision: 'Approved' | 'Revision Requested',
+    comment: string
+  ): { ok: boolean; error?: string } => {
+    const client = db.clients.find((c) => c.id === clientId);
+    if (!client) return { ok: false, error: 'Client not found' };
+    const actorLabel = `${client.contactPerson} (${client.brandName})`;
+    const note = comment.trim() || (decision === 'Approved' ? 'ลูกค้าอนุมัติผ่าน Client Portal' : 'ลูกค้าขอแก้ไขผ่าน Client Portal');
+
+    if (entityType === 'Artwork') {
+      const art = db.artworks.find((a) => a.id === entityId && a.clientId === clientId);
+      if (!art) return { ok: false, error: 'Artwork not found for client' };
+      const nextStatus: Artwork['status'] = decision === 'Approved' ? 'Approved' : 'Revision';
+      updateArtwork(art.id, {
+        status: nextStatus,
+        feedbacks: [
+          {
+            id: generateId('fb'),
+            author: actorLabel,
+            comment: note,
+            revisionPoints: decision === 'Revision Requested' ? [note] : [],
+            status: decision === 'Approved' ? 'Resolved' : 'Open',
+            createdAt: nowStamp(),
+          },
+          ...art.feedbacks,
+        ],
+      });
+      setDb((prev) => ({
+        ...prev,
+        approvalAuditLogs: [
+          {
+            id: generateId('aa'),
+            entityType: 'Artwork',
+            entityId: art.id,
+            entityTitle: art.name,
+            clientId,
+            requesterId: art.designerId,
+            reviewerId: clientId,
+            reviewerName: actorLabel,
+            decision,
+            comment: note,
+            link: '/creative',
+            createdAt: nowStamp(),
+          },
+          ...prev.approvalAuditLogs,
+        ],
+      }));
+      triggerNotification(
+        decision === 'Approved' ? 'Task Approval' : 'New Client Feedback',
+        `[Client Portal] ${client.brandName} ${decision === 'Approved' ? 'อนุมัติงานกราฟิกแล้ว' : 'ส่งจุดแก้ไขงานกราฟิก'}: ${art.name}`,
+        note,
+        '/creative',
+        'In-app',
+        { priority: decision === 'Revision Requested' ? 'High' : 'Normal', clientId, recipientIds: [art.designerId] }
+      );
+      return { ok: true };
+    }
+
+    if (entityType === 'Task') {
+      const task = db.tasks.find((t) => t.id === entityId && t.clientId === clientId);
+      if (!task) return { ok: false, error: 'Task not found for client' };
+      const nextStatus: Task['status'] = decision === 'Approved' ? 'Completed' : 'In Revision';
+      updateTask(task.id, {
+        status: nextStatus,
+        approvalHistory: [
+          ...task.approvalHistory,
+          { id: generateId('ap'), action: decision, actor: actorLabel, note, createdAt: nowStamp() },
+        ],
+      });
+      setDb((prev) => ({
+        ...prev,
+        approvalAuditLogs: [
+          {
+            id: generateId('aa'),
+            entityType: 'Task',
+            entityId: task.id,
+            entityTitle: task.title,
+            clientId,
+            requesterId: task.assigneeId,
+            reviewerId: clientId,
+            reviewerName: actorLabel,
+            decision,
+            comment: note,
+            link: '/projects',
+            createdAt: nowStamp(),
+          },
+          ...prev.approvalAuditLogs,
+        ],
+      }));
+      triggerNotification(
+        decision === 'Approved' ? 'Task Approval' : 'Revision Request',
+        `[Client Portal] ${client.brandName} ${decision === 'Approved' ? 'อนุมัติงานแล้ว' : 'ขอแก้ไขงาน'}: ${task.title}`,
+        note,
+        '/projects',
+        'In-app',
+        { priority: decision === 'Revision Requested' ? 'High' : 'Normal', clientId, recipientIds: [task.assigneeId] }
+      );
+      return { ok: true };
+    }
+
+    return { ok: false, error: 'Invalid type' };
+  };
+
   // FEATURE 4: RECURRING TASKS & AUTOMATION ENGINE
   const addRecurringRule = (rule: Omit<RecurringTaskRule, 'id' | 'occurrencesGenerated'>) => {
     const newRule: RecurringTaskRule = { ...rule, id: generateId('rec'), occurrencesGenerated: 0 };
@@ -1645,6 +1759,7 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updateSettings,
         canApprove,
         decideApproval,
+        submitClientPortalDecision,
         addRecurringRule,
         updateRecurringRule,
         deleteRecurringRule,

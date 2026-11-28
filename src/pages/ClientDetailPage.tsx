@@ -13,6 +13,7 @@ import {
   HardDrive,
   AlertCircle,
   Edit2,
+  Share2,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import { Badge, Button, Card, FieldLabel, Input, Modal, ProgressBar, Tabs, Textarea, statusTone } from '@/components/ui';
@@ -123,13 +124,18 @@ export const ClientDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <Button variant="ghost" size="sm" onClick={() => navigate('/clients')}>
           <ArrowLeft className="w-4 h-4" /> กลับหน้ารายชื่อลูกค้า
         </Button>
-        <Button variant="secondary" size="sm" onClick={openEditProfile}>
-          <Edit2 className="w-3.5 h-3.5" /> แก้ไขข้อมูลและ Brand Guideline
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate(`/portal/${client.id}`)}>
+            <Share2 className="w-3.5 h-3.5 text-[#7957D5]" /> เปิด Client Portal (แชร์ให้ลูกค้า)
+          </Button>
+          <Button variant="secondary" size="sm" onClick={openEditProfile}>
+            <Edit2 className="w-3.5 h-3.5" /> แก้ไขข้อมูลและ Brand Guideline
+          </Button>
+        </div>
       </div>
 
       <Card className="p-6 bg-gradient-banner border-[#E7DFFC]">
