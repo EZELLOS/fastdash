@@ -20,6 +20,8 @@ import {
   Image as ImageIcon,
   Paperclip,
   ZoomIn,
+  Link2,
+  ExternalLink,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -37,7 +39,14 @@ import {
   Textarea,
   statusTone,
 } from '@/components/ui';
-import type { Artwork, ArtworkStatus, SubtaskItem } from '@/types/agency';
+import type {
+  Artwork,
+  ArtworkSourceLink,
+  ArtworkStatus,
+  ArtworkVersionImage,
+  SourceFileType,
+  SubtaskItem,
+} from '@/types/agency';
 import { formatDate, generateId, thLabel } from '@/lib/utils';
 
 const ARTWORK_STATUSES: ArtworkStatus[] = [
@@ -80,6 +89,23 @@ const THAI_MONTHS_FULL = [
   'พฤศจิกายน',
   'ธันวาคม',
 ];
+
+function getPreviousVersions(art: Artwork): ArtworkVersionImage[] {
+  if (art.previousVersions && art.previousVersions.length > 0) {
+    return art.previousVersions;
+  }
+  if (art.previousImageUrl) {
+    return [
+      {
+        id: 'legacy-v1',
+        version: 'v1.0',
+        imageUrl: art.previousImageUrl,
+        uploadedAt: art.startDate || new Date().toISOString().slice(0, 10),
+      },
+    ];
+  }
+  return [];
+}
 
 function getArtworkMonthKey(art: Artwork): string {
   if (art.monthKey && /^\d{4}-\d{2}$/.test(art.monthKey)) return art.monthKey;
@@ -180,9 +206,13 @@ export const CreativePage: React.FC = () => {
   const [createImageUrl, setCreateImageUrl] = useState<string | undefined>(undefined);
 
   // Detail Modal editable state
+  const [selectedPrevVersionId, setSelectedPrevVersionId] = useState<string | null>(null);
   const [editTextDesign, setEditTextDesign] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [newCheckItem, setNewCheckItem] = useState('');
+  const [srcLinkType, setSrcLinkType] = useState<SourceFileType>('PSD');
+  const [srcLinkLabel, setSrcLinkLabel] = useState('');
+  const [srcLinkUrl, setSrcLinkUrl] = useState('');
   const [revNote, setRevNote] = useState('');
   const [fbComment, setFbComment] = useState('');
   const [fbPoint, setFbPoint] = useState('');
@@ -206,6 +236,10 @@ export const CreativePage: React.FC = () => {
       setEditTextDesign(selectedArtwork.textDesign ?? '');
       setEditDescription(selectedArtwork.description ?? '');
       setNewCheckItem('');
+      const prevs = getPreviousVersions(selectedArtwork);
+      setSelectedPrevVersionId(prevs.length > 0 ? prevs[prevs.length - 1].id : null);
+    } else {
+      setSelectedPrevVersionId(null);
     }
   }, [selectedArtwork?.id]);
 
@@ -277,20 +311,45 @@ export const CreativePage: React.FC = () => {
     setUploadingImage(true);
     try {
       const dataUrl = await compressArtworkImage(file);
+      const existingPrev = getPreviousVersions(art);
+      const today = new Date().toISOString().slice(0, 10);
+
       if (target === 'latest') {
         const patch: Partial<Artwork> = {
           imageUrl: dataUrl,
           finalFiles: [file.name, ...art.finalFiles.filter((f) => f !== file.name)],
         };
-        // Automatically preserve previous latest image for real side-by-side comparison
+        // Archive previous latest image into previousVersions history
         if (art.imageUrl) {
-          patch.previousImageUrl = art.imageUrl;
+          const archived: ArtworkVersionImage = {
+            id: generateId('ver'),
+            version: `v${existingPrev.length + 1}.0`,
+            imageUrl: art.imageUrl,
+            fileName: art.finalFiles[0],
+            uploadedAt: today,
+          };
+          const nextPrev = [...existingPrev, archived];
+          patch.previousVersions = nextPrev;
+          patch.previousImageUrl = archived.imageUrl;
+          setSelectedPrevVersionId(archived.id);
         }
         updateArtwork(art.id, patch);
         pushToast('อัปโหลดรูปเวอร์ชันล่าสุดแล้ว', file.name);
       } else {
-        updateArtwork(art.id, { previousImageUrl: dataUrl });
-        pushToast('อัปโหลดรูปเวอร์ชันก่อนหน้าแล้ว', file.name);
+        const added: ArtworkVersionImage = {
+          id: generateId('ver'),
+          version: `v${existingPrev.length + 1}.0`,
+          imageUrl: dataUrl,
+          fileName: file.name,
+          uploadedAt: today,
+        };
+        const nextPrev = [...existingPrev, added];
+        updateArtwork(art.id, {
+          previousVersions: nextPrev,
+          previousImageUrl: added.imageUrl,
+        });
+        setSelectedPrevVersionId(added.id);
+        pushToast(`เพิ่มรูปเวอร์ชันก่อนหน้า (${added.version}) แล้ว`, file.name);
       }
     } catch {
       pushToast('อัปโหลดรูปไม่สำเร็จ', 'ลองใช้ไฟล์ภาพขนาดเล็กลงหรือไฟล์ JPG/PNG', 'warning');
@@ -300,17 +359,31 @@ export const CreativePage: React.FC = () => {
     }
   };
 
-  const handleDownloadArtwork = (art: Artwork) => {
-    if (art.imageUrl) {
+  const handleDeletePreviousVersion = (art: Artwork, versionId: string) => {
+    const existingPrev = getPreviousVersions(art);
+    const nextPrev = existingPrev.filter((v) => v.id !== versionId);
+    const last = nextPrev[nextPrev.length - 1];
+    updateArtwork(art.id, {
+      previousVersions: nextPrev,
+      previousImageUrl: last?.imageUrl,
+    });
+    if (selectedPrevVersionId === versionId) {
+      setSelectedPrevVersionId(last?.id ?? null);
+    }
+    pushToast('ลบเวอร์ชันเก่าออกจากแกลเลอรีแล้ว');
+  };
+
+  const handleDownloadImage = (url: string | undefined, fileBaseName: string, emptyHint: string) => {
+    if (url) {
       const a = document.createElement('a');
-      a.href = art.imageUrl;
-      a.download = `${art.name.replace(/[^\wก-๙\- ]+/g, '_')}.webp`;
+      a.href = url;
+      a.download = `${fileBaseName.replace(/[^\wก-๙\- ]+/g, '_')}.webp`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      pushToast('กำลังดาวน์โหลดไฟล์รูปภาพ', art.name);
+      pushToast('กำลังดาวน์โหลดไฟล์รูปภาพ', fileBaseName);
     } else {
-      pushToast('ยังไม่มีรูปภาพที่อัปโหลด', 'กดอัปโหลดรูปเวอร์ชันล่าสุดก่อนดาวน์โหลด', 'info');
+      pushToast('ยังไม่มีรูปภาพที่อัปโหลด', emptyHint, 'info');
     }
   };
 
@@ -355,6 +428,35 @@ export const CreativePage: React.FC = () => {
   const handleDeleteChecklistItem = (art: Artwork, itemId: string) => {
     const nextList = (art.checklist ?? []).filter((item) => item.id !== itemId);
     updateArtwork(art.id, { checklist: nextList });
+  };
+
+  const handleAddSourceLink = (art: Artwork) => {
+    const rawUrl = srcLinkUrl.trim();
+    if (!rawUrl) {
+      pushToast('กรุณาวางลิงก์ไฟล์ก่อนเพิ่ม', undefined, 'warning');
+      return;
+    }
+    const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    const newLink: ArtworkSourceLink = {
+      id: generateId('src'),
+      label: srcLinkLabel.trim() || `ไฟล์ต้นฉบับ (${srcLinkType})`,
+      url: normalizedUrl,
+      fileType: srcLinkType,
+      addedAt: new Date().toISOString().slice(0, 10),
+    };
+    updateArtwork(art.id, {
+      sourceLinks: [...(art.sourceLinks ?? []), newLink],
+    });
+    setSrcLinkLabel('');
+    setSrcLinkUrl('');
+    pushToast('แนบลิงก์ไฟล์ต้นฉบับแล้ว', newLink.label);
+  };
+
+  const handleDeleteSourceLink = (art: Artwork, linkId: string) => {
+    updateArtwork(art.id, {
+      sourceLinks: (art.sourceLinks ?? []).filter((l) => l.id !== linkId),
+    });
+    pushToast('ลบลิงก์ไฟล์ต้นฉบับแล้ว');
   };
 
   const handleCreateArtwork = (e: React.FormEvent) => {
@@ -489,7 +591,11 @@ export const CreativePage: React.FC = () => {
     const doneChecks = checklist.filter((c) => c.done).length;
     const allChecksDone = checklist.length > 0 && doneChecks === checklist.length;
     const hasBrief = Boolean(art.textDesign?.trim() || art.description?.trim());
-    const attachmentCount = (art.imageUrl ? 1 : 0) + (art.previousImageUrl ? 1 : 0) + art.finalFiles.length;
+    const attachmentCount =
+      (art.imageUrl ? 1 : 0) +
+      getPreviousVersions(art).length +
+      (art.sourceLinks?.length ?? 0) +
+      art.finalFiles.length;
 
     return (
       <div
@@ -730,7 +836,7 @@ export const CreativePage: React.FC = () => {
                           setQuickArtTitle('');
                         }
                       }}
-                      placeholder="เช่น [Post 01] โปรโมชันประจำเดือน แล้วกด Enter..."
+                      placeholder="พิมพ์ชื่องานกราฟิก แล้วกด Enter..."
                       className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none resize-none"
                     />
                     <div className="flex items-center gap-1.5">
@@ -1114,112 +1220,268 @@ export const CreativePage: React.FC = () => {
                 <Badge tone="purple">
                   โควตาแก้ไข: {selectedArtwork.usedRevisions} / {selectedArtwork.revisionQuota}
                 </Badge>
-                <Button size="sm" variant="outline" onClick={() => handleDownloadArtwork(selectedArtwork)}>
-                  <Download className="w-3.5 h-3.5" /> ดาวน์โหลด
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    handleDownloadImage(
+                      selectedArtwork.imageUrl,
+                      `${selectedArtwork.name}_latest`,
+                      'กดอัปโหลดรูปเวอร์ชันล่าสุดก่อนดาวน์โหลด'
+                    )
+                  }
+                >
+                  <Download className="w-3.5 h-3.5" /> ดาวน์โหลดล่าสุด
                 </Button>
               </div>
             </div>
 
-            {/* Version Comparison with REAL Image Upload */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Previous version */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-[12px] font-semibold text-[#77738A] flex items-center gap-1.5">
-                    <GitCompare className="w-3.5 h-3.5 text-[#7957D5]" /> เวอร์ชันก่อนหน้า (v1.0)
-                  </p>
-                  <button
-                    type="button"
-                    disabled={uploadingImage}
-                    onClick={() => prevUploadRef.current?.click()}
-                    className="text-[11.5px] font-medium text-[#7957D5] hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Upload className="w-3 h-3" /> อัปโหลดรูปเก่า
-                  </button>
-                </div>
-                {selectedArtwork.previousImageUrl ? (
-                  <div className="relative h-56 rounded-[12px] overflow-hidden border border-[#ECE9F3] bg-[#181523] group">
-                    <img
-                      src={selectedArtwork.previousImageUrl}
-                      alt="เวอร์ชันก่อนหน้า"
-                      className="w-full h-full object-contain"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setLightboxUrl(selectedArtwork.previousImageUrl!)}
-                      className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[11px] flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                    >
-                      <ZoomIn className="w-3.5 h-3.5" /> ดูรูปเต็ม
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => prevUploadRef.current?.click()}
-                    style={{ background: selectedArtwork.previewGradient, opacity: 0.72 }}
-                    className="h-56 rounded-[12px] p-4 text-white flex flex-col justify-between cursor-pointer hover:opacity-85 transition-opacity"
-                  >
-                    <span className="text-[11px] bg-black/25 px-2.5 py-1 rounded-full w-fit flex items-center gap-1">
-                      <ImageIcon className="w-3 h-3" /> คลิกเพื่ออัปโหลดแบบร่างแรก
-                    </span>
-                    <div>
-                      <span className="text-[11px] bg-black/25 px-2 py-0.5 rounded w-fit">แบบร่างแรก</span>
-                      <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
+            {/* Version Comparison with REAL Image Upload — Pixel-aligned headers + Download buttons + Previous Versions Gallery */}
+            {(() => {
+              const prevVersions = getPreviousVersions(selectedArtwork);
+              const activePrev =
+                prevVersions.find((v) => v.id === selectedPrevVersionId) ??
+                prevVersions[prevVersions.length - 1] ??
+                null;
+              const latestVerNum = Math.max(selectedArtwork.revisions.length + 1, prevVersions.length + 1);
 
-              {/* Latest version */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-[12px] font-semibold text-[#6242BD] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#7957D5]" /> เวอร์ชันล่าสุด (v
-                    {selectedArtwork.revisions.length + 1}.0)
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={uploadingImage}
-                    onClick={() => latestUploadRef.current?.click()}
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingImage ? 'กำลังอัปโหลด...' : 'อัปโหลดรูปเวอร์ชันล่าสุด'}
-                  </Button>
-                </div>
-                {selectedArtwork.imageUrl ? (
-                  <div className="relative h-56 rounded-[12px] overflow-hidden ring-2 ring-[#7957D5] bg-[#181523] group">
-                    <img
-                      src={selectedArtwork.imageUrl}
-                      alt={selectedArtwork.name}
-                      className="w-full h-full object-contain"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setLightboxUrl(selectedArtwork.imageUrl!)}
-                      className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/70 text-white text-[11px] flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                    >
-                      <ZoomIn className="w-3.5 h-3.5" /> ดูรูปเต็ม
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => latestUploadRef.current?.click()}
-                    style={{ background: selectedArtwork.previewGradient }}
-                    className="h-56 rounded-[12px] p-4 text-white flex flex-col justify-between ring-2 ring-[#7957D5] cursor-pointer hover:brightness-105 transition-all"
-                  >
-                    <span className="text-[11px] bg-white/25 backdrop-blur-xs px-2.5 py-1 rounded-full w-fit flex items-center gap-1">
-                      <Upload className="w-3 h-3" /> คลิกเพื่ออัปโหลดรูปงานกราฟิกจริง
-                    </span>
-                    <div>
-                      <span className="text-[11px] bg-white/25 px-2 py-0.5 rounded w-fit">
-                        อัปเดตล่าสุด · {selectedArtwork.dimensions}
-                      </span>
-                      <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
+              return (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                    {/* Previous version */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 min-h-[36px]">
+                        <p className="text-[12.5px] font-semibold text-[#77738A] flex items-center gap-1.5">
+                          <GitCompare className="w-3.5 h-3.5 text-[#7957D5] shrink-0" />
+                          <span>
+                            เวอร์ชันก่อนหน้า {activePrev ? `(${activePrev.version})` : '(ยังไม่มี)'}
+                          </span>
+                        </p>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={!activePrev}
+                            onClick={() =>
+                              handleDownloadImage(
+                                activePrev?.imageUrl,
+                                `${selectedArtwork.name}_${activePrev?.version ?? 'old'}`,
+                                'ยังไม่มีรูปเวอร์ชันก่อนหน้าให้ดาวน์โหลด'
+                              )
+                            }
+                            title="ดาวน์โหลดเวอร์ชันก่อนหน้า"
+                          >
+                            <Download className="w-3.5 h-3.5" /> โหลดไฟล์เก่า
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={uploadingImage}
+                            onClick={() => prevUploadRef.current?.click()}
+                          >
+                            <Upload className="w-3.5 h-3.5" /> อัปโหลดเก่า
+                          </Button>
+                        </div>
+                      </div>
+                      {activePrev ? (
+                        <div className="relative h-56 rounded-[12px] overflow-hidden border border-[#ECE9F3] bg-[#181523] group">
+                          <img
+                            src={activePrev.imageUrl}
+                            alt={`เวอร์ชันก่อนหน้า ${activePrev.version}`}
+                            className="w-full h-full object-contain"
+                          />
+                          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/65 text-white text-[11px] font-semibold">
+                            {activePrev.version}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setLightboxUrl(activePrev.imageUrl)}
+                            className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[11px] flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          >
+                            <ZoomIn className="w-3.5 h-3.5" /> ดูรูปเต็ม
+                          </button>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => prevUploadRef.current?.click()}
+                          style={{ background: selectedArtwork.previewGradient, opacity: 0.72 }}
+                          className="h-56 rounded-[12px] p-4 text-white flex flex-col justify-between cursor-pointer hover:opacity-85 transition-opacity border border-transparent"
+                        >
+                          <span className="text-[11px] bg-black/25 px-2.5 py-1 rounded-full w-fit flex items-center gap-1">
+                            <ImageIcon className="w-3 h-3" /> คลิกเพื่ออัปโหลดแบบร่างแรก
+                          </span>
+                          <div>
+                            <span className="text-[11px] bg-black/25 px-2 py-0.5 rounded w-fit">แบบร่างแรก</span>
+                            <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Latest version */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 min-h-[36px]">
+                        <p className="text-[12.5px] font-semibold text-[#6242BD] flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-[#7957D5] shrink-0" />
+                          <span>เวอร์ชันล่าสุด (v{latestVerNum}.0)</span>
+                        </p>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={!selectedArtwork.imageUrl}
+                            onClick={() =>
+                              handleDownloadImage(
+                                selectedArtwork.imageUrl,
+                                `${selectedArtwork.name}_v${latestVerNum}`,
+                                'ยังไม่มีรูปเวอร์ชันล่าสุดให้ดาวน์โหลด'
+                              )
+                            }
+                            title="ดาวน์โหลดเวอร์ชันล่าสุด"
+                          >
+                            <Download className="w-3.5 h-3.5" /> โหลดไฟล์ใหม่
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={uploadingImage}
+                            onClick={() => latestUploadRef.current?.click()}
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            {uploadingImage ? 'กำลังอัปโหลด...' : 'อัปโหลดใหม่'}
+                          </Button>
+                        </div>
+                      </div>
+                      {selectedArtwork.imageUrl ? (
+                        <div className="relative h-56 rounded-[12px] overflow-hidden ring-2 ring-[#7957D5] bg-[#181523] group">
+                          <img
+                            src={selectedArtwork.imageUrl}
+                            alt={selectedArtwork.name}
+                            className="w-full h-full object-contain"
+                          />
+                          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#7957D5] text-white text-[11px] font-semibold">
+                            ล่าสุด · v{latestVerNum}.0
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setLightboxUrl(selectedArtwork.imageUrl!)}
+                            className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/70 text-white text-[11px] flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          >
+                            <ZoomIn className="w-3.5 h-3.5" /> ดูรูปเต็ม
+                          </button>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => latestUploadRef.current?.click()}
+                          style={{ background: selectedArtwork.previewGradient }}
+                          className="h-56 rounded-[12px] p-4 text-white flex flex-col justify-between ring-2 ring-[#7957D5] cursor-pointer hover:brightness-105 transition-all"
+                        >
+                          <span className="text-[11px] bg-white/25 backdrop-blur-xs px-2.5 py-1 rounded-full w-fit flex items-center gap-1">
+                            <Upload className="w-3 h-3" /> คลิกเพื่ออัปโหลดรูปงานกราฟิกจริง
+                          </span>
+                          <div>
+                            <span className="text-[11px] bg-white/25 px-2 py-0.5 rounded w-fit">
+                              อัปเดตล่าสุด · {selectedArtwork.dimensions}
+                            </span>
+                            <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
-                )}
-              </div>
-            </div>
+
+                  {/* Previous Versions Gallery Strip */}
+                  <div className="p-3.5 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3] space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[12px] font-semibold text-[#28243A] flex items-center gap-1.5">
+                        <History className="w-3.5 h-3.5 text-[#7957D5]" />
+                        แกลเลอรีเวอร์ชันก่อนหน้า ({prevVersions.length} เวอร์ชัน)
+                        <span className="text-[11px] font-normal text-[#77738A]">
+                          · คลิกเลือกเพื่อเปรียบเทียบกับเวอร์ชันล่าสุด
+                        </span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => prevUploadRef.current?.click()}
+                        className="text-[11.5px] font-semibold text-[#7957D5] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> เพิ่มเวอร์ชันเก่า
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                      {prevVersions.map((ver) => {
+                        const isSelected = activePrev?.id === ver.id;
+                        return (
+                          <div
+                            key={ver.id}
+                            onClick={() => setSelectedPrevVersionId(ver.id)}
+                            className={`w-[124px] shrink-0 rounded-[10px] overflow-hidden bg-white border transition-all cursor-pointer group ${
+                              isSelected
+                                ? 'border-[#7957D5] ring-2 ring-[#7957D5]/30 shadow-soft'
+                                : 'border-[#ECE9F3] hover:border-[#C7B7F5]'
+                            }`}
+                          >
+                            <div className="relative h-20 bg-[#181523] overflow-hidden">
+                              <img
+                                src={ver.imageUrl}
+                                alt={ver.version}
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-semibold">
+                                {ver.version}
+                              </span>
+                            </div>
+                            <div className="px-2 py-1.5 flex items-center justify-between gap-1">
+                              <span className="text-[10px] text-[#77738A] truncate">
+                                {formatDate(ver.uploadedAt)}
+                              </span>
+                              <div className="flex items-center gap-0.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDownloadImage(
+                                      ver.imageUrl,
+                                      `${selectedArtwork.name}_${ver.version}`,
+                                      'ไม่พบไฟล์'
+                                    );
+                                  }}
+                                  className="p-1 rounded text-[#77738A] hover:text-[#7957D5] hover:bg-[#F3F0FA] cursor-pointer"
+                                  title={`ดาวน์โหลด ${ver.version}`}
+                                >
+                                  <Download className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeletePreviousVersion(selectedArtwork, ver.id);
+                                  }}
+                                  className="p-1 rounded text-[#A5A1B2] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
+                                  title={`ลบ ${ver.version}`}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => prevUploadRef.current?.click()}
+                        className="w-[116px] h-[108px] shrink-0 rounded-[10px] border-2 border-dashed border-[#D8CFF3] bg-white/70 hover:bg-white hover:border-[#7957D5] text-[#6242BD] flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer transition-colors"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>เพิ่มเวอร์ชันเก่า</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* BRIEF / TEXT DESIGN + CHECKLIST (Trello Card Style) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -1243,7 +1505,7 @@ export const CreativePage: React.FC = () => {
                     rows={4}
                     value={editTextDesign}
                     onChange={(e) => setEditTextDesign(e.target.value)}
-                    placeholder="เช่น&#10;อร่อยจนต้องขอเตือน! ระวังกินเพลินจนลืมเวลา&#10;กะหล่ำปลีปลอดสาร กรอบ เย็น สดชื่นในทุกๆ คำ"
+                    placeholder="พิมพ์ข้อความบนภาพ..."
                     className="bg-white"
                   />
                 </FieldLabel>
@@ -1338,6 +1600,125 @@ export const CreativePage: React.FC = () => {
                     </>
                   );
                 })()}
+              </div>
+            </div>
+
+            {/* SOURCE FILES LINK SECTION (PSD / AI / Canva / Figma / Google Drive) */}
+            <div className="p-4 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-[14px] font-semibold text-[#28243A] flex items-center gap-1.5">
+                  <Link2 className="w-4 h-4 text-[#7957D5]" />
+                  ลิงก์ไฟล์ต้นฉบับสำหรับแก้ไขต่อ (PSD / AI / Canva / Figma / Drive)
+                </h4>
+                <Badge tone="purple">{(selectedArtwork.sourceLinks ?? []).length} ลิงก์</Badge>
+              </div>
+
+              {(selectedArtwork.sourceLinks ?? []).length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {(selectedArtwork.sourceLinks ?? []).map((link) => {
+                    const typeColors: Record<SourceFileType, string> = {
+                      PSD: 'bg-[#E3F2FD] text-[#1565C0]',
+                      AI: 'bg-[#FFF3E0] text-[#E65100]',
+                      Canva: 'bg-[#E0F7FA] text-[#00838F]',
+                      Figma: 'bg-[#F3E5F5] text-[#6A1B9A]',
+                      'Google Drive': 'bg-[#E8F5E9] text-[#2E7D32]',
+                      PDF: 'bg-[#FFEBEE] text-[#C62828]',
+                      ZIP: 'bg-[#ECEFF1] text-[#37474F]',
+                      Other: 'bg-[#F3F0FA] text-[#6242BD]',
+                    };
+                    return (
+                      <div
+                        key={link.id}
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-white border border-[#ECE9F3] hover:border-[#C7B7F5] transition-colors"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0 ${
+                              typeColors[link.fileType] ?? typeColors.Other
+                            }`}
+                          >
+                            {link.fileType}
+                          </span>
+                          <a
+                            href={link.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[12.5px] font-medium text-[#28243A] hover:text-[#7957D5] truncate flex items-center gap-1"
+                            title={link.url}
+                          >
+                            <span className="truncate">{link.label}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0 text-[#7957D5]" />
+                          </a>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyTextDesign(link.url)}
+                            className="p-1 rounded text-[#77738A] hover:text-[#7957D5] hover:bg-[#F3F0FA] cursor-pointer"
+                            title="คัดลอกลิงก์"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSourceLink(selectedArtwork, link.id)}
+                            className="p-1 rounded text-[#A5A1B2] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
+                            title="ลบลิงก์"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[12px] text-[#A5A1B2]">
+                  ยังไม่มีลิงก์ไฟล์ต้นฉบับ — วางลิงก์ Google Drive, Canva, Figma หรือไฟล์ PSD/AI ด้านล่างเพื่อให้ทีมกดเปิดแก้ต่อได้ทันที
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
+                <Select
+                  value={srcLinkType}
+                  onChange={(e) => setSrcLinkType(e.target.value as SourceFileType)}
+                  className="sm:col-span-2 bg-white"
+                >
+                  <option value="PSD">PSD</option>
+                  <option value="AI">AI</option>
+                  <option value="Canva">Canva</option>
+                  <option value="Figma">Figma</option>
+                  <option value="Google Drive">Google Drive</option>
+                  <option value="PDF">PDF</option>
+                  <option value="ZIP">ZIP</option>
+                  <option value="Other">อื่นๆ</option>
+                </Select>
+                <Input
+                  value={srcLinkLabel}
+                  onChange={(e) => setSrcLinkLabel(e.target.value)}
+                  placeholder="ชื่อไฟล์ / หมายเหตุ (ไม่บังคับ)"
+                  className="sm:col-span-3 bg-white"
+                />
+                <Input
+                  value={srcLinkUrl}
+                  onChange={(e) => setSrcLinkUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddSourceLink(selectedArtwork);
+                    }
+                  }}
+                  placeholder="วางลิงก์ไฟล์ เช่น https://drive.google.com/..."
+                  className="sm:col-span-5 bg-white"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleAddSourceLink(selectedArtwork)}
+                  className="sm:col-span-2"
+                >
+                  <Plus className="w-3.5 h-3.5" /> เพิ่มลิงก์
+                </Button>
               </div>
             </div>
 
@@ -1448,7 +1829,7 @@ export const CreativePage: React.FC = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                placeholder="เช่น [Post 07] โปรโมชันกะหล่ำเติมฟรี"
+                placeholder="พิมพ์ชื่องานกราฟิก..."
               />
             </FieldLabel>
             <FieldLabel label="ลูกค้า" required>

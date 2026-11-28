@@ -154,3 +154,42 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(121, 87, 213, 0.65);
 }
+
+/* A4 Landscape Print Styles for Monthly Content Timeline */
+@page {
+  size: A4 landscape;
+  margin: 6mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-timeline * {
+    visibility: hidden;
+  }
+
+  body.printing-timeline #a4-timeline-print-area,
+  body.printing-timeline #a4-timeline-print-area * {
+    visibility: visible;
+  }
+
+  body.printing-timeline #a4-timeline-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  body.printing-timeline .no-print {
+    display: none !important;
+  }
+}

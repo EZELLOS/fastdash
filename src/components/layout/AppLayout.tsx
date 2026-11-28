@@ -6,6 +6,7 @@ import {
   Building2,
   Palette,
   CalendarDays,
+  CalendarRange,
   FolderKanban,
   Globe,
   HardDrive,
@@ -52,6 +53,7 @@ const NAV_GROUPS = [
     label: 'ครีเอทีฟและการตลาด',
     items: [
       { to: '/creative', label: 'กราฟิกและครีเอทีฟ', icon: Palette },
+      { to: '/timeline', label: 'แพลน Timeline รายเดือน', icon: CalendarRange },
       { to: '/content', label: 'แพลนบทความและคอนเทนต์', icon: CalendarDays },
       { to: '/websites', label: 'จัดการเว็บไซต์', icon: Globe },
       { to: '/assets', label: 'คลังไฟล์และเครื่องมือ', icon: HardDrive },
@@ -80,6 +82,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/employees': 'พนักงานและการลา',
   '/clients': 'จัดการลูกค้า',
   '/creative': 'กราฟิกและครีเอทีฟ',
+  '/timeline': 'แพลน Timeline รายเดือน',
   '/content': 'แพลนบทความและคอนเทนต์',
   '/projects': 'โปรเจกต์และงาน',
   '/websites': 'จัดการเว็บไซต์',

@@ -207,6 +207,35 @@ export interface ArtworkFeedback {
   createdAt: string;
 }
 
+export type SourceFileType = 'PSD' | 'AI' | 'Canva' | 'Figma' | 'Google Drive' | 'PDF' | 'ZIP' | 'Other';
+
+export interface ArtworkSourceLink {
+  id: string;
+  label: string;
+  url: string;
+  fileType: SourceFileType;
+  addedAt: string;
+}
+
+export interface MonthlyTimelineRow {
+  id: string;
+  clientId: string;
+  monthKey: string; // e.g. '2026-12'
+  title: string;
+  barLabel: string;
+  startSlot: number; // 1..35 (Week 1..5, S M T W T F S)
+  endSlot: number;   // 1..35
+  color: string;
+}
+
+export interface ArtworkVersionImage {
+  id: string;
+  version: string;
+  imageUrl: string;
+  fileName?: string;
+  uploadedAt: string;
+}
+
 export interface Artwork {
   id: string;
   name: string;
@@ -224,6 +253,8 @@ export interface Artwork {
   previewGradient: string;
   imageUrl?: string;
   previousImageUrl?: string;
+  previousVersions?: ArtworkVersionImage[];
+  sourceLinks?: ArtworkSourceLink[];
   textDesign?: string;
   monthKey?: string; // e.g. '2026-11'
   checklist?: SubtaskItem[];
