@@ -53,8 +53,8 @@ import { formatDate } from '@/lib/utils';
 
 const WORKFLOW_STAGES: { value: ContentWorkflowStatus; label: string; color: string; pillClass: string }[] = [
   { value: 'Idea', label: 'ไอเดีย', color: '#A5A1B2', pillClass: 'bg-[#F3F0FA] text-[#77738A] border-[#DCD6EB]' },
-  { value: 'Planning', label: 'วางแผน', color: '#B39DF2', pillClass: 'bg-[#F2EDFC] text-[#6242BD] border-[#D8CBF8]' },
-  { value: 'Writing', label: 'กำลังเขียน', color: '#7957D5', pillClass: 'bg-[#7957D5]/12 text-[#6242BD] border-[#7957D5]/30' },
+  { value: 'Planning', label: 'วางแผน', color: '#B39DF2', pillClass: 'bg-[#F2EDFC] text-[#312166] border-[#D8CBF8]' },
+  { value: 'Writing', label: 'กำลังเขียน', color: '#402D7F', pillClass: 'bg-[#402D7F]/12 text-[#312166] border-[#402D7F]/30' },
   { value: 'Reviewing', label: 'รอตรวจทาน', color: '#E9AC50', pillClass: 'bg-[#E9AC50]/15 text-[#B57B1F] border-[#E9AC50]/35' },
   { value: 'Designing', label: 'ออกแบบภาพ', color: '#E87586', pillClass: 'bg-[#E87586]/14 text-[#C94B5F] border-[#E87586]/30' },
   { value: 'Scheduled', label: 'ตั้งเวลาลง', color: '#6D9CEB', pillClass: 'bg-[#6D9CEB]/14 text-[#3A6EC4] border-[#6D9CEB]/30' },
@@ -236,7 +236,7 @@ export const ContentPage: React.FC = () => {
         domain: site.domain.domainName,
         siteName: site.name,
         brandName: client?.brandName ?? site.name,
-        brandColor: client?.logoColor ?? '#7957D5',
+        brandColor: client?.logoColor ?? '#402D7F',
         brandLogo: client?.logoUrl,
         total: items.length,
         written: writtenCount,
@@ -413,7 +413,7 @@ export const ContentPage: React.FC = () => {
                 type="button"
                 key={preset}
                 onClick={() => setNewColLabel(preset)}
-                className="px-2.5 py-1 rounded-full bg-[#F2EDFC] text-[#6242BD] text-[11.5px] font-medium hover:bg-[#E7DFFC] cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-[#F2EDFC] text-[#312166] text-[11.5px] font-medium hover:bg-[#E7DFFC] cursor-pointer"
               >
                 + {preset}
               </button>
@@ -442,14 +442,14 @@ export const ContentPage: React.FC = () => {
                   className="h-14 w-14 rounded-[12px] object-cover border border-[#ECE9F3] bg-white shrink-0"
                 />
               ) : (
-                <div className="h-14 w-14 rounded-[12px] bg-[#E7DFFC] text-[#6242BD] font-bold text-[15px] flex items-center justify-center shrink-0">
+                <div className="h-14 w-14 rounded-[12px] bg-[#E7DFFC] text-[#312166] font-bold text-[15px] flex items-center justify-center shrink-0">
                   {(bsName || 'BR').slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white border border-[#ECE9F3] hover:border-[#7957D5] text-[12px] font-medium text-[#28243A] cursor-pointer transition-colors">
-                    <Upload className="w-3.5 h-3.5 text-[#7957D5]" />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white border border-[#ECE9F3] hover:border-[#402D7F] text-[12px] font-medium text-[#28243A] cursor-pointer transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-[#402D7F]" />
                     อัปโหลดรูปโลโก้
                     <input
                       type="file"
@@ -498,8 +498,8 @@ export const ContentPage: React.FC = () => {
                     onClick={() => setBsAnnualTarget(num)}
                     className={`px-2.5 py-1 rounded-full text-[11.5px] font-medium border cursor-pointer transition-colors ${
                       bsAnnualTarget === num
-                        ? 'bg-[#7957D5] text-white border-[#7957D5]'
-                        : 'bg-[#F8F6FD] text-[#6242BD] border-[#E7DFFC] hover:bg-[#F2EDFC]'
+                        ? 'bg-[#402D7F] text-white border-[#402D7F]'
+                        : 'bg-[#F8F6FD] text-[#312166] border-[#E7DFFC] hover:bg-[#F2EDFC]'
                     }`}
                   >
                     {num} เรื่อง/ปี
@@ -513,7 +513,7 @@ export const ContentPage: React.FC = () => {
             <div className="pt-3 border-t border-[#F1EEF7] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] font-semibold text-[#28243A] flex items-center gap-1.5">
-                  <Settings2 className="w-3.5 h-3.5 text-[#7957D5]" /> คอลัมน์ในตารางของเว็บนี้
+                  <Settings2 className="w-3.5 h-3.5 text-[#402D7F]" /> คอลัมน์ในตารางของเว็บนี้
                 </span>
                 <Button
                   type="button"
@@ -533,7 +533,7 @@ export const ContentPage: React.FC = () => {
                 {(db.websiteSheetColumns?.[brandSettingsSiteId] ?? []).map((col) => (
                   <span
                     key={col.id}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F2EDFC] text-[#6242BD] text-[11.5px] font-medium"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F2EDFC] text-[#312166] text-[11.5px] font-medium"
                   >
                     {col.label}
                     <button
@@ -610,7 +610,7 @@ export const ContentPage: React.FC = () => {
           {/* All Brands Overview Card */}
           <div
             onClick={() => navigate('/content/all')}
-            className="p-5 rounded-[16px] bg-gradient-banner border border-[#E7DFFC] hover:border-[#7957D5] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4"
+            className="p-5 rounded-[16px] bg-gradient-banner border border-[#E7DFFC] hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -618,24 +618,24 @@ export const ContentPage: React.FC = () => {
                   <Globe className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-semibold text-[#7957D5]">ภาพรวมทุกแบรนด์</span>
+                  <span className="text-[11px] font-semibold text-[#402D7F]">ภาพรวมทุกแบรนด์</span>
                   <h3 className="text-[16px] font-bold text-[#28243A]">ทุกเว็บไซต์ ({db.websites.length} แบรนด์)</h3>
                 </div>
               </div>
-              <ArrowUpRight className="w-4 h-4 text-[#7957D5]" />
+              <ArrowUpRight className="w-4 h-4 text-[#402D7F]" />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[12px] text-[#77738A]">
                 <span>รวมรายปี: <strong className="text-[#28243A]">{totalWritten}/{totalAnnualTarget} เรื่อง</strong></span>
-                <span className="font-semibold text-[#6242BD]">{totalPct}%</span>
+                <span className="font-semibold text-[#312166]">{totalPct}%</span>
               </div>
               <ProgressBar value={totalPct} className="h-2" />
             </div>
 
             <div className="flex items-center justify-between text-[12px] text-[#77738A] pt-2 border-t border-[#E7DFFC]">
               <span>บทความทั้งหมด {db.contentItems.length} เรื่อง</span>
-              <span className="font-medium text-[#6242BD]">เปิดดูทั้งหมด →</span>
+              <span className="font-medium text-[#312166]">เปิดดูทั้งหมด →</span>
             </div>
           </div>
 
@@ -644,7 +644,7 @@ export const ContentPage: React.FC = () => {
             <div
               key={bs.websiteId}
               onClick={() => navigate(`/content/${bs.websiteId}`)}
-              className="p-5 rounded-[16px] bg-white border border-[#ECE9F3] hover:border-[#7957D5] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4"
+              className="p-5 rounded-[16px] bg-white border border-[#ECE9F3] hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
@@ -664,7 +664,7 @@ export const ContentPage: React.FC = () => {
                   )}
                   <div className="min-w-0">
                     <h3 className="text-[16px] font-bold text-[#28243A] truncate">{bs.brandName}</h3>
-                    <p className="text-[12.5px] font-medium text-[#6242BD] truncate">{bs.domain}</p>
+                    <p className="text-[12.5px] font-medium text-[#312166] truncate">{bs.domain}</p>
                   </div>
                 </div>
                 <button
@@ -673,7 +673,7 @@ export const ContentPage: React.FC = () => {
                     e.stopPropagation();
                     openBrandSettings(bs.websiteId);
                   }}
-                  className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#6242BD] transition-colors cursor-pointer shrink-0"
+                  className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#312166] transition-colors cursor-pointer shrink-0"
                   title="ตั้งค่าแบรนด์ / โลโก้ / เป้ารายปี"
                 >
                   <MoreHorizontal className="w-4 h-4" />
@@ -683,7 +683,7 @@ export const ContentPage: React.FC = () => {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[12px] text-[#77738A]">
                   <span>รายปี: <strong className="text-[#28243A]">{bs.written}/{bs.annualTarget} เรื่อง</strong></span>
-                  <span className="font-semibold text-[#6242BD]">{bs.annualPct}%</span>
+                  <span className="font-semibold text-[#312166]">{bs.annualPct}%</span>
                 </div>
                 <ProgressBar value={bs.annualPct} color={bs.brandColor} className="h-2" />
               </div>
@@ -730,7 +730,7 @@ export const ContentPage: React.FC = () => {
               )}
               <div className="min-w-0">
                 <h1 className="text-[20px] font-bold text-[#28243A] leading-tight truncate">{activeClient.brandName}</h1>
-                <p className="text-[12.5px] text-[#6242BD] truncate">{activeWebsite?.domain.domainName}</p>
+                <p className="text-[12.5px] text-[#312166] truncate">{activeWebsite?.domain.domainName}</p>
               </div>
             </div>
           ) : (
@@ -798,7 +798,7 @@ export const ContentPage: React.FC = () => {
               <div>
                 <h2 className="text-[16px] font-bold text-[#28243A]">สถานะบทความและเป้ารายปี</h2>
                 <p className="text-[12.5px] text-[#77738A]">
-                  วางแผน/ดำเนินการแล้ว <strong className="text-[#6242BD]">{pieSummary.plannedCount}</strong> จากเป้าหมาย{' '}
+                  วางแผน/ดำเนินการแล้ว <strong className="text-[#312166]">{pieSummary.plannedCount}</strong> จากเป้าหมาย{' '}
                   <strong className="text-[#28243A]">{pieSummary.annualTarget} เรื่อง/ปี</strong> · เผยแพร่แล้ว{' '}
                   <strong className="text-[#39B982]">{pieSummary.publishedCount} เรื่อง</strong> · คงเหลือ{' '}
                   <strong className="text-[#28243A]">{pieSummary.remaining} เรื่อง</strong>
@@ -821,7 +821,7 @@ export const ContentPage: React.FC = () => {
                     onClick={() => setStatusFilter(isActive ? 'All' : st.valueKey)}
                     className={`p-2.5 rounded-[11px] border flex items-center justify-between gap-2 transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-[#F2EDFC] border-[#7957D5] ring-1 ring-[#7957D5]/30'
+                        ? 'bg-[#F2EDFC] border-[#402D7F] ring-1 ring-[#402D7F]/30'
                         : 'bg-white/90 border-[#ECE9F3] hover:border-[#C7B7F5]'
                     }`}
                   >
@@ -838,7 +838,7 @@ export const ContentPage: React.FC = () => {
                   <span className="h-2.5 w-2.5 rounded-full bg-[#ECE9F3] border border-[#D4CFE2] shrink-0" />
                   <span className="text-[12px] text-[#77738A] truncate">คงเหลือ</span>
                 </div>
-                <span className="text-[13.5px] font-bold text-[#6242BD] shrink-0">{pieSummary.remaining}</span>
+                <span className="text-[13.5px] font-bold text-[#312166] shrink-0">{pieSummary.remaining}</span>
               </div>
             </div>
           </div>
@@ -873,7 +873,7 @@ export const ContentPage: React.FC = () => {
         <Card className="overflow-hidden border-[#D9D1F2]">
           <div className="px-4 py-2.5 bg-[#F8F6FD] border-b border-[#E7DFFC] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[12.5px]">
-              <Table2 className="w-4 h-4 text-[#7957D5]" />
+              <Table2 className="w-4 h-4 text-[#402D7F]" />
               <span className="font-semibold text-[#28243A]">
                 {activeClient ? `${activeClient.brandName} — ${activeWebsite?.domain.domainName}` : 'รวมบทความทุกเว็บไซต์'}
               </span>
@@ -896,7 +896,7 @@ export const ContentPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[960px]">
               <thead>
-                <tr className="bg-[#6242BD] text-white text-[12px] font-semibold">
+                <tr className="bg-[#312166] text-white text-[12px] font-semibold">
                   <th className="py-2.5 px-2.5 text-center w-12 border-r border-white/15">No</th>
                   {selectedWebsiteId === 'All' && (
                     <th className="py-2.5 px-3 w-40 border-r border-white/15">เว็บไซต์ / แบรนด์</th>
@@ -944,7 +944,7 @@ export const ContentPage: React.FC = () => {
                         {idx + 1}
                       </td>
                       {selectedWebsiteId === 'All' && (
-                        <td className="py-1.5 px-3 text-[12px] font-medium text-[#6242BD] border-r border-[#E6E1F2] truncate">
+                        <td className="py-1.5 px-3 text-[12px] font-medium text-[#312166] border-r border-[#E6E1F2] truncate">
                           {site?.domain.domainName ?? '—'}
                         </td>
                       )}
@@ -954,7 +954,7 @@ export const ContentPage: React.FC = () => {
                             value={item.topic}
                             onChange={(e) => updateContentItem(item.id, { topic: e.target.value })}
                             placeholder="พิมพ์หัวข้อบทความ..."
-                            className="w-full h-9 px-3 bg-transparent text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#7957D5]"
+                            className="w-full h-9 px-3 bg-transparent text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#402D7F]"
                           />
                           {dup && (
                             <span title="หัวข้อนี้ซ้ำกับบทความอื่นในเว็บเดียวกัน" className="pr-2 text-[#E9AC50] shrink-0">
@@ -986,7 +986,7 @@ export const ContentPage: React.FC = () => {
                             </a>
                             <button
                               onClick={() => openEditDoc(item)}
-                              className="p-1 rounded text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#7957D5] cursor-pointer shrink-0"
+                              className="p-1 rounded text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer shrink-0"
                               title="แก้ไขลิงก์เอกสาร"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -995,7 +995,7 @@ export const ContentPage: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => openEditDoc(item)}
-                            className="w-full text-left px-2 py-1 rounded text-[12px] text-[#A5A1B2] hover:text-[#7957D5] hover:bg-[#F8F6FD] inline-flex items-center gap-1.5 cursor-pointer"
+                            className="w-full text-left px-2 py-1 rounded text-[12px] text-[#A5A1B2] hover:text-[#402D7F] hover:bg-[#F8F6FD] inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Link2 className="w-3.5 h-3.5" /> เพิ่มลิงก์ Google Docs / บทความ
                           </button>
@@ -1055,7 +1055,7 @@ export const ContentPage: React.FC = () => {
                                 })
                               }
                               placeholder="พิมพ์ข้อมูล..."
-                              className="w-full h-9 px-2.5 bg-transparent text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#7957D5]"
+                              className="w-full h-9 px-2.5 bg-transparent text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#402D7F]"
                             />
                           </td>
                         );
@@ -1073,7 +1073,7 @@ export const ContentPage: React.FC = () => {
                                 status: 'Planning',
                               })
                             }
-                            className="p-1 rounded text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#7957D5] cursor-pointer"
+                            className="p-1 rounded text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
                             title="ทำซ้ำแถว"
                           >
                             <CopyPlus className="w-3.5 h-3.5" />
@@ -1092,9 +1092,9 @@ export const ContentPage: React.FC = () => {
                 })}
 
                 <tr className="bg-[#F8F6FD] border-t-2 border-[#E7DFFC]">
-                  <td className="py-2 px-2 text-center font-bold text-[#7957D5] border-r border-[#E6E1F2]">+</td>
+                  <td className="py-2 px-2 text-center font-bold text-[#402D7F] border-r border-[#E6E1F2]">+</td>
                   {selectedWebsiteId === 'All' && (
-                    <td className="px-3 text-[11.5px] text-[#7957D5] border-r border-[#E6E1F2] truncate">
+                    <td className="px-3 text-[11.5px] text-[#402D7F] border-r border-[#E6E1F2] truncate">
                       {db.websites[0]?.domain.domainName}
                     </td>
                   )}
@@ -1117,7 +1117,7 @@ export const ContentPage: React.FC = () => {
                         if (e.key === 'Enter' && quickTitle.trim()) handleQuickAddRow();
                       }}
                       placeholder="วางลิงก์ Google Docs (ถ้ามี)..."
-                      className="w-full h-9 px-3 bg-transparent text-[#7957D5] placeholder:text-[#A5A1B2] focus:bg-white focus:outline-none"
+                      className="w-full h-9 px-3 bg-transparent text-[#402D7F] placeholder:text-[#A5A1B2] focus:bg-white focus:outline-none"
                     />
                   </td>
                   <td colSpan={currentColumns.length + (selectedWebsiteId !== 'All' ? 2 : 1)} className="px-3 py-1.5">
@@ -1139,7 +1139,7 @@ export const ContentPage: React.FC = () => {
             <>
               <Card className="p-5">
                 <h3 className="text-[16px] font-semibold flex items-center gap-2 mb-4">
-                  <BarChart3 className="w-4.5 h-4.5 text-[#7957D5]" /> เปรียบเทียบสถิติ SEO & AEO แยกตามแบรนด์
+                  <BarChart3 className="w-4.5 h-4.5 text-[#402D7F]" /> เปรียบเทียบสถิติ SEO & AEO แยกตามแบรนด์
                 </h3>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -1155,7 +1155,7 @@ export const ContentPage: React.FC = () => {
                       <XAxis dataKey="แบรนด์" tick={{ fontSize: 12, fill: '#28243A' }} />
                       <YAxis tick={{ fontSize: 11, fill: '#77738A' }} />
                       <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #ECE9F3', fontSize: 12 }} />
-                      <Bar dataKey="Traffic" fill="#7957D5" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="Traffic" fill="#402D7F" radius={[6, 6, 0, 0]} />
                       <Bar dataKey="คลิก" fill="#39B982" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -1188,7 +1188,7 @@ export const ContentPage: React.FC = () => {
                               )}
                               <div>
                                 <p className="font-semibold text-[#28243A]">{b.brandName}</p>
-                                <p className="text-[11.5px] text-[#7957D5]">{b.domain}</p>
+                                <p className="text-[11.5px] text-[#402D7F]">{b.domain}</p>
                               </div>
                             </div>
                           </td>
@@ -1244,7 +1244,7 @@ export const ContentPage: React.FC = () => {
                                 metrics: { ...c.metrics, organicTraffic: Number(e.target.value) || 0 },
                               })
                             }
-                            className="w-full h-8 px-2 text-right rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#7957D5] focus:outline-none font-semibold"
+                            className="w-full h-8 px-2 text-right rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#402D7F] focus:outline-none font-semibold"
                           />
                         </td>
                         <td className="p-1.5">
@@ -1256,7 +1256,7 @@ export const ContentPage: React.FC = () => {
                                 metrics: { ...c.metrics, clicks: Number(e.target.value) || 0 },
                               })
                             }
-                            className="w-full h-8 px-2 text-right rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#7957D5] focus:outline-none"
+                            className="w-full h-8 px-2 text-right rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#402D7F] focus:outline-none"
                           />
                         </td>
                         <td className="py-2.5 px-3 text-right text-[#39B982] font-semibold">{c.metrics.ctr}%</td>
@@ -1269,7 +1269,7 @@ export const ContentPage: React.FC = () => {
                                 metrics: { ...c.metrics, keywordRank: Number(e.target.value) || 0 },
                               })
                             }
-                            className="w-full h-8 px-2 text-center rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#7957D5] focus:outline-none text-[#6242BD] font-semibold"
+                            className="w-full h-8 px-2 text-center rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#402D7F] focus:outline-none text-[#312166] font-semibold"
                           />
                         </td>
                         <td className="p-1.5">
@@ -1283,7 +1283,7 @@ export const ContentPage: React.FC = () => {
                                 metrics: { ...c.metrics, aiVisibility: Math.min(100, Number(e.target.value) || 0) },
                               })
                             }
-                            className="w-full h-8 px-2 text-center rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#7957D5] focus:outline-none font-semibold text-[#7957D5]"
+                            className="w-full h-8 px-2 text-center rounded border border-transparent hover:border-[#ECE9F3] focus:border-[#402D7F] focus:outline-none font-semibold text-[#402D7F]"
                           />
                         </td>
                       </tr>
@@ -1306,7 +1306,7 @@ export const ContentPage: React.FC = () => {
               </h2>
               <p className="text-[12px] text-[#77738A]">แสดงกำหนดการลงบทความช่วง พ.ย. – ธ.ค. 2026</p>
             </div>
-            <CalendarIcon className="w-4.5 h-4.5 text-[#7957D5]" />
+            <CalendarIcon className="w-4.5 h-4.5 text-[#402D7F]" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-3">
             {calendarDates.map((dateStr) => {
@@ -1316,14 +1316,14 @@ export const ContentPage: React.FC = () => {
                 <div
                   key={dateStr}
                   className={`min-h-[110px] p-2.5 rounded-[12px] border ${
-                    isToday ? 'bg-[#F2EDFC]/70 border-[#7957D5]' : 'bg-[#F8F6FD]/60 border-[#ECE9F3]'
+                    isToday ? 'bg-[#F2EDFC]/70 border-[#402D7F]' : 'bg-[#F8F6FD]/60 border-[#ECE9F3]'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className={`text-[11px] font-semibold ${isToday ? 'text-[#6242BD]' : 'text-[#77738A]'}`}>
+                    <span className={`text-[11px] font-semibold ${isToday ? 'text-[#312166]' : 'text-[#77738A]'}`}>
                       {formatDate(dateStr)}
                     </span>
-                    {isToday && <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#7957D5] text-white font-semibold">วันนี้</span>}
+                    {isToday && <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#402D7F] text-white font-semibold">วันนี้</span>}
                   </div>
                   <div className="space-y-1.5">
                     {items.map((item) => (

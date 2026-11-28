@@ -170,7 +170,7 @@ export const AssetsPage: React.FC = () => {
                   {filteredAssets.map((a) => (
                     <tr key={a.id} className="hover:bg-[#F8F6FD]/60">
                       <td className="py-3.5 px-4 font-semibold text-[#28243A] flex items-center gap-2.5">
-                        <span className="h-8 w-8 rounded-lg bg-[#F2EDFC] text-[#7957D5] text-[10px] font-bold flex items-center justify-center shrink-0">
+                        <span className="h-8 w-8 rounded-lg bg-[#F2EDFC] text-[#402D7F] text-[10px] font-bold flex items-center justify-center shrink-0">
                           {a.fileType}
                         </span>
                         <span className="truncate max-w-xs">{a.name}</span>
@@ -204,7 +204,7 @@ export const AssetsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <Wand2 className="w-4.5 h-4.5 text-[#7957D5]" />
+              <Wand2 className="w-4.5 h-4.5 text-[#402D7F]" />
               <h3 className="text-[15px] font-semibold">เครื่องมือตั้งชื่อไฟล์มาตรฐานเอเจนซี</h3>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -225,7 +225,7 @@ export const AssetsPage: React.FC = () => {
               </FieldLabel>
             </div>
             <div className="p-3.5 rounded-[11px] bg-[#F2EDFC] border border-[#E7DFFC] flex items-center justify-between gap-2">
-              <code className="text-[12.5px] font-semibold text-[#6242BD] break-all">{generatedFileName}</code>
+              <code className="text-[12.5px] font-semibold text-[#312166] break-all">{generatedFileName}</code>
               <Button
                 size="sm"
                 onClick={() => {
@@ -240,7 +240,7 @@ export const AssetsPage: React.FC = () => {
 
           <Card className="p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <ImageIcon className="w-4.5 h-4.5 text-[#7957D5]" />
+              <ImageIcon className="w-4.5 h-4.5 text-[#402D7F]" />
               <h3 className="text-[15px] font-semibold">ย่อขนาดและบีบอัดภาพเป็น WebP</h3>
             </div>
             <input
@@ -254,7 +254,7 @@ export const AssetsPage: React.FC = () => {
               onClick={() => fileInputRef.current?.click()}
               className="border-2 border-dashed border-[#C7B7F5] rounded-[12px] p-6 text-center bg-[#F8F6FD] hover:bg-[#F2EDFC]/60 cursor-pointer transition-colors"
             >
-              <p className="text-[13px] font-semibold text-[#6242BD]">คลิกเพื่อเลือกไฟล์ภาพ PNG / JPG</p>
+              <p className="text-[13px] font-semibold text-[#312166]">คลิกเพื่อเลือกไฟล์ภาพ PNG / JPG</p>
               <p className="text-[11.5px] text-[#77738A] mt-1">ประมวลผลในเบราว์เซอร์ทันที รวดเร็วและปลอดภัย</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -281,7 +281,7 @@ export const AssetsPage: React.FC = () => {
                     setImgQuality(q);
                     if (imgPreview) processCanvas(imgPreview, imgWidth, q);
                   }}
-                  className="w-full accent-[#7957D5] mt-2"
+                  className="w-full accent-[#402D7F] mt-2"
                 />
               </FieldLabel>
             </div>
@@ -318,7 +318,7 @@ export const AssetsPage: React.FC = () => {
                     <p className="text-[11.5px] text-[#77738A]">{c.brandGuideline.thaiFont} / {c.brandGuideline.englishFont}</p>
                   </div>
                 </div>
-                <Palette className="w-4 h-4 text-[#7957D5]" />
+                <Palette className="w-4 h-4 text-[#402D7F]" />
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {[c.brandGuideline.primaryColor, c.brandGuideline.secondaryColor, ...c.brandGuideline.accentColors].map((col, idx) => (
@@ -328,7 +328,7 @@ export const AssetsPage: React.FC = () => {
                       navigator.clipboard?.writeText(col.hex);
                       pushToast(`คัดลอก ${col.hex} แล้ว`, col.name, 'info');
                     }}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#ECE9F3] hover:border-[#7957D5] text-[11.5px] cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#ECE9F3] hover:border-[#402D7F] text-[11.5px] cursor-pointer"
                   >
                     <span style={{ backgroundColor: col.hex }} className="h-3.5 w-3.5 rounded-full border border-black/10" />
                     <span className="font-mono">{col.hex}</span>
@@ -358,7 +358,7 @@ export const AssetsPage: React.FC = () => {
                 {db.licenses.map((lic) => (
                   <tr key={lic.id} className="hover:bg-[#F8F6FD]/60">
                     <td className="py-3.5 px-4 font-semibold text-[#28243A] flex items-center gap-2">
-                      <KeyRound className="w-4 h-4 text-[#7957D5]" /> {lic.name}
+                      <KeyRound className="w-4 h-4 text-[#402D7F]" /> {lic.name}
                     </td>
                     <td className="py-3.5 px-4"><Badge tone="purple">{lic.type}</Badge></td>
                     <td className="py-3.5 px-4">{lic.seats} ที่นั่ง</td>

@@ -137,7 +137,7 @@ export const EmployeesPage: React.FC = () => {
       addEmployee({
         fullName,
         nickname: nickname || fullName.split(' ')[0],
-        avatarColor: '#7957D5',
+        avatarColor: '#402D7F',
         position: position || 'เจ้าหน้าที่',
         department,
         email,
@@ -255,7 +255,7 @@ export const EmployeesPage: React.FC = () => {
                   <div className="mt-3 p-2.5 rounded-[10px] bg-[#F8F6FD] flex items-center justify-between text-[11.5px]">
                     <span className="text-[#77738A]">วันลาคงเหลือ</span>
                     <span className="font-medium text-[#28243A]">
-                      พักร้อน: <strong className="text-[#7957D5]">{remVacation} วัน</strong> · ลากิจ: <strong>{remPersonal} วัน</strong>
+                      พักร้อน: <strong className="text-[#402D7F]">{remVacation} วัน</strong> · ลากิจ: <strong>{remPersonal} วัน</strong>
                     </span>
                   </div>
                 </div>
@@ -314,7 +314,7 @@ export const EmployeesPage: React.FC = () => {
                       <td className="py-3.5 px-4 max-w-xs">
                         <p className="text-[#28243A]">{req.reason}</p>
                         {req.documentName && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[#7957D5] mt-1">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[#402D7F] mt-1">
                             <FileText className="w-3 h-3" /> {req.documentName}
                           </span>
                         )}
@@ -376,12 +376,12 @@ export const EmployeesPage: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4 text-[#77738A]">{thLabel(emp.department)}</td>
                       <td className="py-3.5 px-4 text-center font-semibold">{tasks.length}</td>
-                      <td className="py-3.5 px-4 text-center text-[#7957D5] font-semibold">{inProg}</td>
+                      <td className="py-3.5 px-4 text-center text-[#402D7F] font-semibold">{inProg}</td>
                       <td className="py-3.5 px-4 text-center text-[#39B982] font-semibold">{done}</td>
                       <td className="py-3.5 px-4 text-center text-[#E87586] font-semibold">{overdue}</td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
-                          <ProgressBar value={capacity} color={capacity > 80 ? '#E87586' : '#7957D5'} />
+                          <ProgressBar value={capacity} color={capacity > 80 ? '#E87586' : '#402D7F'} />
                           <span className="text-[11.5px] font-medium text-[#77738A] w-9">{capacity}%</span>
                         </div>
                       </td>

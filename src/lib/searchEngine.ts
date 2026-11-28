@@ -8,7 +8,7 @@ export type SearchCategory =
   | 'บทความ'
   | 'งานกราฟิก'
   | 'เว็บไซต์'
-  | 'การประชุม'
+  | 'โน้ตคุยงาน'
   | 'ไฟล์และเอกสาร'
   | 'พนักงาน';
 
@@ -104,7 +104,7 @@ export function runGlobalSearch(db: AgencyDatabase, opts: SearchOptions): Global
 
   // 5. Artworks (scoped by client)
   db.artworks
-    .filter((a) => opts.canAccessClient(a.clientId) && matches(a.name, a.artworkType, a.description))
+    .filter((a) => opts.canAccessClient(a.clientId) && matches(a.name, a.artworkType, a.description, a.textDesign))
     .slice(0, limit)
     .forEach((a) =>
       results.push({
@@ -132,16 +132,20 @@ export function runGlobalSearch(db: AgencyDatabase, opts: SearchOptions): Global
       })
     );
 
-  // 7. Meetings (scoped by client)
+  // 7. Call & Planning Notes (scoped by client, allow internal notes)
   db.meetings
-    .filter((m) => opts.canAccessClient(m.clientId) && matches(m.topic, m.notes, m.location, m.aiSummary))
+    .filter(
+      (m) =>
+        (!m.clientId || m.clientId === 'internal' || opts.canAccessClient(m.clientId)) &&
+        matches(m.topic, m.notes, m.location, m.aiSummary)
+    )
     .slice(0, limit)
     .forEach((m) =>
       results.push({
         id: `mtg-${m.id}`,
-        category: 'การประชุม',
+        category: 'โน้ตคุยงาน',
         title: m.topic,
-        subtitle: `${m.dateTime.replace('T', ' ')} · ${m.location}`,
+        subtitle: `${m.dateTime.slice(0, 10)} · ${m.location}`,
         to: '/meetings',
       })
     );

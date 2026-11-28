@@ -73,7 +73,7 @@ export const initialSeedData: AgencyDatabase = {
       id: 'emp-1',
       fullName: 'Nattapong Charoenkul',
       nickname: 'Natt',
-      avatarColor: '#7957D5',
+      avatarColor: '#402D7F',
       position: 'Managing Director',
       department: 'Administration',
       email: 'nattapong@agencyos.co.th',
@@ -304,7 +304,7 @@ export const initialSeedData: AgencyDatabase = {
       id: 'cli-3',
       companyName: 'Lumina Aesthetic Clinic Group',
       brandName: 'Lumina Clinic',
-      logoColor: '#7957D5',
+      logoColor: '#402D7F',
       contactPerson: 'Dr. Waranya Kiatikul',
       phone: '02-664-9901',
       email: 'waranya@luminaclinic.co.th',
@@ -316,7 +316,7 @@ export const initialSeedData: AgencyDatabase = {
       assignedEmployeeIds: ['emp-2', 'emp-4', 'emp-5', 'emp-6'],
       notes: '8 branches in Bangkok. Strict medical advertising compliance required on all creatives.',
       brandGuideline: {
-        primaryColor: { name: 'Lumina Lavender', hex: '#7957D5', rgb: '121, 87, 213', cmyk: '43, 59, 0, 16' },
+        primaryColor: { name: 'Lumina Lavender', hex: '#402D7F', rgb: '121, 87, 213', cmyk: '43, 59, 0, 16' },
         secondaryColor: { name: 'Pearl White', hex: '#FAF8FF', rgb: '250, 248, 255', cmyk: '2, 3, 0, 0' },
         accentColors: [
           { name: 'Soft Lilac', hex: '#C7B7F5', rgb: '199, 183, 245', cmyk: '19, 25, 0, 4' },
@@ -610,7 +610,7 @@ export const initialSeedData: AgencyDatabase = {
       status: 'Revision',
       revisionQuota: 3,
       usedRevisions: 2,
-      previewGradient: 'linear-gradient(135deg, #7957D5 0%, #C7B7F5 100%)',
+      previewGradient: 'linear-gradient(135deg, #402D7F 0%, #C7B7F5 100%)',
       referenceFiles: ['ultherapy_medical_deck.pdf'],
       sourceFiles: ['Lumina_Ultherapy_v2.fig'],
       finalFiles: [],
@@ -1172,7 +1172,7 @@ export const initialSeedData: AgencyDatabase = {
       projectId: 'prj-2',
       participantIds: ['emp-3', 'emp-7', 'emp-1'],
       dateTime: '2026-11-29T14:00',
-      location: 'Agency OS Boardroom A + Zoom',
+      location: 'วางแพลน',
       meetingLink: 'https://zoom.us/j/9841223344',
       notes: 'Walkthrough of test-ride booking form and 60s launch film cut v2.',
       discussionPoints: [
@@ -1374,7 +1374,7 @@ export const initialSeedData: AgencyDatabase = {
     { channel: 'In-app', enabled: true, schedule: 'Real-time' },
     { channel: 'Web Push', enabled: true, schedule: 'Real-time (Working Hours 09:00–19:00)' },
     { channel: 'Email', enabled: true, schedule: 'Daily Digest 08:30 AM', configValue: 'ops@agencyos.co.th' },
-    { channel: 'LINE', enabled: true, schedule: 'Urgent Alerts & Expirations', configValue: 'LINE Notify Group: Agency OS Ops' },
+    { channel: 'LINE', enabled: true, schedule: 'Urgent Alerts & Expirations', configValue: 'LINE Group: Fastflow Ops' },
   ],
   activityLogs: [
     {
@@ -1627,7 +1627,7 @@ export const initialSeedData: AgencyDatabase = {
     },
   ],
   settings: {
-    companyName: 'Fastdash',
+    companyName: 'Fastflow',
     companyTagline: 'Full-Service Digital, Creative & AEO Agency',
     timezone: 'Asia/Bangkok (GMT+7)',
     currency: 'THB (฿)',

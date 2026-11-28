@@ -62,7 +62,7 @@ export const ClientsPage: React.FC = () => {
   const [clientStatus, setClientStatus] = useState<Client['status']>('Active');
   const [logoUrl, setLogoUrl] = useState('');
   const [selectedServices, setSelectedServices] = useState<ServiceType[]>(['Graphic Design', 'SEO']);
-  const [primaryHex, setPrimaryHex] = useState('#7957D5');
+  const [primaryHex, setPrimaryHex] = useState('#402D7F');
   const [notes, setNotes] = useState('');
 
   const openCreateModal = () => {
@@ -77,7 +77,7 @@ export const ClientsPage: React.FC = () => {
     setClientStatus('Active');
     setLogoUrl('');
     setSelectedServices(['Graphic Design', 'SEO']);
-    setPrimaryHex('#7957D5');
+    setPrimaryHex('#402D7F');
     setNotes('');
     setModalOpen(true);
   };
@@ -219,7 +219,7 @@ export const ClientsPage: React.FC = () => {
       />
 
       {!canSeeAllClients && (
-        <div className="p-3.5 rounded-[12px] bg-[#F2EDFC] border border-[#E7DFFC] flex items-center gap-2.5 text-[12.5px] text-[#6242BD]">
+        <div className="p-3.5 rounded-[12px] bg-[#F2EDFC] border border-[#E7DFFC] flex items-center gap-2.5 text-[12.5px] text-[#312166]">
           <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>
             สิทธิ์ของคุณ ({thLabel(currentUser.role)}): แสดงเฉพาะลูกค้าที่คุณได้รับมอบหมายให้ดูแล ({filteredClients.length} แบรนด์)
@@ -328,7 +328,7 @@ export const ClientsPage: React.FC = () => {
               <div className="flex items-center justify-between gap-1.5 pt-3 border-t border-[#F1EEF7]">
                 {canSeeAllClients || currentUser.role === 'Department Manager' ? (
                   <Button variant="outline" size="sm" onClick={() => setAssignClientId(client.id)}>
-                    <Users className="w-3.5 h-3.5 text-[#7957D5]" /> กำหนดผู้ดูแล
+                    <Users className="w-3.5 h-3.5 text-[#402D7F]" /> กำหนดผู้ดูแล
                   </Button>
                 ) : (
                   <span />
@@ -340,7 +340,7 @@ export const ClientsPage: React.FC = () => {
                     onClick={() => navigate(`/portal/${client.id}`)}
                     title="เปิด Client Portal สำหรับแชร์ให้ลูกค้า"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#7957D5]" />
+                    <ExternalLink className="w-3.5 h-3.5 text-[#402D7F]" />
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => openEditModal(client)} title="แก้ไขข้อมูลลูกค้า">
                     <Edit2 className="w-3.5 h-3.5" />
@@ -378,8 +378,8 @@ export const ClientsPage: React.FC = () => {
                 </div>
               )}
               <div className="flex-1 flex flex-wrap items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white border border-[#ECE9F3] hover:border-[#7957D5] text-[12px] font-medium cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-[#7957D5]" /> อัปโหลดโลโก้
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white border border-[#ECE9F3] hover:border-[#402D7F] text-[12px] font-medium cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-[#402D7F]" /> อัปโหลดโลโก้
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])} />
                 </label>
                 {logoUrl && (
@@ -438,7 +438,7 @@ export const ClientsPage: React.FC = () => {
                     onClick={() => toggleService(srv)}
                     className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#7957D5] text-white border-[#7957D5]'
+                        ? 'bg-[#402D7F] text-white border-[#402D7F]'
                         : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3] hover:border-[#C7B7F5]'
                     }`}
                   >
@@ -486,7 +486,7 @@ export const ClientsPage: React.FC = () => {
                         checked={checked}
                         disabled={isAdmin}
                         onChange={() => toggleAssignedEmployee(assigningClient.id, emp.id)}
-                        className="h-4 w-4 accent-[#7957D5]"
+                        className="h-4 w-4 accent-[#402D7F]"
                       />
                       <Avatar name={emp.fullName} color={emp.avatarColor} size="sm" />
                       <div className="min-w-0">

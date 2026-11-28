@@ -166,7 +166,7 @@ export const AutomationsPage: React.FC = () => {
               <Play className="w-3.5 h-3.5" /> สร้างงานประจำที่ถึงรอบ
             </Button>
             <Button variant="outline" onClick={runAutomationsNow}>
-              <Zap className="w-3.5 h-3.5 text-[#7957D5]" /> รัน Automation ตอนนี้
+              <Zap className="w-3.5 h-3.5 text-[#402D7F]" /> รัน Automation ตอนนี้
             </Button>
             <Button onClick={() => (tab === 'automation' ? setAutoModalOpen(true) : setRecModalOpen(true))}>
               <Plus className="w-4 h-4" /> {tab === 'automation' ? 'สร้างกฎ Automation' : 'เพิ่มงานประจำ'}
@@ -204,7 +204,7 @@ export const AutomationsPage: React.FC = () => {
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <Badge tone="purple">{FREQ_LABEL_TH[rule.frequency]}</Badge>
                       <Badge tone={rule.isActive ? 'success' : 'neutral'}>{rule.isActive ? 'กำลังทำงาน' : 'หยุดชั่วคราว'}</Badge>
-                      {client && <span className="text-[11.5px] font-medium text-[#7957D5]">{client.brandName}</span>}
+                      {client && <span className="text-[11.5px] font-medium text-[#402D7F]">{client.brandName}</span>}
                     </div>
                     <h3 className="text-[15px] font-bold text-[#28243A] mt-1.5">{rule.title}</h3>
                   </div>
@@ -232,7 +232,7 @@ export const AutomationsPage: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-[#A5A1B2]">รอบถัดไป</p>
-                    <p className="font-semibold text-[#6242BD]">{formatDate(rule.nextRunDate)}</p>
+                    <p className="font-semibold text-[#312166]">{formatDate(rule.nextRunDate)}</p>
                   </div>
                   <div>
                     <p className="text-[#A5A1B2]">สร้างไปแล้ว</p>
@@ -268,7 +268,7 @@ export const AutomationsPage: React.FC = () => {
                     type="checkbox"
                     checked={rule.isEnabled}
                     onChange={(e) => toggleAutomationRule(rule.id, e.target.checked)}
-                    className="h-4 w-4 accent-[#7957D5]"
+                    className="h-4 w-4 accent-[#402D7F]"
                   />
                   <span>{rule.isEnabled ? 'เปิดใช้งาน' : 'ปิดอยู่'}</span>
                 </label>
@@ -284,7 +284,7 @@ export const AutomationsPage: React.FC = () => {
       {tab === 'logs' && (
         <Card className="overflow-hidden">
           <div className="px-5 py-3.5 bg-[#F8F6FD] border-b border-[#ECE9F3] flex items-center gap-2">
-            <History className="w-4 h-4 text-[#7957D5]" />
+            <History className="w-4 h-4 text-[#402D7F]" />
             <span className="text-[14px] font-semibold">ประวัติการรัน Automation & Recurring Scheduler</span>
           </div>
           <div className="divide-y divide-[#F1EEF7]">
@@ -380,7 +380,7 @@ export const AutomationsPage: React.FC = () => {
                         )
                       }
                       className={`h-8 w-8 rounded-full text-[12px] font-semibold border cursor-pointer ${
-                        sel ? 'bg-[#7957D5] text-white border-[#7957D5]' : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
+                        sel ? 'bg-[#402D7F] text-white border-[#402D7F]' : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
                       }`}
                     >
                       {d.label}

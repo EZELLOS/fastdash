@@ -168,7 +168,7 @@ export const TeamAvailabilityPage: React.FC = () => {
               <button
                 onClick={() => setViewMode('daily')}
                 className={`px-3 py-1.5 text-[12px] font-medium cursor-pointer ${
-                  viewMode === 'daily' ? 'bg-[#7957D5] text-white' : 'text-[#77738A]'
+                  viewMode === 'daily' ? 'bg-[#402D7F] text-white' : 'text-[#77738A]'
                 }`}
               >
                 รายวัน
@@ -176,7 +176,7 @@ export const TeamAvailabilityPage: React.FC = () => {
               <button
                 onClick={() => setViewMode('weekly')}
                 className={`px-3 py-1.5 text-[12px] font-medium cursor-pointer ${
-                  viewMode === 'weekly' ? 'bg-[#7957D5] text-white' : 'text-[#77738A]'
+                  viewMode === 'weekly' ? 'bg-[#402D7F] text-white' : 'text-[#77738A]'
                 }`}
               >
                 รายสัปดาห์
@@ -219,7 +219,7 @@ export const TeamAvailabilityPage: React.FC = () => {
                     <span className="text-[#77738A]">ภาระงานเปิดอยู่</span>
                     <span className="font-semibold text-[#28243A]">{info.openTasks} งาน</span>
                   </div>
-                  <ProgressBar value={loadPct} color={loadPct >= 66 ? '#E87586' : '#7957D5'} />
+                  <ProgressBar value={loadPct} color={loadPct >= 66 ? '#E87586' : '#402D7F'} />
                 </div>
 
                 <div className="flex justify-end pt-2 border-t border-[#F1EEF7]">
@@ -234,7 +234,7 @@ export const TeamAvailabilityPage: React.FC = () => {
       ) : (
         <Card className="overflow-hidden">
           <div className="px-5 py-3.5 bg-[#F8F6FD] border-b border-[#ECE9F3] flex items-center gap-2">
-            <CalendarDays className="w-4 h-4 text-[#7957D5]" />
+            <CalendarDays className="w-4 h-4 text-[#402D7F]" />
             <span className="text-[14px] font-semibold">ตารางความพร้อมรายสัปดาห์ (เริ่ม {formatDate(selectedDate)})</span>
           </div>
           <div className="overflow-x-auto">

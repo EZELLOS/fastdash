@@ -18,7 +18,7 @@ export const Button: React.FC<ButtonProps> = ({
     primary:
       'bg-gradient-primary text-white shadow-sm hover:opacity-95 active:scale-[0.99] border border-transparent',
     secondary:
-      'bg-[#F2EDFC] text-[#6242BD] hover:bg-[#E7DFFC] border border-[#E7DFFC]',
+      'bg-[#F2EDFC] text-[#312166] hover:bg-[#E7DFFC] border border-[#E7DFFC]',
     outline:
       'bg-white text-[#28243A] border border-[#ECE9F3] hover:bg-[#F8F6FD] hover:border-[#C7B7F5]',
     ghost: 'bg-transparent text-[#77738A] hover:bg-[#F3F0FA] hover:text-[#28243A]',
@@ -63,7 +63,7 @@ export const Badge: React.FC<{
   className?: string;
 }> = ({ children, tone = 'neutral', className }) => {
   const tones: Record<BadgeTone, string> = {
-    purple: 'bg-[#F2EDFC] text-[#6242BD] border-[#E7DFFC]',
+    purple: 'bg-[#F2EDFC] text-[#312166] border-[#E7DFFC]',
     success: 'bg-[#39B982]/12 text-[#238E60] border-[#39B982]/25',
     warning: 'bg-[#E9AC50]/15 text-[#B57B1F] border-[#E9AC50]/30',
     danger: 'bg-[#E87586]/14 text-[#C94B5F] border-[#E87586]/25',
@@ -102,7 +102,7 @@ export const Avatar: React.FC<{
   color?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
-}> = ({ name, color = '#7957D5', size = 'md', className }) => {
+}> = ({ name, color = '#402D7F', size = 'md', className }) => {
   const sizes = {
     xs: 'h-6 w-6 text-[10px]',
     sm: 'h-8 w-8 text-[11px]',
@@ -128,7 +128,7 @@ export const Avatar: React.FC<{
 export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ className, ...props }) => (
   <input
     className={cn(
-      'w-full h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none focus:border-[#7957D5] focus:ring-2 focus:ring-[#7957D5]/15 transition-all',
+      'w-full h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/15 transition-all',
       className
     )}
     {...props}
@@ -138,7 +138,7 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ c
 export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = ({ className, children, ...props }) => (
   <select
     className={cn(
-      'w-full h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] focus:outline-none focus:border-[#7957D5] focus:ring-2 focus:ring-[#7957D5]/15 transition-all cursor-pointer',
+      'w-full h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/15 transition-all cursor-pointer',
       className
     )}
     {...props}
@@ -150,7 +150,7 @@ export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (
 export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement>> = ({ className, ...props }) => (
   <textarea
     className={cn(
-      'w-full p-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none focus:border-[#7957D5] focus:ring-2 focus:ring-[#7957D5]/15 transition-all',
+      'w-full p-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/15 transition-all',
       className
     )}
     {...props}
@@ -232,7 +232,7 @@ export const StatCard: React.FC<{
   highlight?: boolean;
 }> = ({ label, value, subtext, icon, accent = 'purple', highlight = false }) => {
   const iconColors = {
-    purple: 'bg-[#F2EDFC] text-[#7957D5]',
+    purple: 'bg-[#F2EDFC] text-[#402D7F]',
     success: 'bg-[#39B982]/12 text-[#39B982]',
     warning: 'bg-[#E9AC50]/15 text-[#E9AC50]',
     danger: 'bg-[#E87586]/15 text-[#E87586]',
@@ -283,7 +283,7 @@ export const Tabs: React.FC<{
         className={cn(
           'px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap',
           active === tab.id
-            ? 'bg-white text-[#6242BD] shadow-xs'
+            ? 'bg-white text-[#312166] shadow-xs'
             : 'text-[#77738A] hover:text-[#28243A]'
         )}
       >
@@ -292,7 +292,7 @@ export const Tabs: React.FC<{
           <span
             className={cn(
               'px-1.5 py-0.2 rounded-full text-[10px] font-semibold',
-              active === tab.id ? 'bg-[#F2EDFC] text-[#7957D5]' : 'bg-white/70 text-[#77738A]'
+              active === tab.id ? 'bg-[#F2EDFC] text-[#402D7F]' : 'bg-white/70 text-[#77738A]'
             )}
           >
             {tab.count}
@@ -306,7 +306,7 @@ export const Tabs: React.FC<{
 // PROGRESS BAR
 export const ProgressBar: React.FC<{ value: number; color?: string; className?: string }> = ({
   value,
-  color = '#7957D5',
+  color = '#402D7F',
   className,
 }) => (
   <div className={cn('w-full h-2 rounded-full bg-[#F2EDFC] overflow-hidden', className)}>
@@ -325,7 +325,7 @@ export const EmptyState: React.FC<{
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
   <div className="flex flex-col items-center justify-center text-center py-12 px-6 bg-white rounded-[14px] border border-dashed border-[#C7B7F5]">
-    <div className="h-12 w-12 rounded-2xl bg-[#F2EDFC] text-[#7957D5] flex items-center justify-center mb-3">
+    <div className="h-12 w-12 rounded-2xl bg-[#F2EDFC] text-[#402D7F] flex items-center justify-center mb-3">
       {icon}
     </div>
     <h3 className="text-[15px] font-semibold text-[#28243A]">{title}</h3>
@@ -342,7 +342,7 @@ export const ToastContainer: React.FC<{
   if (toasts.length === 0) return null;
   const icons = {
     success: <CheckCircle2 className="w-4 h-4 text-[#39B982]" />,
-    info: <Info className="w-4 h-4 text-[#7957D5]" />,
+    info: <Info className="w-4 h-4 text-[#402D7F]" />,
     warning: <AlertTriangle className="w-4 h-4 text-[#E9AC50]" />,
     danger: <AlertCircle className="w-4 h-4 text-[#E87586]" />,
   };

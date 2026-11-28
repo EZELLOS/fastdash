@@ -77,7 +77,7 @@ export const TimelinePage: React.FC = () => {
               <Card
                 key={client.id}
                 onClick={() => navigate(`/timeline/${client.id}`)}
-                className="p-5 hover:border-[#7957D5] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4 group"
+                className="p-5 hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4 group"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -96,13 +96,13 @@ export const TimelinePage: React.FC = () => {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h3 className="text-[15.5px] font-bold text-[#28243A] group-hover:text-[#6242BD] truncate">
+                      <h3 className="text-[15.5px] font-bold text-[#28243A] group-hover:text-[#312166] truncate">
                         {client.brandName}
                       </h3>
                       <p className="text-[12px] text-[#77738A] truncate">{client.companyName}</p>
                     </div>
                   </div>
-                  <ArrowUpRight className="w-4 h-4 text-[#A5A1B2] group-hover:text-[#7957D5] shrink-0 transition-colors" />
+                  <ArrowUpRight className="w-4 h-4 text-[#A5A1B2] group-hover:text-[#402D7F] shrink-0 transition-colors" />
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -120,10 +120,10 @@ export const TimelinePage: React.FC = () => {
 
                 <div className="pt-3 border-t border-[#F1EEF7] flex items-center justify-between text-[12px]">
                   <span className="text-[#77738A] flex items-center gap-1.5">
-                    <CalendarRange className="w-3.5 h-3.5 text-[#7957D5]" />
+                    <CalendarRange className="w-3.5 h-3.5 text-[#402D7F]" />
                     {formatMonthDisplay(monthKey)}
                   </span>
-                  <span className="font-semibold text-[#6242BD]">
+                  <span className="font-semibold text-[#312166]">
                     {savedCount > 0
                       ? `${savedCount} รายการในแผน`
                       : artworksInMonth + contentsInMonth > 0

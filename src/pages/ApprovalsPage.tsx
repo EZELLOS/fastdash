@@ -275,7 +275,7 @@ export const ApprovalsPage: React.FC = () => {
       {tab === 'history' && (
         <Card className="overflow-hidden">
           <div className="px-5 py-3.5 bg-[#F8F6FD] border-b border-[#ECE9F3] flex items-center gap-2">
-            <History className="w-4 h-4 text-[#7957D5]" />
+            <History className="w-4 h-4 text-[#402D7F]" />
             <span className="text-[14px] font-semibold">บันทึกประวัติการอนุมัติทั้งหมด</span>
           </div>
           <div className="divide-y divide-[#F1EEF7]">

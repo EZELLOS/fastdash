@@ -240,6 +240,16 @@ export interface ArtworkReviewer {
   reviewedAt?: string;
 }
 
+export interface ArtworkPinComment {
+  id: string;
+  x: number; // 0..100 percentage of image width
+  y: number; // 0..100 percentage of image height
+  author: string;
+  comment: string;
+  resolved: boolean;
+  createdAt: string;
+}
+
 export interface ArtworkVersionImage {
   id: string;
   version: string;
@@ -268,6 +278,7 @@ export interface Artwork {
   previousVersions?: ArtworkVersionImage[];
   sourceLinks?: ArtworkSourceLink[];
   reviewers?: ArtworkReviewer[];
+  pinComments?: ArtworkPinComment[];
   textDesign?: string;
   monthKey?: string; // e.g. '2026-11'
   checklist?: SubtaskItem[];

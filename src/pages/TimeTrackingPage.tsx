@@ -177,7 +177,7 @@ export const TimeTrackingPage: React.FC = () => {
                   <Badge tone={activeTimer.isPaused ? 'warning' : 'success'}>
                     {activeTimer.isPaused ? 'พักชั่วคราว' : 'กำลังจับเวลา'}
                   </Badge>
-                  <span className="font-mono text-[22px] font-bold text-[#6242BD]">
+                  <span className="font-mono text-[22px] font-bold text-[#312166]">
                     {formatSecondsClock(elapsedSeconds)}
                   </span>
                 </div>
@@ -308,7 +308,7 @@ export const TimeTrackingPage: React.FC = () => {
                       <td className="py-3 px-4 text-[12px] text-[#77738A] whitespace-nowrap">
                         {entry.startTime.slice(0, 10)} · {entry.startTime.slice(11, 16)}–{entry.endTime.slice(11, 16)}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold text-[#6242BD]">
+                      <td className="py-3 px-4 text-right font-bold text-[#312166]">
                         {formatMinutesToHours(entry.durationMinutes)}
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -335,7 +335,7 @@ export const TimeTrackingPage: React.FC = () => {
                   <XAxis dataKey="พนักงาน" tick={{ fontSize: 12, fill: '#28243A' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#77738A' }} />
                   <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #ECE9F3', fontSize: 12 }} />
-                  <Bar dataKey="ชั่วโมง" fill="#7957D5" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="ชั่วโมง" fill="#402D7F" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

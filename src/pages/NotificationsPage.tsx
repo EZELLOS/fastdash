@@ -58,7 +58,7 @@ export const NotificationsPage: React.FC = () => {
   }, [tab, activeList, archivedList, typeFilter, priorityFilter]);
 
   const channelIcons = {
-    'In-app': <Bell className="w-4 h-4 text-[#7957D5]" />,
+    'In-app': <Bell className="w-4 h-4 text-[#402D7F]" />,
     'Web Push': <Smartphone className="w-4 h-4 text-[#6D9CEB]" />,
     Email: <Mail className="w-4 h-4 text-[#E9AC50]" />,
     LINE: <MessageCircle className="w-4 h-4 text-[#39B982]" />,
@@ -192,7 +192,7 @@ export const NotificationsPage: React.FC = () => {
                 </div>
                 <p className="text-[12.5px] text-[#77738A]">รอบการส่ง: {pref.schedule}</p>
                 {pref.configValue && (
-                  <p className="text-[11.5px] text-[#6242BD] font-medium">{pref.configValue}</p>
+                  <p className="text-[11.5px] text-[#312166] font-medium">{pref.configValue}</p>
                 )}
               </div>
               <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -200,7 +200,7 @@ export const NotificationsPage: React.FC = () => {
                   type="checkbox"
                   checked={pref.enabled}
                   onChange={(e) => updateNotificationPreference(pref.channel, { enabled: e.target.checked })}
-                  className="h-4 w-4 accent-[#7957D5]"
+                  className="h-4 w-4 accent-[#402D7F]"
                 />
                 <span className="text-[12px] font-medium text-[#28243A]">{pref.enabled ? 'เปิด' : 'ปิด'}</span>
               </label>

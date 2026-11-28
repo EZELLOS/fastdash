@@ -166,7 +166,7 @@ export const SubscriptionsPage: React.FC = () => {
               <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#77738A' }} />
               <YAxis tick={{ fontSize: 11, fill: '#77738A' }} />
               <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #ECE9F3', fontSize: 12 }} />
-              <Bar dataKey="ค่าใช้จ่ายต่อเดือน" fill="#7957D5" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="ค่าใช้จ่ายต่อเดือน" fill="#402D7F" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -196,7 +196,7 @@ export const SubscriptionsPage: React.FC = () => {
                       <p className="font-semibold text-[#28243A] flex items-center gap-1.5">
                         {s.serviceName}
                         {s.serviceUrl && s.serviceUrl !== 'https://' && (
-                          <a href={s.serviceUrl} target="_blank" rel="noreferrer" className="text-[#A5A1B2] hover:text-[#7957D5]">
+                          <a href={s.serviceUrl} target="_blank" rel="noreferrer" className="text-[#A5A1B2] hover:text-[#402D7F]">
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}

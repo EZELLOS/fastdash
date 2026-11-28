@@ -173,12 +173,12 @@ export const WebsitesPage: React.FC = () => {
                 key={site.id}
                 onClick={() => setSelectedId(site.id)}
                 className={`p-4 cursor-pointer transition-all space-y-2.5 ${
-                  active ? 'border-[#7957D5] ring-2 ring-[#7957D5]/15 bg-[#F8F6FD]/60' : 'hover:border-[#C7B7F5]'
+                  active ? 'border-[#402D7F] ring-2 ring-[#402D7F]/15 bg-[#F8F6FD]/60' : 'hover:border-[#C7B7F5]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-[#7957D5]">{client?.brandName}</p>
+                    <p className="text-[11px] font-semibold text-[#402D7F]">{client?.brandName}</p>
                     <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{site.name}</h3>
                     <p className="text-[11.5px] text-[#77738A] truncate">{site.domain.domainName}</p>
                   </div>
@@ -208,7 +208,7 @@ export const WebsitesPage: React.FC = () => {
                   href={selectedSite.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[12.5px] text-[#7957D5] hover:underline mt-0.5"
+                  className="inline-flex items-center gap-1 text-[12.5px] text-[#402D7F] hover:underline mt-0.5"
                 >
                   {selectedSite.url} <ExternalLink className="w-3 h-3" />
                 </a>
@@ -242,7 +242,7 @@ export const WebsitesPage: React.FC = () => {
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
                     <p className="text-[11px] text-[#77738A]">ความเร็วตอบสนอง</p>
-                    <p className="text-[16px] font-bold text-[#6242BD] mt-0.5">{selectedSite.monitor.responseTimeMs} ms</p>
+                    <p className="text-[16px] font-bold text-[#312166] mt-0.5">{selectedSite.monitor.responseTimeMs} ms</p>
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
                     <p className="text-[11px] text-[#77738A]">SSL หมดอายุ</p>
@@ -253,7 +253,7 @@ export const WebsitesPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-[12px] border border-[#ECE9F3] space-y-2 text-[12.5px]">
                     <h4 className="font-semibold text-[#28243A] flex items-center gap-1.5">
-                      <Globe className="w-4 h-4 text-[#7957D5]" /> ข้อมูลโดเมน (Domain)
+                      <Globe className="w-4 h-4 text-[#402D7F]" /> ข้อมูลโดเมน (Domain)
                     </h4>
                     <div className="flex justify-between"><span className="text-[#77738A]">ชื่อโดเมน</span><span className="font-medium">{selectedSite.domain.domainName}</span></div>
                     <div className="flex justify-between"><span className="text-[#77738A]">ผู้ให้บริการ</span><span>{selectedSite.domain.registrar}</span></div>
@@ -274,7 +274,7 @@ export const WebsitesPage: React.FC = () => {
 
                   <div className="p-4 rounded-[12px] border border-[#ECE9F3] space-y-2 text-[12.5px]">
                     <h4 className="font-semibold text-[#28243A] flex items-center gap-1.5">
-                      <Server className="w-4 h-4 text-[#7957D5]" /> ข้อมูลโฮสติ้ง (Hosting)
+                      <Server className="w-4 h-4 text-[#402D7F]" /> ข้อมูลโฮสติ้ง (Hosting)
                     </h4>
                     <div className="flex justify-between"><span className="text-[#77738A]">ผู้ให้บริการ</span><span className="font-medium">{selectedSite.hosting.provider}</span></div>
                     <div className="flex justify-between"><span className="text-[#77738A]">แพ็กเกจ</span><span>{selectedSite.hosting.packageName}</span></div>
@@ -287,7 +287,7 @@ export const WebsitesPage: React.FC = () => {
                       </div>
                       <ProgressBar
                         value={Math.round((selectedSite.hosting.storageUsedGb / selectedSite.hosting.storageTotalGb) * 100)}
-                        color={selectedSite.hosting.storageUsedGb / selectedSite.hosting.storageTotalGb > 0.85 ? '#E87586' : '#7957D5'}
+                        color={selectedSite.hosting.storageUsedGb / selectedSite.hosting.storageTotalGb > 0.85 ? '#E87586' : '#402D7F'}
                       />
                     </div>
                   </div>
@@ -304,7 +304,7 @@ export const WebsitesPage: React.FC = () => {
                   </div>
                   <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
                     <p className="text-[11.5px] text-[#77738A]">คะแนนความเร็ว</p>
-                    <p className="text-[22px] font-bold text-[#7957D5]">{selectedSite.maintenance.performanceScore}/100</p>
+                    <p className="text-[22px] font-bold text-[#402D7F]">{selectedSite.maintenance.performanceScore}/100</p>
                   </div>
                   <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
                     <p className="text-[11.5px] text-[#77738A]">การสำรองข้อมูล (Backup)</p>
@@ -315,7 +315,7 @@ export const WebsitesPage: React.FC = () => {
                 <div className="p-4 rounded-[12px] border border-[#ECE9F3] space-y-3">
                   <div className="flex items-center justify-between">
                     <h4 className="text-[13.5px] font-semibold flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#7957D5]" /> รายการตรวจเช็ก CMS ({selectedSite.cms})
+                      <ShieldCheck className="w-4 h-4 text-[#402D7F]" /> รายการตรวจเช็ก CMS ({selectedSite.cms})
                     </h4>
                     <Button
                       size="sm"
@@ -360,7 +360,7 @@ export const WebsitesPage: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-[12.5px]">
                   <span className="font-semibold text-[#28243A]">เช็กลิสต์ก่อนเปิดใช้งานเว็บไซต์ (12 ขั้นตอน)</span>
-                  <span className="text-[#7957D5] font-semibold">
+                  <span className="text-[#402D7F] font-semibold">
                     เสร็จแล้ว {selectedSite.launchChecklist.filter((i) => i.done).length} / {selectedSite.launchChecklist.length}
                   </span>
                 </div>
@@ -385,7 +385,7 @@ export const WebsitesPage: React.FC = () => {
                             ),
                           })
                         }
-                        className="accent-[#7957D5]"
+                        className="accent-[#402D7F]"
                       />
                       <span className={item.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A]'}>{item.label}</span>
                     </label>
@@ -397,7 +397,7 @@ export const WebsitesPage: React.FC = () => {
             {detailTab === 'content' && (
               <div className="space-y-3">
                 <h4 className="text-[14px] font-semibold flex items-center gap-1.5">
-                  <FileCheck className="w-4 h-4 text-[#7957D5]" /> ติดตามข้อมูลและรูปภาพจากลูกค้า
+                  <FileCheck className="w-4 h-4 text-[#402D7F]" /> ติดตามข้อมูลและรูปภาพจากลูกค้า
                 </h4>
                 <div className="divide-y divide-[#F1EEF7] border border-[#ECE9F3] rounded-[12px] overflow-hidden">
                   {selectedSite.contentCollector.map((cc) => (

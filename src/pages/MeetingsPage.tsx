@@ -1,18 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
-  Video,
-  MapPin,
-  Calendar,
-  Sparkles,
+  Search,
+  Pin,
+  Copy,
   ArrowRightCircle,
   CheckCircle2,
-  ExternalLink,
+  Save,
+  NotebookPen,
+  Trash2,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -25,24 +25,59 @@ import {
 } from '@/components/ui';
 import { formatDate, generateId } from '@/lib/utils';
 
+type NoteTag = 'โทรคุยลูกค้า' | 'วางแพลน' | 'บรีฟงาน' | 'ไอเดีย';
+
+const NOTE_TAGS: NoteTag[] = ['โทรคุยลูกค้า', 'วางแพลน', 'บรีฟงาน', 'ไอเดีย'];
+const NOTE_META_KEY = 'fastdash_note_meta_v1';
+
+interface NoteMeta {
+  tag?: NoteTag;
+  pinned?: boolean;
+}
+
+function loadNoteMeta(): Record<string, NoteMeta> {
+  try {
+    const raw = localStorage.getItem(NOTE_META_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, NoteMeta>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveNoteMeta(meta: Record<string, NoteMeta>) {
+  try {
+    localStorage.setItem(NOTE_META_KEY, JSON.stringify(meta));
+  } catch {
+    // ignore
+  }
+}
+
 export const MeetingsPage: React.FC = () => {
-  const { db, addMeeting, updateMeeting, convertActionItemToTask, pushToast } = useAgency();
+  const { db, currentUser, canAccessClient, addMeeting, updateMeeting, convertActionItemToTask, pushToast } =
+    useAgency();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [selectedId, setSelectedId] = useState(db.meetings[0]?.id ?? '');
   const [clientFilter, setClientFilter] = useState('All');
+  const [tagFilter, setTagFilter] = useState<'All' | NoteTag>('All');
+  const [search, setSearch] = useState('');
+  const [metaMap, setMetaMap] = useState<Record<string, NoteMeta>>(() => loadNoteMeta());
+
+  // Create Note Modal
   const [createOpen, setCreateOpen] = useState(false);
+  const [newTopic, setNewTopic] = useState('');
+  const [newClientId, setNewClientId] = useState(db.clients[0]?.id ?? '');
+  const [newTag, setNewTag] = useState<NoteTag>('โทรคุยลูกค้า');
+  const [newNotes, setNewNotes] = useState('');
 
-  const [topic, setTopic] = useState('');
-  const [clientId, setClientId] = useState(db.clients[0]?.id ?? '');
-  const [dateTime, setDateTime] = useState('2026-12-01T10:00');
-  const [location, setLocation] = useState('Google Meet');
-  const [meetingLink, setMeetingLink] = useState('https://meet.google.com/');
-  const [notes, setNotes] = useState('');
-
+  // Live Editor State for selected note
+  const [editTopic, setEditTopic] = useState('');
+  const [editNotes, setEditNotes] = useState('');
   const [newActionTitle, setNewActionTitle] = useState('');
   const [newActionAssignee, setNewActionAssignee] = useState(db.employees[0]?.id ?? '');
-  const [newActionDeadline, setNewActionDeadline] = useState('2026-12-05');
+  const [newActionDeadline, setNewActionDeadline] = useState(() =>
+    new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+  );
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -51,30 +86,143 @@ export const MeetingsPage: React.FC = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  const filteredMeetings = db.meetings.filter((m) => (clientFilter === 'All' ? true : m.clientId === clientFilter));
-  const selected = filteredMeetings.find((m) => m.id === selectedId) ?? filteredMeetings[0] ?? null;
+  const accessibleClients = useMemo(
+    () => db.clients.filter((c) => canAccessClient(c.id)),
+    [db.clients, canAccessClient]
+  );
+
+  const getTag = (id: string, fallbackLocation?: string): NoteTag => {
+    const saved = metaMap[id]?.tag;
+    if (saved) return saved;
+    if (NOTE_TAGS.includes(fallbackLocation as NoteTag)) return fallbackLocation as NoteTag;
+    return 'วางแพลน';
+  };
+
+  const isPinned = (id: string) => Boolean(metaMap[id]?.pinned);
+
+  const updateMeta = (id: string, patch: Partial<NoteMeta>) => {
+    setMetaMap((prev) => {
+      const next = { ...prev, [id]: { ...prev[id], ...patch } };
+      saveNoteMeta(next);
+      return next;
+    });
+  };
+
+  const filteredNotes = useMemo(() => {
+    return db.meetings
+      .filter((m) => {
+        if (m.clientId && m.clientId !== 'internal' && !canAccessClient(m.clientId)) return false;
+        if (clientFilter !== 'All' && m.clientId !== clientFilter) return false;
+        const tag = getTag(m.id, m.location);
+        if (tagFilter !== 'All' && tag !== tagFilter) return false;
+        if (search.trim()) {
+          const q = search.toLowerCase();
+          if (
+            !m.topic.toLowerCase().includes(q) &&
+            !m.notes.toLowerCase().includes(q) &&
+            !m.discussionPoints.join(' ').toLowerCase().includes(q)
+          ) {
+            return false;
+          }
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const pinDiff = Number(isPinned(b.id)) - Number(isPinned(a.id));
+        if (pinDiff !== 0) return pinDiff;
+        return b.dateTime.localeCompare(a.dateTime);
+      });
+  }, [db.meetings, clientFilter, tagFilter, search, metaMap, canAccessClient]);
+
+  const selected = filteredNotes.find((m) => m.id === selectedId) ?? filteredNotes[0] ?? null;
+
+  useEffect(() => {
+    if (selected) {
+      setEditTopic(selected.topic);
+      setEditNotes(
+        selected.notes ||
+          (selected.discussionPoints.length > 0
+            ? selected.discussionPoints.map((pt) => `- ${pt}`).join('\n')
+            : '')
+      );
+    }
+  }, [selected?.id]);
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!topic.trim()) return;
+    if (!newTopic.trim()) return;
+    const nowStr = new Date().toISOString().slice(0, 16);
     addMeeting({
-      topic,
-      clientId,
-      projectId: db.projects.find((p) => p.clientId === clientId)?.id,
-      participantIds: db.employees.slice(0, 3).map((e) => e.id),
-      dateTime,
-      location,
-      meetingLink,
-      notes,
-      discussionPoints: notes ? notes.split('\n').filter(Boolean) : ['สรุปแผนงานและกำหนดส่งมอบ'],
+      topic: newTopic.trim(),
+      clientId: newClientId,
+      projectId: db.projects.find((p) => p.clientId === newClientId)?.id,
+      participantIds: [currentUser.id],
+      dateTime: nowStr,
+      location: newTag,
+      meetingLink: '',
+      notes: newNotes.trim(),
+      discussionPoints: newNotes
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
       clientRequirements: [],
-      aiSummary: `สรุปการประชุม "${topic}": ตกลงแผนงาน กรอบเวลา และผู้รับผิดชอบเรียบร้อยแล้ว`,
+      aiSummary: '',
       actionItems: [],
       attachments: [],
     });
     setCreateOpen(false);
-    setTopic('');
-    setNotes('');
+    setNewTopic('');
+    setNewNotes('');
+    pushToast('สร้างโน้ตใหม่แล้ว', newTopic.trim());
+  };
+
+  const handleSaveSelected = () => {
+    if (!selected || !editTopic.trim()) return;
+    updateMeeting(selected.id, {
+      topic: editTopic.trim(),
+      notes: editNotes,
+      discussionPoints: editNotes
+        .split('\n')
+        .map((s) => s.replace(/^[-•]\s*/, '').trim())
+        .filter(Boolean),
+    });
+    pushToast('บันทึกโน้ตแล้ว', editTopic.trim());
+  };
+
+  const handleCopyForLine = async () => {
+    if (!selected) return;
+    const clientName =
+      selected.clientId === 'internal'
+        ? 'ภายในทีม'
+        : db.clients.find((c) => c.id === selected.clientId)?.brandName ?? '';
+    const datePart = selected.dateTime.slice(0, 10);
+    const lines: string[] = [
+      `📝 สรุปคุยงาน: ${editTopic || selected.topic}`,
+      clientName ? `🏷️ แบรนด์: ${clientName} (${formatDate(datePart)})` : `📅 วันที่: ${formatDate(datePart)}`,
+      '',
+    ];
+    if (editNotes.trim()) {
+      lines.push('📌 รายละเอียดที่คุย:');
+      lines.push(editNotes.trim());
+      lines.push('');
+    }
+    if (selected.actionItems.length > 0) {
+      lines.push('✅ สิ่งที่ต้องทำต่อ:');
+      selected.actionItems.forEach((item, idx) => {
+        const emp = db.employees.find((e) => e.id === item.assigneeId);
+        lines.push(
+          `${idx + 1}. ${item.title}${emp ? ` (${emp.nickname})` : ''}${
+            item.deadline ? ` — ส่ง ${formatDate(item.deadline)}` : ''
+          }`
+        );
+      });
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n').trim());
+      pushToast('คัดลอกสรุปสำหรับส่ง LINE แล้ว', 'นำไปวางในแชทลูกค้าหรือกลุ่มทีมได้เลย');
+    } catch {
+      pushToast('คัดลอกไม่สำเร็จ', undefined, 'warning');
+    }
   };
 
   const handleAddActionItem = (e: React.FormEvent) => {
@@ -85,7 +233,7 @@ export const MeetingsPage: React.FC = () => {
         ...selected.actionItems,
         {
           id: generateId('ai'),
-          title: newActionTitle,
+          title: newActionTitle.trim(),
           assigneeId: newActionAssignee,
           deadline: newActionDeadline,
           done: false,
@@ -93,190 +241,373 @@ export const MeetingsPage: React.FC = () => {
       ],
     });
     setNewActionTitle('');
-    pushToast('เพิ่มรายการงานจากการประชุมแล้ว', 'สามารถคลิกแปลงเป็น Task ได้ทันที');
+    pushToast('เพิ่มรายการสิ่งที่ต้องทำแล้ว');
+  };
+
+  const handleToggleActionDone = (actionId: string) => {
+    if (!selected) return;
+    updateMeeting(selected.id, {
+      actionItems: selected.actionItems.map((a) =>
+        a.id === actionId ? { ...a, done: !a.done } : a
+      ),
+    });
+  };
+
+  const handleDeleteAction = (actionId: string) => {
+    if (!selected) return;
+    updateMeeting(selected.id, {
+      actionItems: selected.actionItems.filter((a) => a.id !== actionId),
+    });
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        title="การประชุมและสรุปงาน"
-        description="นัดหมายประชุมลูกค้า บันทึกสรุปการประชุมด้วย AI และแปลง Action Items เป็นงาน (Task) ได้ในคลิกเดียว"
+        title="โน้ตและสรุปคุยงาน"
+        description="สมุดจดโน้ตตอนโทรคุยลูกค้า วางแพลนงาน แตกเป็น To-Do และคัดลอกสรุปส่ง LINE ได้ในคลิกเดียว"
         actions={
-          <>
-            <Select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="w-44">
-              <option value="All">ลูกค้าทุกราย</option>
-              {db.clients.map((c) => <option key={c.id} value={c.id}>{c.brandName}</option>)}
-            </Select>
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="w-4 h-4" /> นัดหมายประชุม
-            </Button>
-          </>
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="w-4 h-4" /> จดโน้ตใหม่
+          </Button>
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-4 space-y-3">
-          {filteredMeetings.map((m) => {
+      {/* Search & Filters */}
+      <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTagFilter('All')}
+            className={`px-3 py-1 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
+              tagFilter === 'All'
+                ? 'bg-[#402D7F] text-white border-[#402D7F]'
+                : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
+            }`}
+          >
+            ทั้งหมด
+          </button>
+          {NOTE_TAGS.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => setTagFilter(tag)}
+              className={`px-3 py-1 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
+                tagFilter === tag
+                  ? 'bg-[#402D7F] text-white border-[#402D7F]'
+                  : 'bg-white text-[#28243A] border-[#ECE9F3] hover:border-[#C7B7F5]'
+              }`}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-52">
+            <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ค้นหาโน้ต..."
+              className="pl-8"
+            />
+          </div>
+          <Select
+            value={clientFilter}
+            onChange={(e) => setClientFilter(e.target.value)}
+            className="w-44"
+          >
+            <option value="All">ทุกแบรนด์และออฟฟิศ</option>
+            <option value="internal">โน้ตภายในออฟฟิศ</option>
+            {accessibleClients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.brandName}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </Card>
+
+      {/* Main 2-Column Notes Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left List */}
+        <div className="lg:col-span-4 space-y-2.5 max-h-[74vh] overflow-y-auto pr-0.5">
+          {filteredNotes.map((m) => {
             const client = db.clients.find((c) => c.id === m.clientId);
             const active = selected?.id === m.id;
+            const pinned = isPinned(m.id);
+            const tag = getTag(m.id, m.location);
             return (
               <Card
                 key={m.id}
                 onClick={() => setSelectedId(m.id)}
-                className={`p-4 cursor-pointer transition-all space-y-2 ${
-                  active ? 'border-[#7957D5] ring-2 ring-[#7957D5]/15 bg-[#F8F6FD]/60' : 'hover:border-[#C7B7F5]'
+                className={`p-3.5 cursor-pointer transition-all space-y-1.5 ${
+                  active
+                    ? 'border-[#402D7F] ring-2 ring-[#402D7F]/15 bg-[#F8F6FD]/80'
+                    : 'hover:border-[#C7B7F5]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <Badge tone="purple">{client?.brandName}</Badge>
-                  <span className="text-[11px] text-[#A5A1B2]">{m.dateTime.replace('T', ' ')}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {pinned && <Pin className="w-3 h-3 text-[#402D7F] fill-[#402D7F] shrink-0" />}
+                    <Badge tone="purple" className="text-[10px]">
+                      {client ? client.brandName : 'ภายในออฟฟิศ'}
+                    </Badge>
+                    <Badge tone="neutral" className="text-[10px]">
+                      {tag}
+                    </Badge>
+                  </div>
+                  <span className="text-[10.5px] text-[#A5A1B2] shrink-0">
+                    {formatDate(m.dateTime.slice(0, 10))}
+                  </span>
                 </div>
-                <h3 className="text-[14.5px] font-bold text-[#28243A] leading-snug">{m.topic}</h3>
-                <div className="flex items-center justify-between text-[11.5px] text-[#77738A] pt-1">
-                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {m.location}</span>
-                  <span>{m.actionItems.length} รายการงาน</span>
-                </div>
+                <h3 className="text-[14px] font-bold text-[#28243A] leading-snug line-clamp-1">
+                  {m.topic}
+                </h3>
+                <p className="text-[12px] text-[#77738A] line-clamp-2 leading-relaxed">
+                  {m.notes || m.discussionPoints.join(' · ') || 'คลิกเพื่อพิมพ์โน้ต...'}
+                </p>
               </Card>
             );
           })}
+
+          {filteredNotes.length === 0 && (
+            <Card className="p-8 text-center space-y-2">
+              <NotebookPen className="w-7 h-7 text-[#C7B7F5] mx-auto" />
+              <p className="text-[13px] font-semibold text-[#28243A]">ยังไม่มีโน้ตในหมวดนี้</p>
+              <Button size="sm" variant="secondary" onClick={() => setCreateOpen(true)}>
+                <Plus className="w-3.5 h-3.5" /> จดโน้ตใหม่
+              </Button>
+            </Card>
+          )}
         </div>
 
+        {/* Right Live Editable Note Pad */}
         {selected && (
-          <Card className="lg:col-span-8 p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-[#F1EEF7]">
-              <div>
-                <Badge tone="purple">{db.clients.find((c) => c.id === selected.clientId)?.brandName}</Badge>
-                <h2 className="text-[20px] font-bold text-[#28243A] mt-1.5">{selected.topic}</h2>
-                <div className="flex flex-wrap items-center gap-4 text-[12px] text-[#77738A] mt-1.5">
-                  <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-[#7957D5]" /> {selected.dateTime.replace('T', ' ')}</span>
-                  <span className="flex items-center gap-1"><Video className="w-3.5 h-3.5 text-[#7957D5]" /> {selected.location}</span>
-                  {selected.meetingLink && (
-                    <a href={selected.meetingLink} target="_blank" rel="noreferrer" className="text-[#7957D5] hover:underline inline-flex items-center gap-1">
-                      ลิงก์เข้าประชุม <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                </div>
+          <Card className="lg:col-span-8 p-5 sm:p-6 space-y-5">
+            {/* Top Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#F1EEF7]">
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={selected.clientId || 'internal'}
+                  onChange={(e) => updateMeeting(selected.id, { clientId: e.target.value })}
+                  className="w-40 bg-[#F8F6FD]"
+                >
+                  <option value="internal">ภายในออฟฟิศ</option>
+                  {accessibleClients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.brandName}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  value={getTag(selected.id, selected.location)}
+                  onChange={(e) => {
+                    const nextTag = e.target.value as NoteTag;
+                    updateMeta(selected.id, { tag: nextTag });
+                    updateMeeting(selected.id, { location: nextTag });
+                  }}
+                  className="w-36 bg-[#F8F6FD]"
+                >
+                  {NOTE_TAGS.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </Select>
               </div>
-              <div className="flex -space-x-2">
-                {selected.participantIds.map((pid) => {
-                  const emp = db.employees.find((e) => e.id === pid);
-                  return emp ? <Avatar key={pid} name={emp.fullName} color={emp.avatarColor} size="sm" /> : null;
-                })}
-              </div>
-            </div>
 
-            <div className="p-4 rounded-[12px] bg-gradient-banner border border-[#E7DFFC] space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-[#6242BD] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> สรุปการประชุมอัตโนมัติ (AI Summary)
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button
                   size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    updateMeeting(selected.id, {
-                      aiSummary: `สรุปจากประเด็นหารือ ${selected.discussionPoints.length} ข้อ และงานติดตาม ${selected.actionItems.length} รายการ: ${selected.discussionPoints.join('; ')}`,
-                    });
-                    pushToast('สร้างสรุปใหม่เรียบร้อยแล้ว', undefined, 'info');
-                  }}
+                  variant={isPinned(selected.id) ? 'secondary' : 'outline'}
+                  onClick={() => updateMeta(selected.id, { pinned: !isPinned(selected.id) })}
+                  title="ปักหมุดไว้ด้านบน"
                 >
-                  สรุปใหม่
+                  <Pin className="w-3.5 h-3.5" /> {isPinned(selected.id) ? 'ปักหมุดแล้ว' : 'ปักหมุด'}
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleCopyForLine}>
+                  <Copy className="w-3.5 h-3.5" /> คัดลอกส่ง LINE
+                </Button>
+                <Button size="sm" onClick={handleSaveSelected}>
+                  <Save className="w-3.5 h-3.5" /> บันทึกโน้ต
                 </Button>
               </div>
-              <p className="text-[13px] text-[#28243A] leading-relaxed">{selected.aiSummary}</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-[12px] bg-[#F8F6FD] space-y-2">
-                <h4 className="text-[13px] font-semibold text-[#28243A]">ประเด็นสำคัญที่หารือ</h4>
-                <ul className="list-disc pl-4 space-y-1 text-[12.5px] text-[#77738A]">
-                  {selected.discussionPoints.map((pt, i) => <li key={i}>{pt}</li>)}
-                </ul>
-              </div>
-              <div className="p-4 rounded-[12px] bg-[#F8F6FD] space-y-2">
-                <h4 className="text-[13px] font-semibold text-[#28243A]">ความต้องการของลูกค้า</h4>
-                <ul className="list-disc pl-4 space-y-1 text-[12.5px] text-[#77738A]">
-                  {selected.clientRequirements.length > 0 ? (
-                    selected.clientRequirements.map((req, i) => <li key={i}>{req}</li>)
-                  ) : (
-                    <li>ไม่มีรายการเพิ่มเติม</li>
-                  )}
-                </ul>
-              </div>
+            {/* Editable Title + Big Freeform Note Box */}
+            <div className="space-y-3">
+              <input
+                type="text"
+                value={editTopic}
+                onChange={(e) => setEditTopic(e.target.value)}
+                onBlur={handleSaveSelected}
+                placeholder="หัวข้อโน้ต / เรื่องที่คุย..."
+                className="w-full text-[20px] font-bold text-[#28243A] bg-transparent border-none focus:outline-none placeholder:text-[#A5A1B2]"
+              />
+              <Textarea
+                rows={9}
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                onBlur={handleSaveSelected}
+                placeholder="พิมพ์จดรายละเอียดตอนคุยกับลูกค้า ไอเดีย หรือแพลนงานที่นี่ได้เลย (บันทึกอัตโนมัติเมื่อพิมพ์เสร็จ)..."
+                className="bg-[#FAF9FE] border-[#ECE9F3] text-[13.5px] leading-relaxed"
+              />
             </div>
 
-            <div className="space-y-3 pt-2 border-t border-[#F1EEF7]">
-              <h4 className="text-[14px] font-semibold text-[#28243A]">รายการงานที่ต้องทำต่อ (Action Items)</h4>
+            {/* Quick To-Do / Action Items */}
+            <div className="pt-4 border-t border-[#F1EEF7] space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[14px] font-semibold text-[#28243A]">
+                  สิ่งที่ต้องทำต่อ (To-Do · {selected.actionItems.length})
+                </h3>
+                <span className="text-[11.5px] text-[#77738A]">กดแปลงเป็นงานเพื่อส่งเข้าบอร์ดโปรเจกต์ได้ทันที</span>
+              </div>
+
               <div className="space-y-2">
-                {selected.actionItems.map((ai) => {
-                  const assignee = db.employees.find((e) => e.id === ai.assigneeId);
+                {selected.actionItems.map((item) => {
+                  const emp = db.employees.find((e) => e.id === item.assigneeId);
                   return (
-                    <div key={ai.id} className="p-3 rounded-[11px] border border-[#ECE9F3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-[#28243A]">{ai.title}</p>
-                        <p className="text-[11.5px] text-[#77738A]">
-                          ผู้รับผิดชอบ: <strong>{assignee?.fullName}</strong> · กำหนดส่ง {formatDate(ai.deadline)}
-                        </p>
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-[10px] bg-[#F8F6FD] border border-[#ECE9F3]"
+                    >
+                      <label className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={item.done}
+                          onChange={() => handleToggleActionDone(item.id)}
+                          className="w-4 h-4 rounded accent-[#402D7F] cursor-pointer"
+                        />
+                        <div className="min-w-0">
+                          <p
+                            className={`text-[13px] font-medium truncate ${
+                              item.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A]'
+                            }`}
+                          >
+                            {item.title}
+                          </p>
+                          <p className="text-[11px] text-[#77738A]">
+                            {emp?.nickname ?? 'ทีม'} · กำหนดส่ง {formatDate(item.deadline)}
+                          </p>
+                        </div>
+                      </label>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {item.convertedTaskId ? (
+                          <Badge tone="success">
+                            <CheckCircle2 className="w-3 h-3" /> ส่งเข้างานแล้ว
+                          </Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => convertActionItemToTask(selected.id, item.id)}
+                          >
+                            <ArrowRightCircle className="w-3.5 h-3.5" /> แปลงเป็นงาน
+                          </Button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAction(item.id)}
+                          className="p-1.5 rounded-lg text-[#A5A1B2] hover:text-[#E87586] cursor-pointer"
+                          title="ลบรายการ"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                      {ai.convertedTaskId ? (
-                        <Badge tone="success">
-                          <CheckCircle2 className="w-3 h-3" /> ส่งเข้าบอร์ดงานแล้ว
-                        </Badge>
-                      ) : (
-                        <Button size="sm" variant="secondary" onClick={() => convertActionItemToTask(selected.id, ai.id)}>
-                          <ArrowRightCircle className="w-3.5 h-3.5" /> แปลงเป็น Task
-                        </Button>
-                      )}
                     </div>
                   );
                 })}
               </div>
 
-              <form onSubmit={handleAddActionItem} className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2">
+              <form onSubmit={handleAddActionItem} className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
                 <Input
                   value={newActionTitle}
                   onChange={(e) => setNewActionTitle(e.target.value)}
-                  placeholder="เพิ่มรายการงานที่ต้องติดตาม..."
+                  placeholder="เพิ่มสิ่งที่ต้องทำต่อ..."
                   className="sm:col-span-5"
                 />
-                <Select value={newActionAssignee} onChange={(e) => setNewActionAssignee(e.target.value)} className="sm:col-span-3">
-                  {db.employees.filter((e) => e.isActive).map((e) => <option key={e.id} value={e.id}>{e.nickname}</option>)}
+                <Select
+                  value={newActionAssignee}
+                  onChange={(e) => setNewActionAssignee(e.target.value)}
+                  className="sm:col-span-3"
+                >
+                  {db.employees
+                    .filter((e) => e.isActive)
+                    .map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.nickname} ({e.position})
+                      </option>
+                    ))}
                 </Select>
-                <Input type="date" value={newActionDeadline} onChange={(e) => setNewActionDeadline(e.target.value)} className="sm:col-span-2" />
-                <Button type="submit" size="sm" className="sm:col-span-2">เพิ่มรายการ</Button>
+                <Input
+                  type="date"
+                  value={newActionDeadline}
+                  onChange={(e) => setNewActionDeadline(e.target.value)}
+                  className="sm:col-span-2"
+                />
+                <Button type="submit" size="sm" variant="secondary" className="sm:col-span-2">
+                  <Plus className="w-3.5 h-3.5" /> เพิ่ม
+                </Button>
               </form>
             </div>
           </Card>
         )}
       </div>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="นัดหมายการประชุมใหม่">
+      {/* Quick Create Note Modal */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="จดโน้ตคุยงานใหม่"
+        subtitle="บันทึกสั้นๆ ตอนโทรคุย วางแพลน หรือบรีฟงาน"
+        size="md"
+      >
         <form onSubmit={handleCreate} className="space-y-4">
-          <FieldLabel label="หัวข้อการประชุม" required>
-            <Input value={topic} onChange={(e) => setTopic(e.target.value)} required placeholder="เช่น สรุปแผนแคมเปญเดือนธันวาคม" />
+          <FieldLabel label="หัวข้อโน้ต" required>
+            <Input
+              value={newTopic}
+              onChange={(e) => setNewTopic(e.target.value)}
+              required
+              autoFocus
+              placeholder="เช่น คุยแพลนโปรโมชันเดือนหน้า..."
+            />
           </FieldLabel>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FieldLabel label="ลูกค้า">
-              <Select value={clientId} onChange={(e) => setClientId(e.target.value)}>
-                {db.clients.map((c) => <option key={c.id} value={c.id}>{c.brandName}</option>)}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FieldLabel label="แบรนด์ลูกค้า / ออฟฟิศ">
+              <Select value={newClientId} onChange={(e) => setNewClientId(e.target.value)}>
+                <option value="internal">โน้ตภายในออฟฟิศ</option>
+                {accessibleClients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.brandName}
+                  </option>
+                ))}
               </Select>
             </FieldLabel>
-            <FieldLabel label="วันและเวลา">
-              <Input type="datetime-local" value={dateTime} onChange={(e) => setDateTime(e.target.value)} />
-            </FieldLabel>
-            <FieldLabel label="สถานที่ / ช่องทาง">
-              <Input value={location} onChange={(e) => setLocation(e.target.value)} />
-            </FieldLabel>
-            <FieldLabel label="ลิงก์ประชุม">
-              <Input value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} />
+            <FieldLabel label="ประเภทโน้ต">
+              <Select value={newTag} onChange={(e) => setNewTag(e.target.value as NoteTag)}>
+                {NOTE_TAGS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </Select>
             </FieldLabel>
           </div>
-          <FieldLabel label="วาระการประชุม / บันทึก (แยกข้อด้วยการขึ้นบรรทัดใหม่)">
-            <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="หัวข้อที่ 1&#10;หัวข้อที่ 2" />
+          <FieldLabel label="รายละเอียดที่คุย">
+            <Textarea
+              rows={5}
+              value={newNotes}
+              onChange={(e) => setNewNotes(e.target.value)}
+              placeholder="จดประเด็นสำคัญ บรีฟ หรือสิ่งที่ตกลงกันไว้..."
+            />
           </FieldLabel>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[#F1EEF7]">
-            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>ยกเลิก</Button>
-            <Button type="submit">บันทึกการนัดหมาย</Button>
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#F1EEF7]">
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              ยกเลิก
+            </Button>
+            <Button type="submit">สร้างโน้ต</Button>
           </div>
         </form>
       </Modal>

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Shield,
   Database,
   Activity,
   RotateCcw,
   Download,
+  Upload,
+  FileSpreadsheet,
   Building2,
   CheckCircle2,
 } from 'lucide-react';
@@ -42,21 +44,180 @@ export const SettingsPage: React.FC = () => {
   const [companyName, setCompanyName] = useState(db.settings.companyName);
   const [tagline, setTagline] = useState(db.settings.companyTagline);
   const [timezone, setTimezone] = useState(db.settings.timezone);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleSaveGeneral = (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings({ companyName, companyTagline: tagline, timezone });
   };
 
+  const EXTRA_STORAGE_KEYS = [
+    'fastdash_monthly_timelines_v1',
+    'fastdash_credentials_v1',
+    'fastdash_creative_months',
+    'fastdash_creative_board_bg_v1',
+    'fastdash_note_meta_v1',
+  ] as const;
+
   const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const extras: Record<string, unknown> = {};
+    EXTRA_STORAGE_KEYS.forEach((k) => {
+      try {
+        const raw = localStorage.getItem(k);
+        if (raw) extras[k] = JSON.parse(raw);
+      } catch {
+        // ignore
+      }
+    });
+    const payload = {
+      app: 'Fastflow',
+      exportedAt: new Date().toISOString(),
+      db,
+      extras,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `agency-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `Fastflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    pushToast('สำรองข้อมูลสำเร็จ', 'ดาวน์โหลดไฟล์ JSON เรียบร้อยแล้ว', 'info');
+    pushToast('สำรองข้อมูลทั้งระบบสำเร็จ', 'รวมลูกค้า งาน กราฟิก Timeline และรหัสผ่านแล้ว', 'info');
+  };
+
+  const handleRestoreJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const restoredDb = parsed.db && parsed.db.clients ? parsed.db : parsed.clients ? parsed : null;
+        if (!restoredDb) {
+          pushToast('ไฟล์สำรองไม่ถูกต้อง', 'กรุณาเลือกไฟล์ .json ที่ส่งออกจาก Fastflow', 'warning');
+          return;
+        }
+        localStorage.setItem('agency_os_db_v3', JSON.stringify(restoredDb));
+        if (parsed.extras && typeof parsed.extras === 'object') {
+          EXTRA_STORAGE_KEYS.forEach((k) => {
+            if (parsed.extras[k] !== undefined) {
+              localStorage.setItem(k, JSON.stringify(parsed.extras[k]));
+            }
+          });
+        }
+        pushToast('กู้คืนข้อมูลสำเร็จ', 'กำลังรีเฟรชหน้าเพื่อโหลดข้อมูลล่าสุด...');
+        setTimeout(() => window.location.reload(), 700);
+      } catch {
+        pushToast('อ่านไฟล์สำรองไม่สำเร็จ', 'ไฟล์อาจเสียหายหรือไม่ใช่รูปแบบ JSON', 'warning');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  /** Export UTF-8 BOM CSV so Thai characters open cleanly in Microsoft Excel */
+  const downloadCsv = (filename: string, headers: string[], rows: (string | number | undefined)[][]) => {
+    const escapeCell = (val: string | number | undefined) => {
+      const s = String(val ?? '').replace(/\r?\n/g, ' ');
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const csvLines = [
+      headers.map(escapeCell).join(','),
+      ...rows.map((r) => r.map(escapeCell).join(',')),
+    ].join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvLines], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filename}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast('ส่งออกไฟล์ Excel (CSV) สำเร็จ', `${filename}.csv`);
+  };
+
+  const exportClientsCsv = () => {
+    downloadCsv(
+      'Fastflow-clients',
+      ['แบรนด์', 'บริษัท', 'ผู้ติดต่อ', 'เบอร์โทร', 'อีเมล', 'LINE', 'เว็บไซต์', 'สถานะ', 'ค่าบริการรายเดือน (บาท)'],
+      db.clients.map((c) => [
+        c.brandName,
+        c.companyName,
+        c.contactPerson,
+        c.phone,
+        c.email,
+        c.lineContact,
+        c.website,
+        c.status,
+        c.monthlyRetainer,
+      ])
+    );
+  };
+
+  const exportTasksCsv = () => {
+    downloadCsv(
+      'Fastflow-tasks',
+      ['ชื่องาน', 'ลูกค้า', 'แผนก', 'ผู้รับผิดชอบ', 'ความสำคัญ', 'สถานะ', 'วันเริ่ม', 'กำหนดส่ง'],
+      db.tasks.map((t) => [
+        t.title,
+        db.clients.find((c) => c.id === t.clientId)?.brandName ?? '',
+        thLabel(t.department),
+        db.employees.find((e) => e.id === t.assigneeId)?.fullName ?? '',
+        thLabel(t.priority),
+        thLabel(t.status),
+        t.startDate,
+        t.deadline,
+      ])
+    );
+  };
+
+  const exportArtworksCsv = () => {
+    downloadCsv(
+      'Fastflow-artworks',
+      ['ชื่องานกราฟิก', 'ลูกค้า', 'เดือน', 'ประเภท', 'ขนาด', 'ดีไซเนอร์', 'สถานะ', 'แก้ไขแล้ว/โควตา', 'ข้อความบนภาพ (Text Design)'],
+      db.artworks.map((a) => [
+        a.name,
+        db.clients.find((c) => c.id === a.clientId)?.brandName ?? '',
+        a.monthKey ?? a.deadline.slice(0, 7),
+        a.artworkType,
+        a.dimensions,
+        db.employees.find((e) => e.id === a.designerId)?.fullName ?? '',
+        thLabel(a.status),
+        `${a.usedRevisions}/${a.revisionQuota}`,
+        a.textDesign ?? '',
+      ])
+    );
+  };
+
+  const exportContentCsv = () => {
+    downloadCsv(
+      'Fastflow-content',
+      ['หัวข้อบทความ', 'ลูกค้า', 'หมวดหมู่', 'คีย์เวิร์ดหลัก', 'สถานะ', 'วันเผยแพร่', 'ลิงก์บทความ'],
+      db.contentItems.map((c) => [
+        c.topic,
+        db.clients.find((cl) => cl.id === c.clientId)?.brandName ?? '',
+        c.category,
+        c.targetKeyword,
+        thLabel(c.status),
+        c.publishDate,
+        c.articleUrl ?? '',
+      ])
+    );
+  };
+
+  const exportWebsitesCsv = () => {
+    downloadCsv(
+      'Fastflow-websites',
+      ['ชื่อเว็บไซต์', 'ลูกค้า', 'URL', 'CMS', 'วันหมดอายุโดเมน', 'วันหมดอายุโฮสติ้ง', 'สถานะ'],
+      db.websites.map((w) => [
+        w.name,
+        db.clients.find((c) => c.id === w.clientId)?.brandName ?? '',
+        w.url,
+        w.cms,
+        w.domain.expirationDate,
+        w.hosting.expirationDate,
+        thLabel(w.health),
+      ])
+    );
   };
 
   return (
@@ -80,7 +241,7 @@ export const SettingsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <Card className="lg:col-span-2 p-6">
             <h2 className="text-[16px] font-semibold flex items-center gap-2 mb-4">
-              <Building2 className="w-4.5 h-4.5 text-[#7957D5]" /> ข้อมูลบริษัท
+              <Building2 className="w-4.5 h-4.5 text-[#402D7F]" /> ข้อมูลบริษัท
             </h2>
             <form onSubmit={handleSaveGeneral} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -102,7 +263,7 @@ export const SettingsPage: React.FC = () => {
 
           <Card className="p-6 space-y-4">
             <h2 className="text-[16px] font-semibold flex items-center gap-2">
-              <Database className="w-4.5 h-4.5 text-[#7957D5]" /> ฐานข้อมูลและระบบหลังบ้าน
+              <Database className="w-4.5 h-4.5 text-[#402D7F]" /> ฐานข้อมูลและระบบหลังบ้าน
             </h2>
             <div className="p-3.5 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3] space-y-1.5">
               <div className="flex items-center justify-between">
@@ -116,11 +277,56 @@ export const SettingsPage: React.FC = () => {
               </p>
             </div>
             <div className="space-y-2 pt-2">
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={handleRestoreJson}
+              />
               <Button variant="secondary" className="w-full justify-center" onClick={handleExportJson}>
-                <Download className="w-4 h-4" /> สำรองข้อมูลทั้งหมด (JSON)
+                <Download className="w-4 h-4" /> สำรองข้อมูลทั้งระบบ (Backup JSON)
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-center"
+                onClick={() => restoreInputRef.current?.click()}
+              >
+                <Upload className="w-4 h-4" /> กู้คืนข้อมูลจากไฟล์ (Restore JSON)
               </Button>
               <Button variant="outline" className="w-full justify-center" onClick={resetDemoData}>
                 <RotateCcw className="w-4 h-4" /> รีเซ็ตเป็นข้อมูลเริ่มต้น
+              </Button>
+            </div>
+          </Card>
+
+          {/* Export Excel (CSV) Card */}
+          <Card className="lg:col-span-3 p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[16px] font-semibold flex items-center gap-2">
+                  <FileSpreadsheet className="w-4.5 h-4.5 text-[#402D7F]" /> ส่งออกข้อมูลเป็น Excel (CSV ภาษาไทย)
+                </h2>
+                <p className="text-[12px] text-[#77738A] mt-0.5">
+                  เปิดใน Microsoft Excel หรือ Google Sheets ได้ทันทีโดยภาษาไทยไม่เพี้ยน (UTF-8 BOM)
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <Button variant="outline" className="justify-center" onClick={exportClientsCsv}>
+                <Download className="w-3.5 h-3.5" /> ลูกค้า ({db.clients.length})
+              </Button>
+              <Button variant="outline" className="justify-center" onClick={exportTasksCsv}>
+                <Download className="w-3.5 h-3.5" /> งานโปรเจกต์ ({db.tasks.length})
+              </Button>
+              <Button variant="outline" className="justify-center" onClick={exportArtworksCsv}>
+                <Download className="w-3.5 h-3.5" /> งานกราฟิก ({db.artworks.length})
+              </Button>
+              <Button variant="outline" className="justify-center" onClick={exportContentCsv}>
+                <Download className="w-3.5 h-3.5" /> บทความ ({db.contentItems.length})
+              </Button>
+              <Button variant="outline" className="justify-center" onClick={exportWebsitesCsv}>
+                <Download className="w-3.5 h-3.5" /> เว็บไซต์ ({db.websites.length})
               </Button>
             </div>
           </Card>
@@ -132,7 +338,7 @@ export const SettingsPage: React.FC = () => {
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-[#F1EEF7]">
               <h3 className="text-[15px] font-semibold flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#7957D5]" /> จัดการสิทธิ์ผู้ใช้งานแต่ละคน
+                <Shield className="w-4 h-4 text-[#402D7F]" /> จัดการสิทธิ์ผู้ใช้งานแต่ละคน
               </h3>
             </div>
             <div className="overflow-x-auto">
@@ -206,7 +412,7 @@ export const SettingsPage: React.FC = () => {
       {tab === 'logs' && (
         <Card className="overflow-hidden">
           <div className="p-4 border-b border-[#F1EEF7] flex items-center gap-2">
-            <Activity className="w-4 h-4 text-[#7957D5]" />
+            <Activity className="w-4 h-4 text-[#402D7F]" />
             <h3 className="text-[15px] font-semibold">ประวัติการใช้งานระบบ (Audit Logs)</h3>
           </div>
           <div className="divide-y divide-[#F1EEF7]">
@@ -215,7 +421,7 @@ export const SettingsPage: React.FC = () => {
                 <div>
                   <span className="font-semibold text-[#28243A]">{log.actor}</span>{' '}
                   <span className="text-[#77738A]">{log.action}</span>{' '}
-                  <span className="font-medium text-[#6242BD]">{log.target}</span>
+                  <span className="font-medium text-[#312166]">{log.target}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge tone="purple">{log.module}</Badge>

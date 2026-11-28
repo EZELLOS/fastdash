@@ -28,12 +28,13 @@ import {
   statusTone,
 } from '@/components/ui';
 import { formatDate, thLabel } from '@/lib/utils';
+import { ArtworkPinCanvas } from '@/components/ArtworkPinCanvas';
 import type { ContentWorkflowStatus } from '@/types/agency';
 
 const CONTENT_STAGES: { value: ContentWorkflowStatus; label: string; color: string }[] = [
   { value: 'Idea', label: 'ไอเดีย', color: '#A5A1B2' },
   { value: 'Planning', label: 'วางแผน', color: '#B39DF2' },
-  { value: 'Writing', label: 'กำลังเขียน', color: '#7957D5' },
+  { value: 'Writing', label: 'กำลังเขียน', color: '#402D7F' },
   { value: 'Reviewing', label: 'รอตรวจทาน', color: '#E9AC50' },
   { value: 'Designing', label: 'ออกแบบภาพ', color: '#E87586' },
   { value: 'Scheduled', label: 'ตั้งเวลาลง', color: '#6D9CEB' },
@@ -43,7 +44,7 @@ const CONTENT_STAGES: { value: ContentWorkflowStatus; label: string; color: stri
 export const ClientPortalPage: React.FC = () => {
   const { clientId } = useParams<{ clientId: string }>();
   const navigate = useNavigate();
-  const { db, submitClientPortalDecision, toasts, dismissToast, pushToast } = useAgency();
+  const { db, submitClientPortalDecision, updateArtwork, toasts, dismissToast, pushToast } = useAgency();
 
   const [tab, setTab] = useState<'review' | 'content' | 'projects' | 'websites'>('review');
   const [feedbackMap, setFeedbackMap] = useState<Record<string, string>>({});
@@ -115,7 +116,7 @@ export const ClientPortalPage: React.FC = () => {
           <h1 className="text-[18px] font-bold text-[#28243A]">ไม่พบพอร์ทัลลูกค้านี้</h1>
           <p className="text-[13px] text-[#77738A]">ลิงก์อาจไม่ถูกต้องหรือลูกค้ารายนี้ถูกเก็บถาวรแล้ว</p>
           <Button variant="outline" onClick={() => navigate('/clients')}>
-            <ArrowLeft className="w-4 h-4" /> กลับหน้าหลัก Fastdash
+            <ArrowLeft className="w-4 h-4" /> กลับหน้าหลัก Fastflow
           </Button>
         </Card>
       </div>
@@ -171,7 +172,7 @@ export const ClientPortalPage: React.FC = () => {
         {/* Welcome Hero */}
         <div className="rounded-[18px] bg-gradient-banner border border-white/85 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-[12px] font-semibold text-[#7957D5]">ยินดีต้อนรับ, {client.contactPerson}</p>
+            <p className="text-[12px] font-semibold text-[#402D7F]">ยินดีต้อนรับ, {client.contactPerson}</p>
             <h2 className="text-[22px] font-bold text-[#28243A]">
               พื้นที่ติดตามงานและอนุมัติผลงาน — {client.brandName}
             </h2>
@@ -181,7 +182,7 @@ export const ClientPortalPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-3 bg-white/85 px-4 py-3 rounded-[14px] border border-white shrink-0">
             <div className="text-center px-2">
-              <p className="text-[20px] font-bold text-[#7957D5] leading-none">{totalPending}</p>
+              <p className="text-[20px] font-bold text-[#402D7F] leading-none">{totalPending}</p>
               <p className="text-[11px] text-[#77738A] mt-1">รอตรวจอนุมัติ</p>
             </div>
             <div className="h-8 w-px bg-[#ECE9F3]" />
@@ -228,11 +229,18 @@ export const ClientPortalPage: React.FC = () => {
                     <Card key={key} className="overflow-hidden">
                       <div className="grid grid-cols-1 lg:grid-cols-12">
                         {art.imageUrl ? (
-                          <div className="lg:col-span-4 relative min-h-[200px] bg-[#F8F6FD] flex items-center justify-center overflow-hidden">
-                            <img src={art.imageUrl} alt={art.name} className="w-full h-full object-cover max-h-72" />
-                            <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[11px] font-medium">
-                              งานกราฟิก · แก้ไข {art.usedRevisions}/{art.revisionQuota}
-                            </span>
+                          <div className="lg:col-span-5 p-4 bg-[#F8F6FD] border-b lg:border-b-0 lg:border-r border-[#ECE9F3]">
+                            <ArtworkPinCanvas
+                              imageUrl={art.imageUrl}
+                              alt={art.name}
+                              pins={art.pinComments ?? []}
+                              authorName={`${client.brandName} (ลูกค้า)`}
+                              onChangePins={(nextPins) => {
+                                updateArtwork(art.id, { pinComments: nextPins });
+                                pushToast('บันทึกหมุดจุดแก้แล้ว', 'ทีมดีไซเนอร์จะเห็นจุดที่คุณปักไว้ทันที');
+                              }}
+                              boxHeightClass="h-64"
+                            />
                           </div>
                         ) : (
                           <div
@@ -254,7 +262,7 @@ export const ClientPortalPage: React.FC = () => {
                           </div>
                         )}
 
-                        <div className="lg:col-span-8 p-5 flex flex-col justify-between gap-4">
+                        <div className={`${art.imageUrl ? 'lg:col-span-7' : 'lg:col-span-8'} p-5 flex flex-col justify-between gap-4`}>
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <Badge tone="purple">{thLabel(art.status)}</Badge>
@@ -427,7 +435,7 @@ export const ClientPortalPage: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#6242BD] text-white text-[12px] font-semibold">
+                    <tr className="bg-[#312166] text-white text-[12px] font-semibold">
                       <th className="py-2.5 px-3 text-center w-12">No</th>
                       <th className="py-2.5 px-4">หัวข้อบทความ (Titles)</th>
                       <th className="py-2.5 px-4">เอกสาร / ลิงก์บทความ (Articles)</th>
@@ -477,7 +485,7 @@ export const ClientPortalPage: React.FC = () => {
               <Card key={p.id} className="p-5 space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[11.5px] font-semibold text-[#7957D5] flex items-center gap-1">
+                    <span className="text-[11.5px] font-semibold text-[#402D7F] flex items-center gap-1">
                       <FolderKanban className="w-3.5 h-3.5" /> {p.projectType}
                     </span>
                     <h3 className="text-[16px] font-bold text-[#28243A] mt-0.5">{p.name}</h3>
@@ -488,7 +496,7 @@ export const ClientPortalPage: React.FC = () => {
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[12px]">
                     <span className="text-[#77738A]">ความคืบหน้าโดยรวม</span>
-                    <strong className="text-[#6242BD]">{p.progress}%</strong>
+                    <strong className="text-[#312166]">{p.progress}%</strong>
                   </div>
                   <ProgressBar value={p.progress} />
                 </div>
@@ -508,9 +516,9 @@ export const ClientPortalPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-[16px] font-bold text-[#28243A] flex items-center gap-1.5">
-                      <Globe className="w-4 h-4 text-[#7957D5]" /> {w.name}
+                      <Globe className="w-4 h-4 text-[#402D7F]" /> {w.name}
                     </h3>
-                    <a href={w.url} target="_blank" rel="noreferrer" className="text-[12.5px] text-[#7957D5] hover:underline inline-flex items-center gap-1 mt-0.5">
+                    <a href={w.url} target="_blank" rel="noreferrer" className="text-[12.5px] text-[#402D7F] hover:underline inline-flex items-center gap-1 mt-0.5">
                       {w.url} <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
@@ -527,7 +535,7 @@ export const ClientPortalPage: React.FC = () => {
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
                     <p className="text-[11px] text-[#77738A]">ความเร็ว</p>
-                    <p className="text-[16px] font-bold text-[#6242BD]">{w.maintenance.performanceScore}/100</p>
+                    <p className="text-[16px] font-bold text-[#312166]">{w.maintenance.performanceScore}/100</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-[12px] text-[#77738A] pt-2 border-t border-[#F1EEF7]">
@@ -546,7 +554,7 @@ export const ClientPortalPage: React.FC = () => {
       <footer className="py-5 text-center text-[11.5px] text-[#A5A1B2] flex items-center justify-center gap-2">
         <span>Powered by</span>
         <img src="/logo.png" alt="Fastclick" className="h-4 w-auto object-contain opacity-80" />
-        <span>· Fastdash</span>
+        <span>· Fastflow</span>
       </footer>
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

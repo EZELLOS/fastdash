@@ -171,8 +171,8 @@ export const DashboardPage: React.FC = () => {
       {/* Welcome Banner */}
       <div className="rounded-[16px] bg-gradient-banner border border-[#E7DFFC] p-5 lg:p-6 shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-[#E7DFFC] text-[11px] font-medium text-[#6242BD]">
-            <Sparkles className="w-3 h-3" /> ศูนย์ควบคุมการทำงาน Fastdash
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-[#E7DFFC] text-[11px] font-medium text-[#312166]">
+            <Sparkles className="w-3 h-3" /> ศูนย์ควบคุมการทำงาน Fastflow
           </div>
           <h1 className="text-[24px] lg:text-[26px] font-bold text-[#28243A] tracking-tight">
             สวัสดีครับ, คุณ{currentUser.nickname}
@@ -216,12 +216,12 @@ export const DashboardPage: React.FC = () => {
           { label: 'สร้างงานใหม่', to: '/projects?new=task', icon: Plus },
           { label: 'แพลนบทความ', to: '/content?new=1', icon: CalendarDays },
           { label: 'เพิ่มเว็บไซต์', to: '/websites?new=1', icon: Globe },
-          { label: 'บันทึกการประชุม', to: '/meetings?new=1', icon: Users },
+          { label: 'จดโน้ตคุยงาน', to: '/meetings?new=1', icon: Users },
         ].map((qa) => {
           const Icon = qa.icon;
           return (
             <Button key={qa.label} variant="outline" size="sm" onClick={() => navigate(qa.to)} className="bg-white">
-              <Icon className="w-3.5 h-3.5 text-[#7957D5]" />
+              <Icon className="w-3.5 h-3.5 text-[#402D7F]" />
               {qa.label}
             </Button>
           );
@@ -333,7 +333,7 @@ export const DashboardPage: React.FC = () => {
               <h2 className="text-[16px] font-semibold text-[#28243A]">ตารางนัดหมายและกำหนดการ</h2>
               <p className="text-[12px] text-[#77738A]">ประชุม บทความ และวันต่ออายุบริการ</p>
             </div>
-            <CalendarDays className="w-4.5 h-4.5 text-[#7957D5]" />
+            <CalendarDays className="w-4.5 h-4.5 text-[#402D7F]" />
           </div>
           <div className="space-y-2.5 flex-1">
             {upcomingCalendar.map((ev) => (
@@ -343,7 +343,7 @@ export const DashboardPage: React.FC = () => {
                 className="w-full text-left p-3 rounded-[11px] bg-[#F8F6FD] hover:bg-[#F2EDFC] border border-[#F1EEF7] transition-colors cursor-pointer flex items-start gap-3"
               >
                 <div className="px-2 py-1 rounded-lg bg-white border border-[#ECE9F3] text-center shrink-0 min-w-[50px]">
-                  <p className="text-[10px] font-semibold text-[#7957D5]">
+                  <p className="text-[10px] font-semibold text-[#402D7F]">
                     {new Date(ev.date).toLocaleDateString('th-TH', { month: 'short' })}
                   </p>
                   <p className="text-[14px] font-bold text-[#28243A] leading-tight">
@@ -372,7 +372,7 @@ export const DashboardPage: React.FC = () => {
                 <XAxis dataKey="department" interval={0} tick={{ fontSize: 11, fill: '#77738A' }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#77738A' }} />
                 <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #ECE9F3', fontSize: 12 }} />
-                <Bar dataKey="กำลังทำ" fill="#7957D5" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="กำลังทำ" fill="#402D7F" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="เสร็จแล้ว" fill="#C7B7F5" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -402,7 +402,7 @@ export const DashboardPage: React.FC = () => {
                       <Badge tone={statusTone(emp.status)}>{thLabel(emp.status)}</Badge>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
-                      <ProgressBar value={loadPct} color={loadPct > 80 ? '#E87586' : '#7957D5'} />
+                      <ProgressBar value={loadPct} color={loadPct > 80 ? '#E87586' : '#402D7F'} />
                       <span className="text-[11px] text-[#77738A] shrink-0">{assigned} งาน</span>
                     </div>
                   </div>
@@ -418,17 +418,17 @@ export const DashboardPage: React.FC = () => {
               <h2 className="text-[16px] font-semibold text-[#28243A]">กิจกรรมล่าสุด</h2>
               <p className="text-[12px] text-[#77738A]">ความเคลื่อนไหวภายในระบบแบบเรียลไทม์</p>
             </div>
-            <Activity className="w-4 h-4 text-[#7957D5]" />
+            <Activity className="w-4 h-4 text-[#402D7F]" />
           </div>
           <div className="space-y-3">
             {db.activityLogs.slice(0, 6).map((log) => (
               <div key={log.id} className="flex items-start gap-2.5 text-[12.5px]">
-                <span className="h-2 w-2 rounded-full bg-[#7957D5] mt-1.5 shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-[#402D7F] mt-1.5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[#28243A] leading-snug">
                     <span className="font-semibold">{log.actor}</span>{' '}
                     <span className="text-[#77738A]">{log.action}</span>{' '}
-                    <span className="font-medium text-[#6242BD]">{log.target}</span>
+                    <span className="font-medium text-[#312166]">{log.target}</span>
                   </p>
                   <p className="text-[11px] text-[#A5A1B2] mt-0.5">
                     {log.module} · {log.createdAt}

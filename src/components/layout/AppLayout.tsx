@@ -10,7 +10,7 @@ import {
   FolderKanban,
   Globe,
   HardDrive,
-  Video,
+  NotebookPen,
   CreditCard,
   KeyRound,
   Bell,
@@ -67,7 +67,7 @@ const NAV_GROUPS = [
       { to: '/automations', label: 'งานประจำและอัตโนมัติ', icon: Repeat },
       { to: '/availability', label: 'ตารางความพร้อมทีม', icon: UserCheck },
       { to: '/employees', label: 'พนักงานและการลา', icon: Users },
-      { to: '/meetings', label: 'การประชุมและสรุปงาน', icon: Video },
+      { to: '/meetings', label: 'โน้ตและสรุปคุยงาน', icon: NotebookPen },
       { to: '/subscriptions', label: 'จัดการแพ็กเกจรายเดือน', icon: CreditCard },
       { to: '/credentials', label: 'บัญชีและรหัสผ่าน', icon: KeyRound },
       { to: '/notifications', label: 'ศูนย์แจ้งเตือน', icon: Bell },
@@ -90,7 +90,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/projects': 'โปรเจกต์และงาน',
   '/websites': 'จัดการเว็บไซต์',
   '/assets': 'คลังไฟล์และเครื่องมือ',
-  '/meetings': 'การประชุมและสรุปงาน',
+  '/meetings': 'โน้ตและสรุปคุยงาน',
   '/subscriptions': 'จัดการแพ็กเกจรายเดือน',
   '/credentials': 'บัญชีและรหัสผ่าน',
   '/notifications': 'ศูนย์แจ้งเตือน',
@@ -201,7 +201,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
       const id = location.pathname.split('/')[2];
       const client = db.clients.find((c) => c.id === id);
       return [
-        { label: 'Fastdash', to: '/' },
+        { label: 'Fastflow', to: '/' },
         { label: 'จัดการลูกค้า', to: '/clients' },
         { label: client?.brandName ?? 'ข้อมูลลูกค้า', to: location.pathname },
       ];
@@ -211,15 +211,24 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
       const site = db.websites.find((w) => w.id === wId);
       const client = site ? db.clients.find((c) => c.id === site.clientId) : null;
       return [
-        { label: 'Fastdash', to: '/' },
+        { label: 'Fastflow', to: '/' },
         { label: 'แพลนบทความและคอนเทนต์', to: '/content' },
         { label: wId === 'all' ? 'ภาพรวมทุกแบรนด์' : client?.brandName ?? site?.name ?? 'รายละเอียดบทความ', to: location.pathname },
       ];
     }
+    if (location.pathname.startsWith('/timeline/')) {
+      const cId = location.pathname.split('/')[2];
+      const client = db.clients.find((c) => c.id === cId);
+      return [
+        { label: 'Fastflow', to: '/' },
+        { label: 'แพลน Timeline รายเดือน', to: '/timeline' },
+        { label: client?.brandName ?? 'แพลนรายเดือน', to: location.pathname },
+      ];
+    }
     const current = ROUTE_TITLES[location.pathname] ?? 'ภาพรวม';
     return location.pathname === '/'
-      ? [{ label: 'Fastdash', to: '/' }, { label: 'แดชบอร์ดภาพรวม', to: '/' }]
-      : [{ label: 'Fastdash', to: '/' }, { label: current, to: location.pathname }];
+      ? [{ label: 'Fastflow', to: '/' }, { label: 'แดชบอร์ดภาพรวม', to: '/' }]
+      : [{ label: 'Fastflow', to: '/' }, { label: current, to: location.pathname }];
   }, [location.pathname, db.clients, db.websites]);
 
   // Permission-aware categorized Global Search
@@ -245,17 +254,17 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
       <div className={cn('h-16 flex items-center justify-between px-4 border-b border-[#F1EEF7]', collapsed && 'justify-center px-2')}>
         <div className="flex items-center gap-2.5 min-w-0">
           {collapsed ? (
-            <img src="/logo.png" alt="Fastdash" className="h-7 w-7 object-contain object-left shrink-0" />
+            <img src="/logo.png" alt="Fastflow" className="h-7 w-7 object-contain object-left shrink-0" />
           ) : (
             <div className="min-w-0">
-              <img src="/logo.png" alt="Fastdash" className="h-6 w-auto object-contain" />
-              <p className="text-[11px] font-semibold text-[#7957D5] mt-0.5 tracking-tight">Fastdash</p>
+              <img src="/logo.png" alt="Fastflow" className="h-6 w-auto object-contain" />
+              <p className="text-[11px] font-semibold text-[#402D7F] mt-0.5 tracking-tight">Fastflow</p>
             </div>
           )}
         </div>
         <button
           onClick={() => setCollapsed((v) => !v)}
-          className="hidden lg:flex h-7 w-7 rounded-lg items-center justify-center text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#7957D5] transition-colors cursor-pointer"
+          className="hidden lg:flex h-7 w-7 rounded-lg items-center justify-center text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#402D7F] transition-colors cursor-pointer"
           title={collapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -324,7 +333,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           {!collapsed && (
             <button
               onClick={() => navigate('/settings')}
-              className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#E7DFFC]/60 hover:text-[#6242BD] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#E7DFFC]/60 hover:text-[#312166] cursor-pointer"
               title="ตั้งค่าระบบ"
             >
               <Settings className="w-3.5 h-3.5" />
@@ -358,7 +367,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#7957D5] cursor-pointer"
+              className="lg:hidden p-2 rounded-lg text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -372,7 +381,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                       'truncate cursor-pointer transition-colors',
                       i === breadcrumbs.length - 1
                         ? 'font-semibold text-[#28243A]'
-                        : 'text-[#77738A] hover:text-[#7957D5]'
+                        : 'text-[#77738A] hover:text-[#402D7F]'
                     )}
                   >
                     {b.label}
@@ -389,14 +398,14 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 <span className={cn('h-2 w-2 rounded-full', activeTimer.isPaused ? 'bg-[#E9AC50]' : 'bg-[#39B982] animate-pulse')} />
                 <button
                   onClick={() => navigate('/time-tracking')}
-                  className="font-mono font-bold text-[#6242BD] cursor-pointer"
+                  className="font-mono font-bold text-[#312166] cursor-pointer"
                   title={activeTimer.description}
                 >
                   {formatSecondsClock(activeTimerSeconds)}
                 </button>
                 <button
                   onClick={() => (activeTimer.isPaused ? resumeTimer() : pauseTimer())}
-                  className="p-1 rounded hover:bg-white text-[#6242BD] cursor-pointer"
+                  className="p-1 rounded hover:bg-white text-[#312166] cursor-pointer"
                   title={activeTimer.isPaused ? 'จับเวลาต่อ' : 'พักชั่วคราว'}
                 >
                   {activeTimer.isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
@@ -443,7 +452,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                     { label: 'สร้างงาน (Task)', to: '/projects?new=task' },
                     { label: 'เพิ่มบรีฟกราฟิก', to: '/creative?new=1' },
                     { label: 'เพิ่มแพลนบทความ', to: '/content?new=1' },
-                    { label: 'นัดหมายการประชุม', to: '/meetings?new=1' },
+                    { label: 'จดโน้ตคุยงาน', to: '/meetings?new=1' },
+                    { label: 'เพิ่มบัญชีรหัสผ่าน', to: '/credentials?new=1' },
                   ].map((item) => (
                     <button
                       key={item.label}
@@ -451,7 +461,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                         setQuickOpen(false);
                         navigate(item.to);
                       }}
-                      className="w-full text-left px-3.5 py-2 text-[12.5px] text-[#28243A] hover:bg-[#F8F6FD] hover:text-[#6242BD] transition-colors cursor-pointer"
+                      className="w-full text-left px-3.5 py-2 text-[12.5px] text-[#28243A] hover:bg-[#F8F6FD] hover:text-[#312166] transition-colors cursor-pointer"
                     >
                       {item.label}
                     </button>
@@ -464,7 +474,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
             <div className="relative">
               <button
                 onClick={() => { setNotifOpen((v) => !v); setQuickOpen(false); setProfileOpen(false); }}
-                className="relative h-9 w-9 rounded-[9px] border border-[#ECE9F3] bg-white hover:bg-[#F8F6FD] flex items-center justify-center text-[#77738A] hover:text-[#7957D5] transition-colors cursor-pointer"
+                className="relative h-9 w-9 rounded-[9px] border border-[#ECE9F3] bg-white hover:bg-[#F8F6FD] flex items-center justify-center text-[#77738A] hover:text-[#402D7F] transition-colors cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
@@ -479,7 +489,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                     <span className="text-[13px] font-semibold text-[#28243A]">การแจ้งเตือน ({unreadCount})</span>
                     <button
                       onClick={() => { setNotifOpen(false); navigate('/notifications'); }}
-                      className="text-[11.5px] font-medium text-[#7957D5] hover:underline cursor-pointer"
+                      className="text-[11.5px] font-medium text-[#402D7F] hover:underline cursor-pointer"
                     >
                       ดูทั้งหมด
                     </button>
@@ -502,7 +512,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                           )}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-[#7957D5]">{n.type}</span>
+                            <span className="text-[11px] font-medium text-[#402D7F]">{n.type}</span>
                             <span className="text-[10px] text-[#A5A1B2]">{n.createdAt}</span>
                           </div>
                           <p className="text-[12.5px] font-semibold text-[#28243A] mt-0.5 line-clamp-1">{n.title}</p>
@@ -555,7 +565,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                               <p className="text-[10px] text-[#A5A1B2] truncate">{thLabel(emp.role)}</p>
                             </div>
                           </div>
-                          {emp.id === currentUser.id && <Check className="w-3.5 h-3.5 text-[#7957D5]" />}
+                          {emp.id === currentUser.id && <Check className="w-3.5 h-3.5 text-[#402D7F]" />}
                         </button>
                       ))}
                     </div>
@@ -599,7 +609,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="พิมพ์ชื่อลูกค้า, โปรเจกต์, งาน, บทความ, กราฟิก, เว็บไซต์, ประชุม, ไฟล์ หรือพนักงาน..."
-              className="w-full h-10 pl-9 pr-9 rounded-[10px] border border-[#ECE9F3] bg-[#F8F6FD] text-[13.5px] focus:outline-none focus:border-[#7957D5] focus:bg-white"
+              className="w-full h-10 pl-9 pr-9 rounded-[10px] border border-[#ECE9F3] bg-[#F8F6FD] text-[13.5px] focus:outline-none focus:border-[#402D7F] focus:bg-white"
             />
             {searchQuery && (
               <button
@@ -617,7 +627,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11.5px] text-[#77738A]">
                     <span className="font-semibold flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#7957D5]" /> คำค้นหาล่าสุด
+                      <Clock className="w-3.5 h-3.5 text-[#402D7F]" /> คำค้นหาล่าสุด
                     </span>
                     <button
                       onClick={() => {
@@ -634,7 +644,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                       <button
                         key={term}
                         onClick={() => setSearchQuery(term)}
-                        className="px-3 py-1 rounded-full bg-[#F2EDFC] text-[#6242BD] text-[12px] font-medium hover:bg-[#E7DFFC] cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-[#F2EDFC] text-[#312166] text-[12px] font-medium hover:bg-[#E7DFFC] cursor-pointer"
                       >
                         {term}
                       </button>
@@ -643,10 +653,10 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 </div>
               )}
               <p className="text-[12px] text-[#A5A1B2] text-center py-4">
-                ลองค้นหาคำว่า <span className="text-[#7957D5] font-medium">Aura</span>,{' '}
-                <span className="text-[#7957D5] font-medium">Velox</span>,{' '}
-                <span className="text-[#7957D5] font-medium">เซรั่ม</span>,{' '}
-                <span className="text-[#7957D5] font-medium">Logo</span> หรือชื่อพนักงาน
+                ลองค้นหาคำว่า <span className="text-[#402D7F] font-medium">Aura</span>,{' '}
+                <span className="text-[#402D7F] font-medium">Velox</span>,{' '}
+                <span className="text-[#402D7F] font-medium">เซรั่ม</span>,{' '}
+                <span className="text-[#402D7F] font-medium">Logo</span> หรือชื่อพนักงาน
               </p>
             </div>
           ) : groupedSearchResults.length === 0 ? (
@@ -659,7 +669,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
               {groupedSearchResults.map(([category, items]) => (
                 <div key={category} className="space-y-1.5">
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-[11.5px] font-bold text-[#6242BD]">{category}</span>
+                    <span className="text-[11.5px] font-bold text-[#312166]">{category}</span>
                     <span className="text-[11px] text-[#A5A1B2]">{items.length} รายการ</span>
                   </div>
                   <div className="divide-y divide-[#F1EEF7] border border-[#ECE9F3] rounded-[12px] overflow-hidden bg-white">

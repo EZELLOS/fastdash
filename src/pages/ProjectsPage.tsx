@@ -58,7 +58,7 @@ const DEPARTMENTS: DepartmentName[] = [
 ];
 
 const TRELLO_LABELS: { name: string; bg: string; text: string }[] = [
-  { name: 'กราฟิก', bg: '#F2EDFC', text: '#6242BD' },
+  { name: 'กราฟิก', bg: '#F2EDFC', text: '#312166' },
   { name: 'SEO/AEO', bg: '#E6F7EF', text: '#238E60' },
   { name: 'วิดีโอ', bg: '#FFF4E2', text: '#B57B1F' },
   { name: 'เว็บไซต์', bg: '#EBF3FE', text: '#3A6EC4' },
@@ -69,7 +69,7 @@ const TRELLO_LABELS: { name: string; bg: string; text: string }[] = [
 
 const COVER_COLORS = [
   { label: 'ไม่มีสีปก', value: '' },
-  { label: 'ม่วงหลัก', value: '#7957D5' },
+  { label: 'ม่วงหลัก', value: '#402D7F' },
   { label: 'ลาเวนเดอร์', value: '#A38AEF' },
   { label: 'เขียวมิ้นต์', value: '#39B982' },
   { label: 'ฟ้า', value: '#6D9CEB' },
@@ -329,7 +329,7 @@ export const ProjectsPage: React.FC = () => {
                   onClick={() => setQuickFilter(qf.id as typeof quickFilter)}
                   className={`px-3 py-1 rounded-full text-[11.5px] font-medium border inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                     quickFilter === qf.id
-                      ? 'bg-[#7957D5] text-white border-[#7957D5]'
+                      ? 'bg-[#402D7F] text-white border-[#402D7F]'
                       : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3] hover:border-[#C7B7F5]'
                   }`}
                 >
@@ -378,7 +378,7 @@ export const ProjectsPage: React.FC = () => {
                 }}
                 className={`w-[286px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
                   isOver
-                    ? 'bg-[#F2EDFC] border-[#7957D5] ring-2 ring-[#7957D5]/25'
+                    ? 'bg-[#F2EDFC] border-[#402D7F] ring-2 ring-[#402D7F]/25'
                     : 'bg-[#F3F0FA]/80 border-[#ECE9F3]'
                 }`}
               >
@@ -407,7 +407,7 @@ export const ProjectsPage: React.FC = () => {
                           setDragOverStatus(null);
                         }}
                         onClick={() => setActiveTaskId(task.id)}
-                        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#7957D5] hover:shadow-soft-md transition-all cursor-grab active:cursor-grabbing overflow-hidden ${
+                        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-grab active:cursor-grabbing overflow-hidden ${
                           isDragging ? 'opacity-45 scale-[0.98]' : ''
                         }`}
                       >
@@ -423,7 +423,7 @@ export const ProjectsPage: React.FC = () => {
                                 return (
                                   <span
                                     key={lbName}
-                                    style={{ backgroundColor: meta?.bg ?? '#F2EDFC', color: meta?.text ?? '#6242BD' }}
+                                    style={{ backgroundColor: meta?.bg ?? '#F2EDFC', color: meta?.text ?? '#312166' }}
                                     className="px-2 py-0.5 rounded-md text-[10px] font-semibold"
                                   >
                                     {lbName}
@@ -434,7 +434,7 @@ export const ProjectsPage: React.FC = () => {
                           )}
 
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-[#7957D5] truncate flex items-center gap-1">
+                            <span className="text-[11px] font-semibold text-[#402D7F] truncate flex items-center gap-1">
                               <GripVertical className="w-3 h-3 text-[#C7B7F5]" /> {client?.brandName}
                             </span>
                             <Badge tone={statusTone(task.priority)}>{thLabel(task.priority)}</Badge>
@@ -443,7 +443,7 @@ export const ProjectsPage: React.FC = () => {
                           <p className="text-[13px] font-semibold text-[#28243A] leading-snug">{task.title}</p>
 
                           {depTask && (
-                            <div className="flex items-center gap-1 text-[10.5px] px-2 py-1 rounded-md bg-[#F2EDFC] text-[#6242BD]">
+                            <div className="flex items-center gap-1 text-[10.5px] px-2 py-1 rounded-md bg-[#F2EDFC] text-[#312166]">
                               <Link2 className="w-3 h-3 shrink-0" />
                               <span className="truncate">ต่องาน: {depTask.title}</span>
                             </div>
@@ -454,11 +454,11 @@ export const ProjectsPage: React.FC = () => {
                             <div className="space-y-1">
                               <div className="flex items-center justify-between text-[10.5px] text-[#77738A]">
                                 <span className="flex items-center gap-1">
-                                  <ListChecks className="w-3 h-3 text-[#7957D5]" /> เช็กลิสต์ {doneSubs}/{task.subtasks.length}
+                                  <ListChecks className="w-3 h-3 text-[#402D7F]" /> เช็กลิสต์ {doneSubs}/{task.subtasks.length}
                                 </span>
-                                <span className="font-semibold text-[#6242BD]">{subPct}%</span>
+                                <span className="font-semibold text-[#312166]">{subPct}%</span>
                               </div>
-                              <ProgressBar value={subPct} color={subPct === 100 ? '#39B982' : '#7957D5'} className="h-1.5" />
+                              <ProgressBar value={subPct} color={subPct === 100 ? '#39B982' : '#402D7F'} className="h-1.5" />
                             </div>
                           )}
 
@@ -481,7 +481,7 @@ export const ProjectsPage: React.FC = () => {
 
                 {/* Trello Quick Add Card at bottom of column */}
                 {addingInCol === st ? (
-                  <div className="p-2.5 rounded-[11px] bg-white border border-[#7957D5] shadow-soft space-y-2">
+                  <div className="p-2.5 rounded-[11px] bg-white border border-[#402D7F] shadow-soft space-y-2">
                     <textarea
                       autoFocus
                       rows={2}
@@ -515,7 +515,7 @@ export const ProjectsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setAddingInCol(st); setQuickCardTitle(''); }}
-                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#77738A] hover:bg-white hover:text-[#6242BD] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#77738A] hover:bg-white hover:text-[#312166] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> เพิ่มการ์ด
                   </button>
@@ -537,7 +537,7 @@ export const ProjectsPage: React.FC = () => {
               <Card key={p.id} className="p-5 space-y-4 hover:border-[#C7B7F5]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[11.5px] font-semibold text-[#7957D5]">{client?.brandName} · {p.projectType}</span>
+                    <span className="text-[11.5px] font-semibold text-[#402D7F]">{client?.brandName} · {p.projectType}</span>
                     <h3 className="text-[16px] font-bold text-[#28243A] mt-0.5">{p.name}</h3>
                   </div>
                   <Badge tone={statusTone(p.status)}>{thLabel(p.status)}</Badge>
@@ -546,7 +546,7 @@ export const ProjectsPage: React.FC = () => {
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[12px]">
                     <span className="text-[#77738A]">ความคืบหน้า ({pTasks.filter((t) => t.status === 'Completed').length}/{pTasks.length} งาน)</span>
-                    <span className="font-semibold text-[#6242BD]">{p.progress}%</span>
+                    <span className="font-semibold text-[#312166]">{p.progress}%</span>
                   </div>
                   <ProgressBar value={p.progress} />
                 </div>
@@ -639,7 +639,7 @@ export const ProjectsPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-[12px] border border-[#ECE9F3] bg-white">
               <div className="space-y-2">
                 <p className="text-[12px] font-semibold text-[#28243A] flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-[#7957D5]" /> ป้ายสี (Trello Labels)
+                  <Tag className="w-3.5 h-3.5 text-[#402D7F]" /> ป้ายสี (Trello Labels)
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {TRELLO_LABELS.map((lb) => {
@@ -651,7 +651,7 @@ export const ProjectsPage: React.FC = () => {
                         onClick={() => toggleTaskLabel(activeTask, lb.name)}
                         style={{ backgroundColor: lb.bg, color: lb.text }}
                         className={`px-2.5 py-1 rounded-md text-[11.5px] font-semibold cursor-pointer transition-all ${
-                          selected ? 'ring-2 ring-[#7957D5] scale-[1.03]' : 'opacity-65 hover:opacity-100'
+                          selected ? 'ring-2 ring-[#402D7F] scale-[1.03]' : 'opacity-65 hover:opacity-100'
                         }`}
                       >
                         {selected ? '✓ ' : '+ '}
@@ -664,7 +664,7 @@ export const ProjectsPage: React.FC = () => {
 
               <div className="space-y-2">
                 <p className="text-[12px] font-semibold text-[#28243A] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#7957D5]" /> สีแถบปกการ์ด (Card Cover)
+                  <Sparkles className="w-3.5 h-3.5 text-[#402D7F]" /> สีแถบปกการ์ด (Card Cover)
                 </p>
                 <div className="flex items-center gap-2 flex-wrap">
                   {COVER_COLORS.map((cc) => {
@@ -677,7 +677,7 @@ export const ProjectsPage: React.FC = () => {
                         title={cc.label}
                         style={{ backgroundColor: cc.value || '#F8F6FD' }}
                         className={`h-7 w-7 rounded-full border cursor-pointer transition-transform ${
-                          isSel ? 'ring-2 ring-offset-2 ring-[#7957D5] scale-110' : 'border-[#DCD6EB]'
+                          isSel ? 'ring-2 ring-offset-2 ring-[#402D7F] scale-110' : 'border-[#DCD6EB]'
                         }`}
                       >
                         {!cc.value && <X className="w-3.5 h-3.5 text-[#A5A1B2] mx-auto" />}
@@ -694,7 +694,7 @@ export const ProjectsPage: React.FC = () => {
 
             {/* Approval Workflow */}
             <div className="p-4 rounded-[12px] border border-[#E7DFFC] bg-[#F8F6FD]/70 space-y-3">
-              <h4 className="text-[13.5px] font-semibold text-[#6242BD]">ขั้นตอนการอนุมัติงาน</h4>
+              <h4 className="text-[13.5px] font-semibold text-[#312166]">ขั้นตอนการอนุมัติงาน</h4>
               <Input
                 value={approvalNote}
                 onChange={(e) => setApprovalNote(e.target.value)}
@@ -754,7 +754,7 @@ export const ProjectsPage: React.FC = () => {
                             pushToast('Butler อัตโนมัติ', 'เช็กลิสต์ครบ 100% — ย้ายการ์ดไป "รออนุมัติ" ให้แล้ว', 'info');
                           }
                         }}
-                        className="accent-[#7957D5]"
+                        className="accent-[#402D7F]"
                       />
                       <span className={st.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A]'}>{st.title}</span>
                     </label>

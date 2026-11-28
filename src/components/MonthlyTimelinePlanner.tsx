@@ -34,13 +34,13 @@ interface TimelineTheme {
 const TIMELINE_THEMES: TimelineTheme[] = [
   {
     id: 'purple',
-    label: 'Fastdash Purple',
-    swatch: '#7957D5',
-    bannerBg: 'linear-gradient(125deg, #5F3FBC 0%, #7957D5 52%, #A38AEF 100%)',
+    label: 'Fastflow Purple',
+    swatch: '#402D7F',
+    bannerBg: 'linear-gradient(125deg, #5F3FBC 0%, #402D7F 52%, #A38AEF 100%)',
     projectBg: '#5638AC',
-    weeks: ['#7957D5', '#8869DE', '#977CE6', '#6F4ECA', '#5E3EB8'],
+    weeks: ['#402D7F', '#8869DE', '#977CE6', '#6F4ECA', '#5E3EB8'],
     subHeaderBg: '#F2EDFC',
-    subHeaderText: '#6242BD',
+    subHeaderText: '#312166',
     weekendBg: '#EAE2FB',
     borderColor: '#E7DFFC',
   },
@@ -110,7 +110,7 @@ function buildBrandTheme(hex: string): TimelineTheme {
 }
 
 const BAR_COLORS = [
-  { name: 'ม่วง Fastdash', hex: '#7957D5' },
+  { name: 'ม่วง Fastflow', hex: '#402D7F' },
   { name: 'ลาเวนเดอร์', hex: '#9D82EA' },
   { name: 'เขียวมินต์', hex: '#39B982' },
   { name: 'ฟ้าซอฟต์', hex: '#6D9CEB' },
@@ -213,7 +213,7 @@ function defaultRowsFor(clientId: string, monthKey: string): MonthlyTimelineRow[
       barLabel: 'วางแผนและอนุมัติหัวข้อ',
       startSlot: 2,
       endSlot: 6,
-      color: '#7957D5',
+      color: '#402D7F',
     },
     {
       id: generateId('tl'),
@@ -294,7 +294,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
   const [rowBarLabel, setRowBarLabel] = useState('');
   const [rowStart, setRowStart] = useState(2);
   const [rowEnd, setRowEnd] = useState(8);
-  const [rowColor, setRowColor] = useState('#7957D5');
+  const [rowColor, setRowColor] = useState('#402D7F');
 
   const activeClient = db.clients.find((c) => c.id === clientId);
   const activeKey = `${clientId}__${monthKey}`;
@@ -579,7 +579,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
         </div>
 
         <p className="text-[11.5px] text-[#77738A] flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-[#7957D5]" />
+          <Calendar className="w-3.5 h-3.5 text-[#402D7F]" />
           <strong>วิธีใช้งานแบบเร็ว:</strong> คลิกค้างแล้วลากบนช่องวันในแถวไหนก็ได้เพื่อย้าย/ยืดแท่งเวลาได้ทันที หรือคลิกที่แท่งสีเพื่อแก้ไขข้อความและสี
         </p>
       </Card>
@@ -607,7 +607,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                   />
                 ) : (
                   <div
-                    style={{ backgroundColor: activeClient?.logoColor ?? '#6242BD' }}
+                    style={{ backgroundColor: activeClient?.logoColor ?? '#312166' }}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-[12px] font-bold text-white"
                   >
                     {(activeClient?.brandName ?? 'FD').slice(0, 2).toUpperCase()}
@@ -615,7 +615,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                 )}
                 <div className="text-left">
                   <p className="text-[9.5px] uppercase tracking-wider text-white/80 font-semibold">CLIENT BRAND</p>
-                  <p className="text-[13.5px] font-bold leading-tight">{activeClient?.brandName ?? 'Fastdash'}</p>
+                  <p className="text-[13.5px] font-bold leading-tight">{activeClient?.brandName ?? 'Fastflow'}</p>
                 </div>
               </div>
 
@@ -729,7 +729,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenEditRow(row)}
-                        className="text-left text-[11px] font-semibold text-[#28243A] hover:text-[#7957D5] leading-snug line-clamp-2 cursor-pointer flex-1"
+                        className="text-left text-[11px] font-semibold text-[#28243A] hover:text-[#402D7F] leading-snug line-clamp-2 cursor-pointer flex-1"
                         title="คลิกเพื่อแก้ไขรายการนี้"
                       >
                         {row.title}
@@ -738,7 +738,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenEditRow(row)}
-                          className="p-1 rounded text-[#77738A] hover:text-[#7957D5] hover:bg-[#F3F0FA] cursor-pointer"
+                          className="p-1 rounded text-[#77738A] hover:text-[#402D7F] hover:bg-[#F3F0FA] cursor-pointer"
                           title="แก้ไข"
                         >
                           <Pencil className="w-3 h-3" />
@@ -780,7 +780,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
                                 setDragCurrentSlot(slotNum);
                               }
                             }}
-                            className={`h-full min-h-[38px] cursor-crosshair transition-colors hover:bg-[#7957D5]/10 ${
+                            className={`h-full min-h-[38px] cursor-crosshair transition-colors hover:bg-[#402D7F]/10 ${
                               idx < 34
                                 ? isWeekBoundary
                                   ? 'border-r border-[#DCD6EB]'
@@ -825,14 +825,14 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
 
           {/* Subtle Print Footer */}
           <div className="flex items-center justify-between text-[10px] text-[#A5A1B2] px-1 pt-0.5">
-            <span>Fastdash · Monthly Content Timeline · {activeClient?.brandName}</span>
+            <span>Fastflow · Monthly Content Timeline · {activeClient?.brandName}</span>
             <button
               type="button"
               onClick={() => {
                 updateRows(defaultRowsFor(clientId, monthKey));
                 pushToast('รีเซ็ตเป็นโครงสร้างเริ่มต้นแล้ว');
               }}
-              className="no-print text-[11px] text-[#77738A] hover:text-[#7957D5] inline-flex items-center gap-1 cursor-pointer"
+              className="no-print text-[11px] text-[#77738A] hover:text-[#402D7F] inline-flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" /> รีเซ็ตตารางเริ่มต้น
             </button>
@@ -898,7 +898,7 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
 
           <div className="space-y-1.5">
             <span className="text-[12px] font-semibold text-[#28243A] flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-[#7957D5]" /> เลือกสีแท่งเวลา
+              <Palette className="w-3.5 h-3.5 text-[#402D7F]" /> เลือกสีแท่งเวลา
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {BAR_COLORS.map((c) => (

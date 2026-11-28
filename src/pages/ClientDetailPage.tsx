@@ -130,7 +130,7 @@ export const ClientDetailPage: React.FC = () => {
         </Button>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => navigate(`/portal/${client.id}`)}>
-            <Share2 className="w-3.5 h-3.5 text-[#7957D5]" /> เปิด Client Portal (แชร์ให้ลูกค้า)
+            <Share2 className="w-3.5 h-3.5 text-[#402D7F]" /> เปิด Client Portal (แชร์ให้ลูกค้า)
           </Button>
           <Button variant="secondary" size="sm" onClick={openEditProfile}>
             <Edit2 className="w-3.5 h-3.5" /> แก้ไขข้อมูลและ Brand Guideline
@@ -187,11 +187,11 @@ export const ClientDetailPage: React.FC = () => {
 
         <div className="mt-5 pt-4 border-t border-[#E7DFFC] flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-[#28243A]">
           <span><strong>ผู้ติดต่อ:</strong> {client.contactPerson}</span>
-          <span className="flex items-center gap-1.5 text-[#77738A]"><Phone className="w-3.5 h-3.5 text-[#7957D5]" /> {client.phone}</span>
-          <span className="flex items-center gap-1.5 text-[#77738A]"><Mail className="w-3.5 h-3.5 text-[#7957D5]" /> {client.email}</span>
+          <span className="flex items-center gap-1.5 text-[#77738A]"><Phone className="w-3.5 h-3.5 text-[#402D7F]" /> {client.phone}</span>
+          <span className="flex items-center gap-1.5 text-[#77738A]"><Mail className="w-3.5 h-3.5 text-[#402D7F]" /> {client.email}</span>
           <span className="text-[#77738A]"><strong>LINE:</strong> {client.lineContact}</span>
           {client.website && (
-            <a href={client.website} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[#7957D5] hover:underline">
+            <a href={client.website} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[#402D7F] hover:underline">
               <Globe className="w-3.5 h-3.5" /> {client.website}
             </a>
           )}
@@ -214,7 +214,7 @@ export const ClientDetailPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <Card className="p-5 lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2">
-              <Palette className="w-4.5 h-4.5 text-[#7957D5]" />
+              <Palette className="w-4.5 h-4.5 text-[#402D7F]" />
               <h2 className="text-[16px] font-semibold">ชุดสีประจำแบรนด์ (HEX / RGB / CMYK)</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -229,13 +229,13 @@ export const ClientDetailPage: React.FC = () => {
                       <p className="text-[13.5px] font-semibold text-[#28243A] truncate">{col.name}</p>
                       <button
                         onClick={() => copyColor(col.hex)}
-                        className="p-1 rounded-md text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#7957D5] cursor-pointer"
+                        className="p-1 rounded-md text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
                         title="คัดลอก HEX"
                       >
                         {copiedHex === col.hex ? <Check className="w-3.5 h-3.5 text-[#39B982]" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
                     </div>
-                    <p className="text-[11.5px] font-mono text-[#6242BD]">HEX: {col.hex}</p>
+                    <p className="text-[11.5px] font-mono text-[#312166]">HEX: {col.hex}</p>
                     <p className="text-[11px] text-[#77738A]">RGB: {col.rgb}</p>
                     <p className="text-[11px] text-[#A5A1B2]">CMYK: {col.cmyk}</p>
                   </div>
@@ -245,12 +245,12 @@ export const ClientDetailPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#F1EEF7]">
               <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
-                <p className="text-[11px] font-semibold text-[#7957D5]">ฟอนต์ภาษาไทย</p>
+                <p className="text-[11px] font-semibold text-[#402D7F]">ฟอนต์ภาษาไทย</p>
                 <p className="text-[16px] font-bold text-[#28243A] mt-1">{client.brandGuideline.thaiFont}</p>
                 <p className="text-[11.5px] text-[#77738A] mt-0.5">น้ำหนัก: {client.brandGuideline.fontWeights}</p>
               </div>
               <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
-                <p className="text-[11px] font-semibold text-[#7957D5]">ฟอนต์ภาษาอังกฤษ</p>
+                <p className="text-[11px] font-semibold text-[#402D7F]">ฟอนต์ภาษาอังกฤษ</p>
                 <p className="text-[16px] font-bold text-[#28243A] mt-1">{client.brandGuideline.englishFont}</p>
                 <p className="text-[11.5px] text-[#77738A] mt-0.5">น้ำหนัก: {client.brandGuideline.fontWeights}</p>
               </div>
@@ -301,7 +301,7 @@ export const ClientDetailPage: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex justify-between text-[11.5px]">
                   <span className="text-[#77738A]">ความคืบหน้า</span>
-                  <span className="font-semibold text-[#7957D5]">{p.progress}%</span>
+                  <span className="font-semibold text-[#402D7F]">{p.progress}%</span>
                 </div>
                 <ProgressBar value={p.progress} />
               </div>
@@ -313,7 +313,7 @@ export const ClientDetailPage: React.FC = () => {
       {tab === 'creative' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="p-5 space-y-3">
-            <h3 className="text-[15px] font-semibold flex items-center gap-2"><Palette className="w-4 h-4 text-[#7957D5]" /> งานกราฟิก ({clientArtworks.length})</h3>
+            <h3 className="text-[15px] font-semibold flex items-center gap-2"><Palette className="w-4 h-4 text-[#402D7F]" /> งานกราฟิก ({clientArtworks.length})</h3>
             {clientArtworks.map((a) => (
               <div key={a.id} className="p-3 rounded-[11px] bg-[#F8F6FD] flex items-center justify-between gap-3">
                 <div>
@@ -325,7 +325,7 @@ export const ClientDetailPage: React.FC = () => {
             ))}
           </Card>
           <Card className="p-5 space-y-3">
-            <h3 className="text-[15px] font-semibold flex items-center gap-2"><FileText className="w-4 h-4 text-[#7957D5]" /> แพลนบทความ ({clientContent.length})</h3>
+            <h3 className="text-[15px] font-semibold flex items-center gap-2"><FileText className="w-4 h-4 text-[#402D7F]" /> แพลนบทความ ({clientContent.length})</h3>
             {clientContent.map((c) => (
               <div key={c.id} className="p-3 rounded-[11px] bg-[#F8F6FD] flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -342,7 +342,7 @@ export const ClientDetailPage: React.FC = () => {
       {tab === 'assets' && (
         <Card className="p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-[15px] font-semibold flex items-center gap-2"><HardDrive className="w-4 h-4 text-[#7957D5]" /> คลังไฟล์ของลูกค้า</h3>
+            <h3 className="text-[15px] font-semibold flex items-center gap-2"><HardDrive className="w-4 h-4 text-[#402D7F]" /> คลังไฟล์ของลูกค้า</h3>
             <Button variant="secondary" size="sm" onClick={() => navigate('/assets')}>เปิดคลังไฟล์กลาง</Button>
           </div>
           {clientAssets.length === 0 ? (
@@ -366,17 +366,17 @@ export const ClientDetailPage: React.FC = () => {
       {tab === 'history' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="p-5 space-y-3">
-            <h3 className="text-[15px] font-semibold flex items-center gap-2"><Video className="w-4 h-4 text-[#7957D5]" /> ประวัติการประชุม ({clientMeetings.length})</h3>
+            <h3 className="text-[15px] font-semibold flex items-center gap-2"><Video className="w-4 h-4 text-[#402D7F]" /> โน้ตและสรุปคุยงาน ({clientMeetings.length})</h3>
             {clientMeetings.map((m) => (
               <div key={m.id} className="p-3.5 rounded-[11px] bg-[#F8F6FD] space-y-1">
                 <p className="text-[13.5px] font-semibold text-[#28243A]">{m.topic}</p>
                 <p className="text-[11.5px] text-[#77738A]">{m.dateTime.replace('T', ' ')} · {m.location}</p>
-                <p className="text-[12px] text-[#6242BD] mt-1">{m.aiSummary}</p>
+                <p className="text-[12px] text-[#312166] mt-1">{m.aiSummary}</p>
               </div>
             ))}
           </Card>
           <Card className="p-5 space-y-3">
-            <h3 className="text-[15px] font-semibold flex items-center gap-2"><Globe className="w-4 h-4 text-[#7957D5]" /> เว็บไซต์ที่ดูแล ({clientWebsites.length})</h3>
+            <h3 className="text-[15px] font-semibold flex items-center gap-2"><Globe className="w-4 h-4 text-[#402D7F]" /> เว็บไซต์ที่ดูแล ({clientWebsites.length})</h3>
             {clientWebsites.map((w) => (
               <div key={w.id} className="p-3.5 rounded-[11px] bg-[#F8F6FD] flex items-center justify-between gap-3">
                 <div>

@@ -28,10 +28,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         {/* Brand Title */}
         <div className="text-center space-y-1.5 pt-1">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <img src="/logo.png" alt="Fastdash" className="h-9 w-auto object-contain" />
+            <img src="/logo.png" alt="Fastflow" className="h-9 w-auto object-contain" />
           </div>
           <h1 className="text-[22px] font-extrabold text-[#28243A] tracking-tight">
-            เข้าสู่ระบบ <span className="text-[#7957D5]">Fastdash</span>
+            เข้าสู่ระบบ <span className="text-[#402D7F]">Fastflow</span>
           </h1>
           <p className="text-[12.5px] text-[#77738A]">
             แพลตฟอร์มบริหารจัดการงานดิจิทัลเอเจนซี่
@@ -80,7 +80,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-2.5 text-[#A5A1B2] hover:text-[#7957D5] cursor-pointer"
+                className="absolute right-3 top-2.5 text-[#A5A1B2] hover:text-[#402D7F] cursor-pointer"
                 title={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
