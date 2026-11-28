@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -11,6 +11,15 @@ import {
   GitCompare,
   Sparkles,
   X,
+  Upload,
+  Copy,
+  AlignLeft,
+  CheckSquare,
+  Trash2,
+  Calendar,
+  Image as ImageIcon,
+  Paperclip,
+  ZoomIn,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -28,7 +37,7 @@ import {
   Textarea,
   statusTone,
 } from '@/components/ui';
-import type { Artwork, ArtworkStatus } from '@/types/agency';
+import type { Artwork, ArtworkStatus, SubtaskItem } from '@/types/agency';
 import { formatDate, generateId, thLabel } from '@/lib/utils';
 
 const ARTWORK_STATUSES: ArtworkStatus[] = [
@@ -42,34 +51,146 @@ const ARTWORK_STATUSES: ArtworkStatus[] = [
   'Completed',
 ];
 
+const THAI_MONTHS_SHORT = [
+  'ม.ค.',
+  'ก.พ.',
+  'มี.ค.',
+  'เม.ย.',
+  'พ.ค.',
+  'มิ.ย.',
+  'ก.ค.',
+  'ส.ค.',
+  'ก.ย.',
+  'ต.ค.',
+  'พ.ย.',
+  'ธ.ค.',
+];
+
+const THAI_MONTHS_FULL = [
+  'มกราคม',
+  'กุมภาพันธ์',
+  'มีนาคม',
+  'เมษายน',
+  'พฤษภาคม',
+  'มิถุนายน',
+  'กรกฎาคม',
+  'สิงหาคม',
+  'กันยายน',
+  'ตุลาคม',
+  'พฤศจิกายน',
+  'ธันวาคม',
+];
+
+function getArtworkMonthKey(art: Artwork): string {
+  if (art.monthKey && /^\d{4}-\d{2}$/.test(art.monthKey)) return art.monthKey;
+  if (art.deadline && /^\d{4}-\d{2}/.test(art.deadline)) return art.deadline.slice(0, 7);
+  return new Date().toISOString().slice(0, 7);
+}
+
+function formatMonthLabel(monthKey: string, full = false): string {
+  const [y, m] = monthKey.split('-');
+  const monthIdx = Number(m) - 1;
+  if (Number.isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return monthKey;
+  const list = full ? THAI_MONTHS_FULL : THAI_MONTHS_SHORT;
+  return `${list[monthIdx]} ${y}`;
+}
+
+/** Compress uploaded artwork image via HTML5 Canvas so it fits safely in localStorage */
+function compressArtworkImage(file: File, maxWidth = 1000, quality = 0.78): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(reader.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          const webp = canvas.toDataURL('image/webp', quality);
+          if (webp.startsWith('data:image/webp')) {
+            resolve(webp);
+            return;
+          }
+        } catch {
+          // fallback below
+        }
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export const CreativePage: React.FC = () => {
   const { db, currentUser, canAccessClient, addArtwork, updateArtwork, pushToast } = useAgency();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [view, setView] = useState('board');
+  const [view, setView] = useState('monthly');
   const [clientFilter, setClientFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedArtworkId, setSelectedArtworkId] = useState<string | null>(null);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  // Trello Drag & Drop + Quick Add for Creative Board
+  // Extra month columns created by user (persisted in localStorage)
+  const [customMonths, setCustomMonths] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('fastdash_creative_months');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [addingMonthOpen, setAddingMonthOpen] = useState(false);
+  const [newMonthValue, setNewMonthValue] = useState(() => new Date().toISOString().slice(0, 7));
+
+  // Trello Drag & Drop + Quick Add for Workflow Board & Monthly Board
   const [draggingArtId, setDraggingArtId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<ArtworkStatus | null>(null);
+  const [dragOverMonth, setDragOverMonth] = useState<string | null>(null);
   const [addingStage, setAddingStage] = useState<ArtworkStatus | null>(null);
+  const [addingMonthCol, setAddingMonthCol] = useState<string | null>(null);
   const [quickArtTitle, setQuickArtTitle] = useState('');
 
+  // Create Modal state
   const [name, setName] = useState('');
   const [clientId, setClientId] = useState(db.clients[0]?.id ?? '');
   const [artworkType, setArtworkType] = useState('Social Media Banner');
   const [dimensions, setDimensions] = useState('1080 × 1350 px (4:5)');
-  const [designerId, setDesignerId] = useState(db.employees.find((e) => e.department === 'Graphic Design')?.id ?? db.employees[0]?.id ?? '');
+  const [designerId, setDesignerId] = useState(
+    db.employees.find((e) => e.department === 'Graphic Design')?.id ?? db.employees[0]?.id ?? ''
+  );
   const [deadline, setDeadline] = useState('2026-12-08');
+  const [monthKey, setMonthKey] = useState('2026-12');
   const [revisionQuota, setRevisionQuota] = useState(3);
+  const [textDesign, setTextDesign] = useState('');
   const [description, setDescription] = useState('');
+  const [createImageUrl, setCreateImageUrl] = useState<string | undefined>(undefined);
 
+  // Detail Modal editable state
+  const [editTextDesign, setEditTextDesign] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [newCheckItem, setNewCheckItem] = useState('');
   const [revNote, setRevNote] = useState('');
   const [fbComment, setFbComment] = useState('');
   const [fbPoint, setFbPoint] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const latestUploadRef = useRef<HTMLInputElement | null>(null);
+  const prevUploadRef = useRef<HTMLInputElement | null>(null);
+  const createUploadRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -78,18 +199,163 @@ export const CreativePage: React.FC = () => {
     }
   }, [searchParams, setSearchParams]);
 
+  const selectedArtwork = db.artworks.find((a) => a.id === selectedArtworkId) ?? null;
+
+  useEffect(() => {
+    if (selectedArtwork) {
+      setEditTextDesign(selectedArtwork.textDesign ?? '');
+      setEditDescription(selectedArtwork.description ?? '');
+      setNewCheckItem('');
+    }
+  }, [selectedArtwork?.id]);
+
+  const accessibleClients = useMemo(
+    () => db.clients.filter((c) => canAccessClient(c.id)),
+    [db.clients, canAccessClient]
+  );
+
   const filteredArtworks = useMemo(() => {
     return db.artworks.filter((a) => {
       if (!canAccessClient(a.clientId)) return false;
       if (clientFilter !== 'All' && a.clientId !== clientFilter) return false;
-      if (search && !a.name.toLowerCase().includes(search.toLowerCase()) && !a.artworkType.toLowerCase().includes(search.toLowerCase())) {
+      if (
+        search &&
+        !a.name.toLowerCase().includes(search.toLowerCase()) &&
+        !a.artworkType.toLowerCase().includes(search.toLowerCase()) &&
+        !(a.textDesign ?? '').toLowerCase().includes(search.toLowerCase())
+      ) {
         return false;
       }
       return true;
     });
-  }, [db.artworks, clientFilter, search]);
+  }, [db.artworks, clientFilter, search, canAccessClient]);
 
-  const selectedArtwork = db.artworks.find((a) => a.id === selectedArtworkId) ?? null;
+  // Sorted month columns (newest month first, like Trello DONE [JULY] -> [JUNE] -> [MAY])
+  const monthColumns = useMemo(() => {
+    const set = new Set<string>(customMonths);
+    filteredArtworks.forEach((a) => set.add(getArtworkMonthKey(a)));
+    if (set.size === 0) {
+      set.add(new Date().toISOString().slice(0, 7));
+    }
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [filteredArtworks, customMonths]);
+
+  const handleAddMonthColumn = () => {
+    if (!newMonthValue || !/^\d{4}-\d{2}$/.test(newMonthValue)) return;
+    if (!customMonths.includes(newMonthValue)) {
+      const next = [...customMonths, newMonthValue];
+      setCustomMonths(next);
+      try {
+        localStorage.setItem('fastdash_creative_months', JSON.stringify(next));
+      } catch {
+        // ignore storage error
+      }
+    }
+    setAddingMonthOpen(false);
+    pushToast('เพิ่มคอลัมน์เดือนแล้ว', formatMonthLabel(newMonthValue, true));
+  };
+
+  const handleCreateImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressArtworkImage(file);
+      setCreateImageUrl(dataUrl);
+    } catch {
+      pushToast('อัปโหลดรูปไม่สำเร็จ', 'กรุณาเลือกไฟล์ JPG, PNG หรือ WebP', 'warning');
+    }
+    e.target.value = '';
+  };
+
+  const handleUploadVersionImage = async (
+    art: Artwork,
+    target: 'latest' | 'previous',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const dataUrl = await compressArtworkImage(file);
+      if (target === 'latest') {
+        const patch: Partial<Artwork> = {
+          imageUrl: dataUrl,
+          finalFiles: [file.name, ...art.finalFiles.filter((f) => f !== file.name)],
+        };
+        // Automatically preserve previous latest image for real side-by-side comparison
+        if (art.imageUrl) {
+          patch.previousImageUrl = art.imageUrl;
+        }
+        updateArtwork(art.id, patch);
+        pushToast('อัปโหลดรูปเวอร์ชันล่าสุดแล้ว', file.name);
+      } else {
+        updateArtwork(art.id, { previousImageUrl: dataUrl });
+        pushToast('อัปโหลดรูปเวอร์ชันก่อนหน้าแล้ว', file.name);
+      }
+    } catch {
+      pushToast('อัปโหลดรูปไม่สำเร็จ', 'ลองใช้ไฟล์ภาพขนาดเล็กลงหรือไฟล์ JPG/PNG', 'warning');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDownloadArtwork = (art: Artwork) => {
+    if (art.imageUrl) {
+      const a = document.createElement('a');
+      a.href = art.imageUrl;
+      a.download = `${art.name.replace(/[^\wก-๙\- ]+/g, '_')}.webp`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      pushToast('กำลังดาวน์โหลดไฟล์รูปภาพ', art.name);
+    } else {
+      pushToast('ยังไม่มีรูปภาพที่อัปโหลด', 'กดอัปโหลดรูปเวอร์ชันล่าสุดก่อนดาวน์โหลด', 'info');
+    }
+  };
+
+  const handleSaveBrief = (art: Artwork) => {
+    updateArtwork(art.id, {
+      textDesign: editTextDesign,
+      description: editDescription,
+    });
+    pushToast('บันทึกบรีฟและข้อความบนภาพแล้ว', art.name);
+  };
+
+  const handleCopyTextDesign = async (text: string) => {
+    if (!text.trim()) {
+      pushToast('ยังไม่มีข้อความบนภาพให้คัดลอก', undefined, 'info');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      pushToast('คัดลอกข้อความ Text Design แล้ว', 'นำไปวางใน Photoshop / Canva ได้เลย');
+    } catch {
+      pushToast('คัดลอกไม่สำเร็จ', 'กรุณาเลือกข้อความแล้วกด Ctrl+C', 'warning');
+    }
+  };
+
+  const handleAddChecklistItem = (art: Artwork) => {
+    if (!newCheckItem.trim()) return;
+    const nextList: SubtaskItem[] = [
+      ...(art.checklist ?? []),
+      { id: generateId('chk'), title: newCheckItem.trim(), done: false },
+    ];
+    updateArtwork(art.id, { checklist: nextList });
+    setNewCheckItem('');
+  };
+
+  const handleToggleChecklistItem = (art: Artwork, itemId: string) => {
+    const nextList = (art.checklist ?? []).map((item) =>
+      item.id === itemId ? { ...item, done: !item.done } : item
+    );
+    updateArtwork(art.id, { checklist: nextList });
+  };
+
+  const handleDeleteChecklistItem = (art: Artwork, itemId: string) => {
+    const nextList = (art.checklist ?? []).filter((item) => item.id !== itemId);
+    updateArtwork(art.id, { checklist: nextList });
+  };
 
   const handleCreateArtwork = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,6 +367,8 @@ export const CreativePage: React.FC = () => {
       projectId: db.projects.find((p) => p.clientId === clientId)?.id,
       artworkType,
       description,
+      textDesign,
+      monthKey: monthKey || deadline.slice(0, 7),
       dimensions,
       designerId,
       startDate: new Date().toISOString().slice(0, 10),
@@ -109,6 +377,11 @@ export const CreativePage: React.FC = () => {
       revisionQuota: Number(revisionQuota) || 3,
       usedRevisions: 0,
       previewGradient: `linear-gradient(135deg, ${client?.logoColor ?? '#7957D5'} 0%, #C7B7F5 100%)`,
+      imageUrl: createImageUrl,
+      checklist: [
+        { id: generateId('chk'), title: 'วางข้อความ Text Design และเช็กตัวสะกด', done: false },
+        { id: generateId('chk'), title: 'เช็กขนาดภาพและส่งตรวจก่อนโพสต์', done: false },
+      ],
       referenceFiles: [],
       sourceFiles: [],
       finalFiles: [],
@@ -118,6 +391,47 @@ export const CreativePage: React.FC = () => {
     setCreateOpen(false);
     setName('');
     setDescription('');
+    setTextDesign('');
+    setCreateImageUrl(undefined);
+  };
+
+  const handleQuickAddCard = (opts: { status: ArtworkStatus; targetMonthKey: string }) => {
+    if (!quickArtTitle.trim()) return;
+    const targetClient =
+      clientFilter !== 'All'
+        ? db.clients.find((c) => c.id === clientFilter)
+        : accessibleClients[0] ?? db.clients[0];
+    addArtwork({
+      name: quickArtTitle.trim(),
+      clientId: targetClient?.id ?? '',
+      artworkType: 'Social Media Banner',
+      description: '',
+      textDesign: '',
+      monthKey: opts.targetMonthKey,
+      dimensions: '1080 × 1350 px',
+      designerId:
+        db.employees.find((emp) => emp.department === 'Graphic Design')?.id ??
+        db.employees[0]?.id ??
+        '',
+      startDate: new Date().toISOString().slice(0, 10),
+      deadline: `${opts.targetMonthKey}-28`,
+      status: opts.status,
+      revisionQuota: 3,
+      usedRevisions: 0,
+      previewGradient: `linear-gradient(135deg, ${targetClient?.logoColor ?? '#7957D5'} 0%, #C7B7F5 100%)`,
+      checklist: [
+        { id: generateId('chk'), title: 'วางข้อความ Text Design', done: false },
+        { id: generateId('chk'), title: 'ตรวจไฟนอลพร้อมโพสต์', done: false },
+      ],
+      referenceFiles: [],
+      sourceFiles: [],
+      finalFiles: [],
+      revisions: [],
+      feedbacks: [],
+    });
+    setQuickArtTitle('');
+    setAddingStage(null);
+    setAddingMonthCol(null);
   };
 
   const handleLogRevision = (art: Artwork) => {
@@ -150,7 +464,12 @@ export const CreativePage: React.FC = () => {
           id: generateId('fb'),
           author: currentUser.fullName,
           comment: fbComment,
-          revisionPoints: fbPoint ? fbPoint.split(',').map((s) => s.trim()).filter(Boolean) : [],
+          revisionPoints: fbPoint
+            ? fbPoint
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [],
           status: 'Open',
           createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
         },
@@ -162,15 +481,124 @@ export const CreativePage: React.FC = () => {
     pushToast('เพิ่มความคิดเห็นแล้ว', 'ย้ายสถานะงานเป็น "แก้ไขงาน"', 'info');
   };
 
+  const renderTrelloCard = (art: Artwork, showMonth = false) => {
+    const client = db.clients.find((c) => c.id === art.clientId);
+    const designer = db.employees.find((e) => e.id === art.designerId);
+    const isDragging = draggingArtId === art.id;
+    const checklist = art.checklist ?? [];
+    const doneChecks = checklist.filter((c) => c.done).length;
+    const allChecksDone = checklist.length > 0 && doneChecks === checklist.length;
+    const hasBrief = Boolean(art.textDesign?.trim() || art.description?.trim());
+    const attachmentCount = (art.imageUrl ? 1 : 0) + (art.previousImageUrl ? 1 : 0) + art.finalFiles.length;
+
+    return (
+      <div
+        key={art.id}
+        draggable
+        onDragStart={() => setDraggingArtId(art.id)}
+        onDragEnd={() => {
+          setDraggingArtId(null);
+          setDragOverStage(null);
+          setDragOverMonth(null);
+        }}
+        onClick={() => setSelectedArtworkId(art.id)}
+        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#7957D5] overflow-hidden cursor-grab active:cursor-grabbing transition-all ${
+          isDragging ? 'opacity-45 scale-[0.98]' : ''
+        }`}
+      >
+        {/* Trello Visual Card Cover: Real uploaded image or compact gradient header */}
+        {art.imageUrl ? (
+          <div className="relative h-36 bg-[#1A1626] overflow-hidden">
+            <img src={art.imageUrl} alt={art.name} className="w-full h-full object-cover" />
+            <div className="absolute inset-x-0 top-0 p-2 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent">
+              <span className="text-[10px] font-semibold bg-black/45 text-white backdrop-blur-xs px-2 py-0.5 rounded-full">
+                {client?.brandName}
+              </span>
+              <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
+                {thLabel(art.status)}
+              </Badge>
+            </div>
+          </div>
+        ) : (
+          <div
+            style={{ background: art.previewGradient }}
+            className="h-11 px-3 py-1.5 flex items-center justify-between text-white"
+          >
+            <span className="text-[10.5px] font-semibold bg-black/20 backdrop-blur-xs px-2 py-0.5 rounded-full truncate max-w-[130px]">
+              {client?.brandName}
+            </span>
+            <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
+              {thLabel(art.status)}
+            </Badge>
+          </div>
+        )}
+
+        <div className="p-3 space-y-2">
+          <p className="text-[13px] font-semibold text-[#28243A] leading-snug line-clamp-2">{art.name}</p>
+
+          {art.textDesign?.trim() && (
+            <p className="text-[11px] text-[#77738A] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-2 border border-[#F1EEF7]">
+              {art.textDesign}
+            </p>
+          )}
+
+          {/* Trello-style footer indicators: Brief icon, Checklist badge, Attachments, Designer */}
+          <div className="flex items-center justify-between pt-1.5 border-t border-[#F1EEF7] gap-2">
+            <div className="flex items-center gap-2 flex-wrap text-[11px] text-[#77738A]">
+              {hasBrief && (
+                <span title="มีข้อความบรีฟ / Text Design" className="text-[#7957D5]">
+                  <AlignLeft className="w-3.5 h-3.5" />
+                </span>
+              )}
+              {checklist.length > 0 && (
+                <span
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-semibold ${
+                    allChecksDone
+                      ? 'bg-[#E6F7EF] text-[#177A4D]'
+                      : 'bg-[#F3F0FA] text-[#6242BD]'
+                  }`}
+                >
+                  <CheckSquare className="w-3 h-3" />
+                  {doneChecks}/{checklist.length}
+                </span>
+              )}
+              {attachmentCount > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-[#77738A]">
+                  <Paperclip className="w-3 h-3" /> {attachmentCount}
+                </span>
+              )}
+              {art.feedbacks.length > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-[#77738A]">
+                  <MessageSquare className="w-3 h-3" /> {art.feedbacks.length}
+                </span>
+              )}
+              {showMonth && (
+                <span className="text-[10.5px] text-[#A5A1B2]">{formatMonthLabel(getArtworkMonthKey(art))}</span>
+              )}
+            </div>
+            {designer && <Avatar name={designer.fullName} color={designer.avatarColor} size="xs" />}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="จัดการงานกราฟิกและครีเอทีฟ"
-        description="ติดตามบรีฟงานออกแบบ โควตาการแก้ไขงาน ความคิดเห็นลูกค้า และการเปรียบเทียบเวอร์ชัน"
+        description="จัดการบอร์ดงานกราฟิกรายเดือน อัปโหลดรูปตรวจเวอร์ชัน ใส่ข้อความ Text Design และเช็กลิสต์ส่งงาน"
         actions={
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="w-4 h-4" /> สร้างบรีฟงานกราฟิก
-          </Button>
+          <div className="flex items-center gap-2">
+            {view === 'monthly' && (
+              <Button variant="outline" onClick={() => setAddingMonthOpen(true)}>
+                <Calendar className="w-4 h-4" /> เพิ่มเดือน
+              </Button>
+            )}
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="w-4 h-4" /> สร้างบรีฟงานกราฟิก
+            </Button>
+          </div>
         }
       />
 
@@ -180,26 +608,34 @@ export const CreativePage: React.FC = () => {
             active={view}
             onChange={setView}
             tabs={[
-              { id: 'gallery', label: 'แกลเลอรีงานกราฟิก', count: filteredArtworks.length },
+              { id: 'monthly', label: 'บอร์ดรายเดือน', count: monthColumns.length },
               { id: 'board', label: 'บอร์ดขั้นตอนงาน' },
+              { id: 'gallery', label: 'แกลเลอรีงานกราฟิก', count: filteredArtworks.length },
               { id: 'revisions', label: 'ติดตามโควตาแก้ไข' },
             ]}
           />
           <div className="relative w-64">
             <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหางานกราฟิก..." className="pl-8" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ค้นหางานหรือข้อความบนภาพ..."
+              className="pl-8"
+            />
           </div>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pt-1">
           <button
             onClick={() => setClientFilter('All')}
             className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
-              clientFilter === 'All' ? 'bg-[#7957D5] text-white border-[#7957D5]' : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
+              clientFilter === 'All'
+                ? 'bg-[#7957D5] text-white border-[#7957D5]'
+                : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
             }`}
           >
-            ลูกค้าทั้งหมด ({db.artworks.length})
+            ลูกค้าทั้งหมด ({db.artworks.filter((a) => canAccessClient(a.clientId)).length})
           </button>
-          {db.clients.map((c) => {
+          {accessibleClients.map((c) => {
             const count = db.artworks.filter((a) => a.clientId === c.id).length;
             return (
               <button
@@ -218,39 +654,193 @@ export const CreativePage: React.FC = () => {
         </div>
       </Card>
 
+      {/* MONTHLY TRELLO BOARD VIEW */}
+      {view === 'monthly' && (
+        <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+          {monthColumns.map((mk) => {
+            const items = filteredArtworks.filter((a) => getArtworkMonthKey(a) === mk);
+            const doneCount = items.filter((a) => a.status === 'Approved' || a.status === 'Completed').length;
+            const isOver = dragOverMonth === mk;
+            return (
+              <div
+                key={mk}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverMonth !== mk) setDragOverMonth(mk);
+                }}
+                onDragLeave={() => {
+                  if (dragOverMonth === mk) setDragOverMonth(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (draggingArtId) {
+                    const art = db.artworks.find((a) => a.id === draggingArtId);
+                    if (art && getArtworkMonthKey(art) !== mk) {
+                      updateArtwork(art.id, { monthKey: mk });
+                      pushToast(`ย้ายไปเดือน ${formatMonthLabel(mk, true)} แล้ว`, art.name);
+                    }
+                  }
+                  setDraggingArtId(null);
+                  setDragOverMonth(null);
+                }}
+                className={`w-[292px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
+                  isOver
+                    ? 'bg-[#F2EDFC] border-[#7957D5] ring-2 ring-[#7957D5]/25'
+                    : 'bg-[#F3F0FA]/80 border-[#ECE9F3]'
+                }`}
+              >
+                <div className="flex items-center justify-between px-1">
+                  <div>
+                    <h3 className="text-[13.5px] font-bold text-[#28243A] flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#7957D5]" />
+                      {formatMonthLabel(mk, true)}
+                    </h3>
+                    <p className="text-[11px] text-[#77738A]">
+                      เสร็จแล้ว {doneCount}/{items.length} ชิ้น
+                    </p>
+                  </div>
+                  <span className="text-[11.5px] font-bold px-2.5 py-0.5 rounded-full bg-white text-[#7957D5] border border-[#ECE9F3]">
+                    {items.length}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5 max-h-[68vh] overflow-y-auto pr-0.5">
+                  {items.map((art) => renderTrelloCard(art, false))}
+                  {items.length === 0 && (
+                    <div className="py-8 px-3 text-center text-[12px] text-[#A5A1B2] border border-dashed border-[#DDD6F3] rounded-[11px] bg-white/50">
+                      ยังไม่มีการ์ดในเดือนนี้ ลากมาวางหรือกดเพิ่มการ์ดด้านล่าง
+                    </div>
+                  )}
+                </div>
+
+                {addingMonthCol === mk ? (
+                  <div className="p-2.5 rounded-[11px] bg-white border border-[#7957D5] space-y-2">
+                    <textarea
+                      autoFocus
+                      rows={2}
+                      value={quickArtTitle}
+                      onChange={(e) => setQuickArtTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey && quickArtTitle.trim()) {
+                          e.preventDefault();
+                          handleQuickAddCard({ status: 'Briefing', targetMonthKey: mk });
+                        }
+                        if (e.key === 'Escape') {
+                          setAddingMonthCol(null);
+                          setQuickArtTitle('');
+                        }
+                      }}
+                      placeholder="เช่น [Post 01] โปรโมชันประจำเดือน แล้วกด Enter..."
+                      className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none resize-none"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        onClick={() => handleQuickAddCard({ status: 'Briefing', targetMonthKey: mk })}
+                      >
+                        เพิ่มการ์ด
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddingMonthCol(null);
+                          setQuickArtTitle('');
+                        }}
+                        className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#F3F0FA] cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingMonthCol(mk);
+                      setQuickArtTitle('');
+                    }}
+                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#77738A] hover:bg-white hover:text-[#6242BD] transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> เพิ่มการ์ดในเดือนนี้
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Add Month Column Button at the right end of the Trello board */}
+          <button
+            type="button"
+            onClick={() => setAddingMonthOpen(true)}
+            className="w-[240px] shrink-0 rounded-[14px] p-4 border-2 border-dashed border-[#D8CFF3] bg-white/60 hover:bg-[#F8F6FD] hover:border-[#7957D5] text-[#6242BD] font-semibold text-[13px] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+          >
+            <Plus className="w-4 h-4" /> เพิ่มคอลัมน์เดือนใหม่
+          </button>
+        </div>
+      )}
+
+      {/* GALLERY VIEW */}
       {view === 'gallery' && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {filteredArtworks.map((art) => {
             const client = db.clients.find((c) => c.id === art.clientId);
             const designer = db.employees.find((e) => e.id === art.designerId);
             const revPct = Math.min(100, Math.round((art.usedRevisions / Math.max(1, art.revisionQuota)) * 100));
+            const checklist = art.checklist ?? [];
+            const doneChecks = checklist.filter((c) => c.done).length;
             return (
               <Card
                 key={art.id}
                 onClick={() => setSelectedArtworkId(art.id)}
                 className="overflow-hidden hover:border-[#C7B7F5] hover:shadow-soft-md transition-all cursor-pointer flex flex-col"
               >
-                <div
-                  style={{ background: art.previewGradient }}
-                  className="h-40 p-4 flex flex-col justify-between text-white relative"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[11px] font-medium">
-                      {client?.brandName}
-                    </span>
-                    <Badge tone={statusTone(art.status)} className="bg-white/95 border-none">
-                      {thLabel(art.status)}
-                    </Badge>
+                {art.imageUrl ? (
+                  <div className="h-44 relative bg-[#1A1626] overflow-hidden">
+                    <img src={art.imageUrl} alt={art.name} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/30 p-4 flex flex-col justify-between text-white">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-black/40 backdrop-blur-xs text-[11px] font-medium">
+                          {client?.brandName}
+                        </span>
+                        <Badge tone={statusTone(art.status)} className="bg-white/95 border-none">
+                          {thLabel(art.status)}
+                        </Badge>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-white/80">
+                          {art.artworkType} · {formatMonthLabel(getArtworkMonthKey(art))}
+                        </p>
+                        <h3 className="text-[16px] font-bold leading-snug line-clamp-2">{art.name}</h3>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[11px] text-white/80">{art.artworkType}</p>
-                    <h3 className="text-[16px] font-bold leading-snug line-clamp-2">{art.name}</h3>
+                ) : (
+                  <div
+                    style={{ background: art.previewGradient }}
+                    className="h-44 p-4 flex flex-col justify-between text-white relative"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[11px] font-medium">
+                        {client?.brandName}
+                      </span>
+                      <Badge tone={statusTone(art.status)} className="bg-white/95 border-none">
+                        {thLabel(art.status)}
+                      </Badge>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-white/80">
+                        {art.artworkType} · {formatMonthLabel(getArtworkMonthKey(art))}
+                      </p>
+                      <h3 className="text-[16px] font-bold leading-snug line-clamp-2">{art.name}</h3>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
-                    <p className="text-[12.5px] text-[#77738A] line-clamp-2">{art.description}</p>
+                    <p className="text-[12.5px] text-[#77738A] line-clamp-2">
+                      {art.textDesign?.trim() || art.description || 'คลิกเพื่อเพิ่มข้อความบนภาพ (Text Design) หรืออัปโหลดรูป'}
+                    </p>
                     <div className="flex items-center justify-between text-[11.5px] text-[#77738A]">
                       <span>{art.dimensions}</span>
                       <span>ส่งงาน {formatDate(art.deadline)}</span>
@@ -275,8 +865,17 @@ export const CreativePage: React.FC = () => {
                       <span className="text-[12px] text-[#28243A] font-medium">{designer?.nickname ?? 'ยังไม่ระบุ'}</span>
                     </div>
                     <div className="flex items-center gap-2 text-[11.5px] text-[#77738A]">
-                      <span className="flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5" /> {art.feedbacks.length}</span>
-                      <span className="flex items-center gap-1"><Layers className="w-3.5 h-3.5" /> v{art.revisions.length + 1}</span>
+                      {checklist.length > 0 && (
+                        <span className="flex items-center gap-1 text-[#177A4D]">
+                          <CheckSquare className="w-3.5 h-3.5" /> {doneChecks}/{checklist.length}
+                        </span>
+                      )}
+                      <span className="flex items-center gap-1">
+                        <MessageSquare className="w-3.5 h-3.5" /> {art.feedbacks.length}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Layers className="w-3.5 h-3.5" /> v{art.revisions.length + 1}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -286,8 +885,9 @@ export const CreativePage: React.FC = () => {
         </div>
       )}
 
+      {/* WORKFLOW STATUS BOARD VIEW */}
       {view === 'board' && (
-        <div className="flex gap-4 overflow-x-auto pb-4">
+        <div className="flex gap-4 overflow-x-auto pb-4 items-start">
           {ARTWORK_STATUSES.map((st) => {
             const items = filteredArtworks.filter((a) => a.status === st);
             const isOver = dragOverStage === st;
@@ -313,7 +913,7 @@ export const CreativePage: React.FC = () => {
                   setDraggingArtId(null);
                   setDragOverStage(null);
                 }}
-                className={`w-[272px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
+                className={`w-[280px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
                   isOver
                     ? 'bg-[#F2EDFC] border-[#7957D5] ring-2 ring-[#7957D5]/25'
                     : 'bg-[#F3F0FA]/75 border-[#ECE9F3]'
@@ -327,59 +927,9 @@ export const CreativePage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2.5 flex-1">
-                  {items.map((art) => {
-                    const client = db.clients.find((c) => c.id === art.clientId);
-                    const designer = db.employees.find((e) => e.id === art.designerId);
-                    const isDragging = draggingArtId === art.id;
-                    const overQuota = art.usedRevisions >= art.revisionQuota;
-                    return (
-                      <div
-                        key={art.id}
-                        draggable
-                        onDragStart={() => setDraggingArtId(art.id)}
-                        onDragEnd={() => {
-                          setDraggingArtId(null);
-                          setDragOverStage(null);
-                        }}
-                        onClick={() => setSelectedArtworkId(art.id)}
-                        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#7957D5] overflow-hidden cursor-grab active:cursor-grabbing transition-all ${
-                          isDragging ? 'opacity-45 scale-[0.98]' : ''
-                        }`}
-                      >
-                        {/* Trello Visual Card Cover */}
-                        <div
-                          style={{ background: art.previewGradient }}
-                          className="h-14 px-3 py-2 flex items-end justify-between text-white"
-                        >
-                          <span className="text-[10.5px] font-semibold bg-black/20 backdrop-blur-xs px-2 py-0.5 rounded-full">
-                            {client?.brandName}
-                          </span>
-                          <span className="text-[10px] text-white/90">{art.dimensions.split(' ')[0]}</span>
-                        </div>
-                        <div className="p-3 space-y-2">
-                          <p className="text-[13px] font-semibold text-[#28243A] leading-snug">{art.name}</p>
-                          <div className="flex items-center justify-between text-[11px]">
-                            <Badge tone={overQuota ? 'danger' : 'purple'}>
-                              แก้ไข {art.usedRevisions}/{art.revisionQuota}
-                            </Badge>
-                            <span className="text-[#77738A]">{formatDate(art.deadline)}</span>
-                          </div>
-                          <div className="flex items-center justify-between pt-2 border-t border-[#F1EEF7]">
-                            <div className="flex items-center gap-1.5">
-                              {designer && <Avatar name={designer.fullName} color={designer.avatarColor} size="xs" />}
-                              <span className="text-[11px] text-[#77738A]">{designer?.nickname}</span>
-                            </div>
-                            <span className="text-[11px] text-[#A5A1B2] flex items-center gap-1">
-                              <MessageSquare className="w-3 h-3" /> {art.feedbacks.length}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {items.map((art) => renderTrelloCard(art, true))}
                 </div>
 
-                {/* Quick Add Artwork Card */}
                 {addingStage === st ? (
                   <div className="p-2.5 rounded-[11px] bg-white border border-[#7957D5] space-y-2">
                     <textarea
@@ -390,31 +940,10 @@ export const CreativePage: React.FC = () => {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && !e.shiftKey && quickArtTitle.trim()) {
                           e.preventDefault();
-                          const targetClient =
-                            clientFilter !== 'All'
-                              ? db.clients.find((c) => c.id === clientFilter)
-                              : db.clients[0];
-                          addArtwork({
-                            name: quickArtTitle.trim(),
-                            clientId: targetClient?.id ?? '',
-                            artworkType: 'Social Media Banner',
-                            description: '',
-                            dimensions: '1080 × 1350 px',
-                            designerId: db.employees.find((emp) => emp.department === 'Graphic Design')?.id ?? db.employees[0]?.id ?? '',
-                            startDate: new Date().toISOString().slice(0, 10),
-                            deadline: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+                          handleQuickAddCard({
                             status: st,
-                            revisionQuota: 3,
-                            usedRevisions: 0,
-                            previewGradient: `linear-gradient(135deg, ${targetClient?.logoColor ?? '#7957D5'} 0%, #C7B7F5 100%)`,
-                            referenceFiles: [],
-                            sourceFiles: [],
-                            finalFiles: [],
-                            revisions: [],
-                            feedbacks: [],
+                            targetMonthKey: new Date().toISOString().slice(0, 7),
                           });
-                          setQuickArtTitle('');
-                          setAddingStage(null);
                         }
                         if (e.key === 'Escape') {
                           setAddingStage(null);
@@ -427,40 +956,21 @@ export const CreativePage: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       <Button
                         size="sm"
-                        onClick={() => {
-                          if (!quickArtTitle.trim()) return;
-                          const targetClient =
-                            clientFilter !== 'All'
-                              ? db.clients.find((c) => c.id === clientFilter)
-                              : db.clients[0];
-                          addArtwork({
-                            name: quickArtTitle.trim(),
-                            clientId: targetClient?.id ?? '',
-                            artworkType: 'Social Media Banner',
-                            description: '',
-                            dimensions: '1080 × 1350 px',
-                            designerId: db.employees.find((emp) => emp.department === 'Graphic Design')?.id ?? db.employees[0]?.id ?? '',
-                            startDate: new Date().toISOString().slice(0, 10),
-                            deadline: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+                        onClick={() =>
+                          handleQuickAddCard({
                             status: st,
-                            revisionQuota: 3,
-                            usedRevisions: 0,
-                            previewGradient: `linear-gradient(135deg, ${targetClient?.logoColor ?? '#7957D5'} 0%, #C7B7F5 100%)`,
-                            referenceFiles: [],
-                            sourceFiles: [],
-                            finalFiles: [],
-                            revisions: [],
-                            feedbacks: [],
-                          });
-                          setQuickArtTitle('');
-                          setAddingStage(null);
-                        }}
+                            targetMonthKey: new Date().toISOString().slice(0, 7),
+                          })
+                        }
                       >
                         เพิ่มการ์ด
                       </Button>
                       <button
                         type="button"
-                        onClick={() => { setAddingStage(null); setQuickArtTitle(''); }}
+                        onClick={() => {
+                          setAddingStage(null);
+                          setQuickArtTitle('');
+                        }}
                         className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#F3F0FA] cursor-pointer"
                       >
                         <X className="w-4 h-4" />
@@ -470,7 +980,10 @@ export const CreativePage: React.FC = () => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => { setAddingStage(st); setQuickArtTitle(''); }}
+                    onClick={() => {
+                      setAddingStage(st);
+                      setQuickArtTitle('');
+                    }}
                     className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#77738A] hover:bg-white hover:text-[#6242BD] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> เพิ่มการ์ด
@@ -482,6 +995,7 @@ export const CreativePage: React.FC = () => {
         </div>
       )}
 
+      {/* REVISIONS TABLE VIEW */}
       {view === 'revisions' && (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -490,6 +1004,7 @@ export const CreativePage: React.FC = () => {
                 <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
                   <th className="py-3 px-4">ชื่องานกราฟิก</th>
                   <th className="py-3 px-4">ลูกค้า</th>
+                  <th className="py-3 px-4">เดือน</th>
                   <th className="py-3 px-4">สถานะ</th>
                   <th className="py-3 px-4">ใช้โควตาแล้ว</th>
                   <th className="py-3 px-4">คงเหลือ</th>
@@ -504,8 +1019,13 @@ export const CreativePage: React.FC = () => {
                     <tr key={art.id} className="hover:bg-[#F8F6FD]/60">
                       <td className="py-3.5 px-4 font-semibold text-[#28243A]">{art.name}</td>
                       <td className="py-3.5 px-4 text-[#77738A]">{client?.brandName}</td>
-                      <td className="py-3.5 px-4"><Badge tone={statusTone(art.status)}>{thLabel(art.status)}</Badge></td>
-                      <td className="py-3.5 px-4">{art.usedRevisions} / {art.revisionQuota} ครั้ง</td>
+                      <td className="py-3.5 px-4 text-[#77738A]">{formatMonthLabel(getArtworkMonthKey(art))}</td>
+                      <td className="py-3.5 px-4">
+                        <Badge tone={statusTone(art.status)}>{thLabel(art.status)}</Badge>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {art.usedRevisions} / {art.revisionQuota} ครั้ง
+                      </td>
                       <td className="py-3.5 px-4">
                         <Badge tone={remaining === 0 ? 'danger' : 'success'}>เหลือ {remaining} ครั้ง</Badge>
                       </td>
@@ -523,87 +1043,333 @@ export const CreativePage: React.FC = () => {
         </Card>
       )}
 
+      {/* ARTWORK DETAIL MODAL */}
       <Modal
         open={Boolean(selectedArtwork)}
         onClose={() => setSelectedArtworkId(null)}
         title={selectedArtwork?.name ?? ''}
-        subtitle={selectedArtwork ? `${selectedArtwork.artworkType} · ${selectedArtwork.dimensions}` : ''}
+        subtitle={
+          selectedArtwork
+            ? `${selectedArtwork.artworkType} · ${selectedArtwork.dimensions} · ${formatMonthLabel(
+                getArtworkMonthKey(selectedArtwork),
+                true
+              )}`
+            : ''
+        }
         size="xl"
       >
         {selectedArtwork && (
           <div className="space-y-6">
+            {/* Hidden file inputs for image uploads */}
+            <input
+              ref={latestUploadRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleUploadVersionImage(selectedArtwork, 'latest', e)}
+            />
+            <input
+              ref={prevUploadRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleUploadVersionImage(selectedArtwork, 'previous', e)}
+            />
+
+            {/* Top control bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3]">
-              <div className="flex items-center gap-3">
-                <span className="text-[12.5px] font-medium text-[#77738A]">สถานะงาน:</span>
-                <Select
-                  value={selectedArtwork.status}
-                  onChange={(e) => {
-                    updateArtwork(selectedArtwork.id, { status: e.target.value as ArtworkStatus });
-                    pushToast('อัปเดตสถานะงานแล้ว', thLabel(e.target.value));
-                  }}
-                  className="w-44 bg-white"
-                >
-                  {ARTWORK_STATUSES.map((st) => <option key={st} value={st}>{thLabel(st)}</option>)}
-                </Select>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-[12.5px] font-medium text-[#77738A]">สถานะงาน:</span>
+                  <Select
+                    value={selectedArtwork.status}
+                    onChange={(e) => {
+                      updateArtwork(selectedArtwork.id, { status: e.target.value as ArtworkStatus });
+                      pushToast('อัปเดตสถานะงานแล้ว', thLabel(e.target.value));
+                    }}
+                    className="w-40 bg-white"
+                  >
+                    {ARTWORK_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {thLabel(st)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[12.5px] font-medium text-[#77738A]">เดือน:</span>
+                  <Input
+                    type="month"
+                    value={getArtworkMonthKey(selectedArtwork)}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      updateArtwork(selectedArtwork.id, { monthKey: e.target.value });
+                      pushToast('เปลี่ยนเดือนของงานแล้ว', formatMonthLabel(e.target.value, true));
+                    }}
+                    className="w-40 bg-white"
+                  />
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <Badge tone="purple">
                   โควตาแก้ไข: {selectedArtwork.usedRevisions} / {selectedArtwork.revisionQuota}
                 </Badge>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => pushToast('เตรียมไฟล์ดาวน์โหลดแล้ว', selectedArtwork.finalFiles[0] ?? `${selectedArtwork.name}.png`, 'info')}
-                >
+                <Button size="sm" variant="outline" onClick={() => handleDownloadArtwork(selectedArtwork)}>
                   <Download className="w-3.5 h-3.5" /> ดาวน์โหลด
                 </Button>
               </div>
             </div>
 
+            {/* Version Comparison with REAL Image Upload */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Previous version */}
               <div className="space-y-2">
-                <p className="text-[12px] font-semibold text-[#77738A] flex items-center gap-1.5">
-                  <GitCompare className="w-3.5 h-3.5 text-[#7957D5]" /> เวอร์ชันก่อนหน้า (v1.0)
-                </p>
-                <div
-                  style={{ background: selectedArtwork.previewGradient, opacity: 0.72 }}
-                  className="h-44 rounded-[12px] p-4 text-white flex flex-col justify-end"
-                >
-                  <span className="text-[11px] bg-black/25 px-2 py-0.5 rounded w-fit">แบบร่างแรก</span>
-                  <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
+                <div className="flex items-center justify-between">
+                  <p className="text-[12px] font-semibold text-[#77738A] flex items-center gap-1.5">
+                    <GitCompare className="w-3.5 h-3.5 text-[#7957D5]" /> เวอร์ชันก่อนหน้า (v1.0)
+                  </p>
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={() => prevUploadRef.current?.click()}
+                    className="text-[11.5px] font-medium text-[#7957D5] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Upload className="w-3 h-3" /> อัปโหลดรูปเก่า
+                  </button>
                 </div>
+                {selectedArtwork.previousImageUrl ? (
+                  <div className="relative h-56 rounded-[12px] overflow-hidden border border-[#ECE9F3] bg-[#181523] group">
+                    <img
+                      src={selectedArtwork.previousImageUrl}
+                      alt="เวอร์ชันก่อนหน้า"
+                      className="w-full h-full object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setLightboxUrl(selectedArtwork.previousImageUrl!)}
+                      className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[11px] flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" /> ดูรูปเต็ม
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    onClick={() => prevUploadRef.current?.click()}
+                    style={{ background: selectedArtwork.previewGradient, opacity: 0.72 }}
+                    className="h-56 rounded-[12px] p-4 text-white flex flex-col justify-between cursor-pointer hover:opacity-85 transition-opacity"
+                  >
+                    <span className="text-[11px] bg-black/25 px-2.5 py-1 rounded-full w-fit flex items-center gap-1">
+                      <ImageIcon className="w-3 h-3" /> คลิกเพื่ออัปโหลดแบบร่างแรก
+                    </span>
+                    <div>
+                      <span className="text-[11px] bg-black/25 px-2 py-0.5 rounded w-fit">แบบร่างแรก</span>
+                      <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Latest version */}
               <div className="space-y-2">
-                <p className="text-[12px] font-semibold text-[#6242BD] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#7957D5]" /> เวอร์ชันล่าสุด (v{selectedArtwork.revisions.length + 1}.0)
-                </p>
-                <div
-                  style={{ background: selectedArtwork.previewGradient }}
-                  className="h-44 rounded-[12px] p-4 text-white flex flex-col justify-end ring-2 ring-[#7957D5]"
-                >
-                  <span className="text-[11px] bg-white/25 px-2 py-0.5 rounded w-fit">อัปเดตล่าสุด · {selectedArtwork.dimensions}</span>
-                  <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
+                <div className="flex items-center justify-between">
+                  <p className="text-[12px] font-semibold text-[#6242BD] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#7957D5]" /> เวอร์ชันล่าสุด (v
+                    {selectedArtwork.revisions.length + 1}.0)
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={uploadingImage}
+                    onClick={() => latestUploadRef.current?.click()}
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingImage ? 'กำลังอัปโหลด...' : 'อัปโหลดรูปเวอร์ชันล่าสุด'}
+                  </Button>
                 </div>
+                {selectedArtwork.imageUrl ? (
+                  <div className="relative h-56 rounded-[12px] overflow-hidden ring-2 ring-[#7957D5] bg-[#181523] group">
+                    <img
+                      src={selectedArtwork.imageUrl}
+                      alt={selectedArtwork.name}
+                      className="w-full h-full object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setLightboxUrl(selectedArtwork.imageUrl!)}
+                      className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/70 text-white text-[11px] flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" /> ดูรูปเต็ม
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    onClick={() => latestUploadRef.current?.click()}
+                    style={{ background: selectedArtwork.previewGradient }}
+                    className="h-56 rounded-[12px] p-4 text-white flex flex-col justify-between ring-2 ring-[#7957D5] cursor-pointer hover:brightness-105 transition-all"
+                  >
+                    <span className="text-[11px] bg-white/25 backdrop-blur-xs px-2.5 py-1 rounded-full w-fit flex items-center gap-1">
+                      <Upload className="w-3 h-3" /> คลิกเพื่ออัปโหลดรูปงานกราฟิกจริง
+                    </span>
+                    <div>
+                      <span className="text-[11px] bg-white/25 px-2 py-0.5 rounded w-fit">
+                        อัปเดตล่าสุด · {selectedArtwork.dimensions}
+                      </span>
+                      <p className="text-[14px] font-bold mt-1">{selectedArtwork.name}</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
+            {/* BRIEF / TEXT DESIGN + CHECKLIST (Trello Card Style) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* Text Design & Brief */}
+              <div className="p-4 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-[14px] font-semibold text-[#28243A] flex items-center gap-1.5">
+                    <AlignLeft className="w-4 h-4 text-[#7957D5]" /> ข้อความบนภาพ (Text Design) & บรีฟ
+                  </h4>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleCopyTextDesign(editTextDesign)}
+                  >
+                    <Copy className="w-3.5 h-3.5" /> คัดลอกข้อความ
+                  </Button>
+                </div>
+
+                <FieldLabel label="Text Design (ข้อความที่จะใส่บนภาพ)">
+                  <Textarea
+                    rows={4}
+                    value={editTextDesign}
+                    onChange={(e) => setEditTextDesign(e.target.value)}
+                    placeholder="เช่น&#10;อร่อยจนต้องขอเตือน! ระวังกินเพลินจนลืมเวลา&#10;กะหล่ำปลีปลอดสาร กรอบ เย็น สดชื่นในทุกๆ คำ"
+                    className="bg-white"
+                  />
+                </FieldLabel>
+
+                <FieldLabel label="รายละเอียดบรีฟเพิ่มเติม / โทนภาพ (Description)">
+                  <Textarea
+                    rows={2}
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    placeholder="ระบุโทนสี องค์ประกอบ ลิงก์ Ref หรือข้อควรระวัง..."
+                    className="bg-white"
+                  />
+                </FieldLabel>
+
+                <div className="flex justify-end">
+                  <Button size="sm" onClick={() => handleSaveBrief(selectedArtwork)}>
+                    บันทึกบรีฟและข้อความ
+                  </Button>
+                </div>
+              </div>
+
+              {/* Checklist */}
+              <div className="p-4 rounded-[12px] bg-white border border-[#ECE9F3] space-y-3">
+                {(() => {
+                  const list = selectedArtwork.checklist ?? [];
+                  const done = list.filter((i) => i.done).length;
+                  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+                  return (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-[14px] font-semibold text-[#28243A] flex items-center gap-1.5">
+                          <CheckSquare className="w-4 h-4 text-[#7957D5]" /> เช็กลิสต์ส่งงาน (Checklist)
+                        </h4>
+                        <Badge tone={pct === 100 && list.length > 0 ? 'success' : 'purple'}>
+                          {done} / {list.length} ({pct}%)
+                        </Badge>
+                      </div>
+                      <ProgressBar value={pct} color={pct === 100 ? '#22A06B' : '#7957D5'} />
+
+                      <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                        {list.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[9px] bg-[#F8F6FD] hover:bg-[#F3F0FA] transition-colors"
+                          >
+                            <label className="flex items-center gap-2.5 text-[12.5px] cursor-pointer flex-1">
+                              <input
+                                type="checkbox"
+                                checked={item.done}
+                                onChange={() => handleToggleChecklistItem(selectedArtwork, item.id)}
+                                className="w-4 h-4 rounded accent-[#7957D5] cursor-pointer"
+                              />
+                              <span
+                                className={
+                                  item.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A] font-medium'
+                                }
+                              >
+                                {item.title}
+                              </span>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteChecklistItem(selectedArtwork, item.id)}
+                              className="p-1 text-[#A5A1B2] hover:text-[#E87586] cursor-pointer"
+                              title="ลบรายการ"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        {list.length === 0 && (
+                          <p className="text-[12px] text-[#A5A1B2] py-2">ยังไม่มีเช็กลิสต์ เพิ่มรายการด้านล่างได้เลย</p>
+                        )}
+                      </div>
+
+                      <div className="flex gap-2 pt-1">
+                        <Input
+                          value={newCheckItem}
+                          onChange={(e) => setNewCheckItem(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddChecklistItem(selectedArtwork);
+                            }
+                          }}
+                          placeholder="เพิ่มรายการเช็กลิสต์ เช่น เช็กคำผิด, ส่งไฟล์..."
+                        />
+                        <Button size="sm" variant="secondary" onClick={() => handleAddChecklistItem(selectedArtwork)}>
+                          เพิ่ม
+                        </Button>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Revision History & Feedback */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="space-y-3">
                 <h4 className="text-[14px] font-semibold text-[#28243A]">ประวัติการแก้ไข (Revision History)</h4>
                 <div className="space-y-2">
                   {selectedArtwork.revisions.map((r) => (
-                    <div key={r.id} className="p-3 rounded-[10px] bg-[#F8F6FD] border border-[#F1EEF7] text-[12.5px]">
+                    <div
+                      key={r.id}
+                      className="p-3 rounded-[10px] bg-[#F8F6FD] border border-[#F1EEF7] text-[12.5px]"
+                    >
                       <div className="flex items-center justify-between">
                         <Badge tone="purple">{r.version}</Badge>
-                        <span className="text-[11px] text-[#A5A1B2]">{formatDate(r.date)} · {r.designerName}</span>
+                        <span className="text-[11px] text-[#A5A1B2]">
+                          {formatDate(r.date)} · {r.designerName}
+                        </span>
                       </div>
                       <p className="text-[#28243A] mt-1.5">{r.notes}</p>
                     </div>
                   ))}
                 </div>
                 <div className="flex gap-2">
-                  <Input value={revNote} onChange={(e) => setRevNote(e.target.value)} placeholder="บันทึกรายละเอียดที่แก้ไข..." />
-                  <Button size="sm" onClick={() => handleLogRevision(selectedArtwork)}>บันทึก</Button>
+                  <Input
+                    value={revNote}
+                    onChange={(e) => setRevNote(e.target.value)}
+                    placeholder="บันทึกรายละเอียดที่แก้ไข..."
+                  />
+                  <Button size="sm" onClick={() => handleLogRevision(selectedArtwork)}>
+                    บันทึก
+                  </Button>
                 </div>
               </div>
 
@@ -611,7 +1377,10 @@ export const CreativePage: React.FC = () => {
                 <h4 className="text-[14px] font-semibold text-[#28243A]">ความคิดเห็นและจุดแก้ไข</h4>
                 <div className="space-y-2 max-h-52 overflow-y-auto">
                   {selectedArtwork.feedbacks.map((f) => (
-                    <div key={f.id} className="p-3 rounded-[10px] border border-[#ECE9F3] text-[12.5px] space-y-1.5">
+                    <div
+                      key={f.id}
+                      className="p-3 rounded-[10px] border border-[#ECE9F3] text-[12.5px] space-y-1.5"
+                    >
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-[#28243A]">{f.author}</span>
                         <button
@@ -634,17 +1403,29 @@ export const CreativePage: React.FC = () => {
                       <p className="text-[#77738A]">{f.comment}</p>
                       {f.revisionPoints.length > 0 && (
                         <ul className="list-disc pl-4 text-[11.5px] text-[#6242BD]">
-                          {f.revisionPoints.map((pt, i) => <li key={i}>{pt}</li>)}
+                          {f.revisionPoints.map((pt, i) => (
+                            <li key={i}>{pt}</li>
+                          ))}
                         </ul>
                       )}
                     </div>
                   ))}
                 </div>
                 <div className="space-y-2 pt-2 border-t border-[#F1EEF7]">
-                  <Input value={fbComment} onChange={(e) => setFbComment(e.target.value)} placeholder="เพิ่มความคิดเห็นจากลูกค้าหรือทีม..." />
+                  <Input
+                    value={fbComment}
+                    onChange={(e) => setFbComment(e.target.value)}
+                    placeholder="เพิ่มความคิดเห็นจากลูกค้าหรือทีม..."
+                  />
                   <div className="flex gap-2">
-                    <Input value={fbPoint} onChange={(e) => setFbPoint(e.target.value)} placeholder="จุดที่ต้องแก้ (คั่นด้วยเครื่องหมายจุลภาค)..." />
-                    <Button size="sm" variant="secondary" onClick={() => handleAddFeedback(selectedArtwork)}>เพิ่ม</Button>
+                    <Input
+                      value={fbPoint}
+                      onChange={(e) => setFbPoint(e.target.value)}
+                      placeholder="จุดที่ต้องแก้ (คั่นด้วยเครื่องหมายจุลภาค)..."
+                    />
+                    <Button size="sm" variant="secondary" onClick={() => handleAddFeedback(selectedArtwork)}>
+                      เพิ่ม
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -653,16 +1434,37 @@ export const CreativePage: React.FC = () => {
         )}
       </Modal>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="สร้างบรีฟงานกราฟิก" subtitle="ผูกกับข้อมูลลูกค้าและมอบหมายดีไซเนอร์โดยตรง">
+      {/* CREATE ARTWORK MODAL */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="สร้างบรีฟงานกราฟิก"
+        subtitle="ผูกกับลูกค้า เดือนที่ลงโพสต์ ข้อความ Text Design และแนบรูปตัวอย่างได้ทันที"
+      >
         <form onSubmit={handleCreateArtwork} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FieldLabel label="ชื่องานกราฟิก" required>
-              <Input value={name} onChange={(e) => setName(e.target.value)} required placeholder="เช่น แบนเนอร์โปรโมชันเดือนธันวาคม" />
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                placeholder="เช่น [Post 07] โปรโมชันกะหล่ำเติมฟรี"
+              />
             </FieldLabel>
             <FieldLabel label="ลูกค้า" required>
               <Select value={clientId} onChange={(e) => setClientId(e.target.value)}>
-                {db.clients.map((c) => <option key={c.id} value={c.id}>{c.brandName}</option>)}
+                {accessibleClients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.brandName}
+                  </option>
+                ))}
               </Select>
+            </FieldLabel>
+            <FieldLabel label="เดือนของบอร์ดงาน">
+              <Input type="month" value={monthKey} onChange={(e) => setMonthKey(e.target.value)} />
+            </FieldLabel>
+            <FieldLabel label="กำหนดส่งงาน">
+              <Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
             </FieldLabel>
             <FieldLabel label="ประเภทงาน">
               <Input value={artworkType} onChange={(e) => setArtworkType(e.target.value)} />
@@ -672,25 +1474,129 @@ export const CreativePage: React.FC = () => {
             </FieldLabel>
             <FieldLabel label="ดีไซเนอร์ผู้รับผิดชอบ">
               <Select value={designerId} onChange={(e) => setDesignerId(e.target.value)}>
-                {db.employees.filter((e) => e.isActive).map((e) => <option key={e.id} value={e.id}>{e.fullName}</option>)}
+                {db.employees
+                  .filter((e) => e.isActive)
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.fullName}
+                    </option>
+                  ))}
               </Select>
             </FieldLabel>
-            <FieldLabel label="กำหนดส่งงาน">
-              <Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-            </FieldLabel>
             <FieldLabel label="โควตาการแก้ไข (ครั้ง)">
-              <Input type="number" min={1} max={10} value={revisionQuota} onChange={(e) => setRevisionQuota(Number(e.target.value))} />
+              <Input
+                type="number"
+                min={1}
+                max={10}
+                value={revisionQuota}
+                onChange={(e) => setRevisionQuota(Number(e.target.value))}
+              />
             </FieldLabel>
           </div>
-          <FieldLabel label="รายละเอียดบรีฟ">
-            <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="ข้อความหลัก โทนภาพ และองค์ประกอบที่ต้องมี..." />
+
+          <FieldLabel label="ข้อความบนภาพ (Text Design)">
+            <Textarea
+              rows={3}
+              value={textDesign}
+              onChange={(e) => setTextDesign(e.target.value)}
+              placeholder="พิมพ์ข้อความหลัก / คำโปรยที่จะให้กราฟิกวางบนภาพ..."
+            />
           </FieldLabel>
+
+          <FieldLabel label="รายละเอียดบรีฟเพิ่มเติม">
+            <Textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="โทนภาพ องค์ประกอบ หรือหมายเหตุสำหรับดีไซเนอร์..."
+            />
+          </FieldLabel>
+
+          <div>
+            <input
+              ref={createUploadRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleCreateImageSelect}
+            />
+            <div className="flex items-center justify-between gap-3 p-3 rounded-[10px] border border-dashed border-[#D8CFF3] bg-[#F8F6FD]">
+              <div className="flex items-center gap-3">
+                {createImageUrl ? (
+                  <img
+                    src={createImageUrl}
+                    alt="ตัวอย่างรูป"
+                    className="w-12 h-12 rounded-lg object-cover border border-[#ECE9F3]"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-lg bg-white border border-[#ECE9F3] flex items-center justify-center text-[#7957D5]">
+                    <ImageIcon className="w-5 h-5" />
+                  </div>
+                )}
+                <div>
+                  <p className="text-[12.5px] font-semibold text-[#28243A]">
+                    {createImageUrl ? 'แนบรูปภาพแล้ว' : 'แนบรูปภาพงานหรือภาพตัวอย่าง (ไม่บังคับ)'}
+                  </p>
+                  <p className="text-[11px] text-[#77738A]">รองรับ JPG, PNG, WebP (ย่อขนาดอัตโนมัติ)</p>
+                </div>
+              </div>
+              <Button type="button" size="sm" variant="outline" onClick={() => createUploadRef.current?.click()}>
+                <Upload className="w-3.5 h-3.5" /> เลือกรูป
+              </Button>
+            </div>
+          </div>
+
           <div className="flex justify-end gap-2 pt-3 border-t border-[#F1EEF7]">
-            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>ยกเลิก</Button>
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              ยกเลิก
+            </Button>
             <Button type="submit">สร้างบรีฟงาน</Button>
           </div>
         </form>
       </Modal>
+
+      {/* ADD MONTH MODAL */}
+      <Modal
+        open={addingMonthOpen}
+        onClose={() => setAddingMonthOpen(false)}
+        title="เพิ่มคอลัมน์เดือนใหม่"
+        subtitle="เลือกเดือนและปีเพื่อสร้างลิสต์แยกงานกราฟิกแบบรายเดือน"
+        size="md"
+      >
+        <div className="space-y-4">
+          <FieldLabel label="เลือกเดือน">
+            <Input type="month" value={newMonthValue} onChange={(e) => setNewMonthValue(e.target.value)} />
+          </FieldLabel>
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#F1EEF7]">
+            <Button variant="outline" onClick={() => setAddingMonthOpen(false)}>
+              ยกเลิก
+            </Button>
+            <Button onClick={handleAddMonthColumn}>เพิ่มคอลัมน์เดือน</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* FULLSCREEN IMAGE LIGHTBOX */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-xs flex items-center justify-center p-6 cursor-zoom-out"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute top-5 right-5 p-2 rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="ดูภาพขนาดเต็ม"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[88vh] rounded-xl shadow-2xl object-contain cursor-default"
+          />
+        </div>
+      )}
     </div>
   );
 };

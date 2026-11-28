@@ -227,23 +227,32 @@ export const ClientPortalPage: React.FC = () => {
                   return (
                     <Card key={key} className="overflow-hidden">
                       <div className="grid grid-cols-1 lg:grid-cols-12">
-                        <div
-                          style={{ background: art.previewGradient }}
-                          className="lg:col-span-4 p-6 text-white flex flex-col justify-between min-h-[180px]"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[11px] font-medium">
-                              งานกราฟิก
-                            </span>
-                            <span className="text-[11px] bg-black/20 px-2 py-0.5 rounded">
-                              แก้ไข {art.usedRevisions}/{art.revisionQuota} ครั้ง
+                        {art.imageUrl ? (
+                          <div className="lg:col-span-4 relative min-h-[200px] bg-[#F8F6FD] flex items-center justify-center overflow-hidden">
+                            <img src={art.imageUrl} alt={art.name} className="w-full h-full object-cover max-h-72" />
+                            <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[11px] font-medium">
+                              งานกราฟิก · แก้ไข {art.usedRevisions}/{art.revisionQuota}
                             </span>
                           </div>
-                          <div>
-                            <p className="text-[11px] text-white/80">{art.artworkType} · {art.dimensions}</p>
-                            <h3 className="text-[18px] font-bold leading-snug mt-0.5">{art.name}</h3>
+                        ) : (
+                          <div
+                            style={{ background: art.previewGradient }}
+                            className="lg:col-span-4 p-6 text-white flex flex-col justify-between min-h-[180px]"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[11px] font-medium">
+                                งานกราฟิก
+                              </span>
+                              <span className="text-[11px] bg-black/20 px-2 py-0.5 rounded">
+                                แก้ไข {art.usedRevisions}/{art.revisionQuota} ครั้ง
+                              </span>
+                            </div>
+                            <div>
+                              <p className="text-[11px] text-white/80">{art.artworkType} · {art.dimensions}</p>
+                              <h3 className="text-[18px] font-bold leading-snug mt-0.5">{art.name}</h3>
+                            </div>
                           </div>
-                        </div>
+                        )}
 
                         <div className="lg:col-span-8 p-5 flex flex-col justify-between gap-4">
                           <div className="space-y-2">

@@ -222,6 +222,11 @@ export interface Artwork {
   revisionQuota: number;
   usedRevisions: number;
   previewGradient: string;
+  imageUrl?: string;
+  previousImageUrl?: string;
+  textDesign?: string;
+  monthKey?: string; // e.g. '2026-11'
+  checklist?: SubtaskItem[];
   referenceFiles: string[];
   sourceFiles: string[];
   finalFiles: string[];
