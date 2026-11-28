@@ -71,12 +71,12 @@ export const initialSeedData: AgencyDatabase = {
   employees: [
     {
       id: 'emp-1',
-      fullName: 'Nattapong Charoenkul',
-      nickname: 'Natt',
+      fullName: 'Assadayut Malingoen',
+      nickname: 'Aum',
       avatarColor: '#402D7F',
       position: 'Managing Director',
       department: 'Administration',
-      email: 'nattapong@agencyos.co.th',
+      email: 'aum@fastflow.co.th',
       phone: '081-234-5601',
       startDate: '2022-01-10',
       status: 'Working',

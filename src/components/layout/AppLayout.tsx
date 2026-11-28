@@ -38,6 +38,7 @@ import { Avatar, Badge, Button, Modal, ToastContainer } from '@/components/ui';
 import { cn, thLabel } from '@/lib/utils';
 import { runGlobalSearch, type GlobalSearchResult } from '@/lib/searchEngine';
 import { formatSecondsClock } from '@/lib/timeEngine';
+import { FastflowLogo } from '@/components/FastflowLogo';
 
 const RECENT_SEARCH_KEY = 'fastdash_recent_searches';
 
@@ -253,14 +254,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
     <div className="flex flex-col h-full liquid-glass border-r border-white/75">
       <div className={cn('h-16 flex items-center justify-between px-4 border-b border-[#F1EEF7]', collapsed && 'justify-center px-2')}>
         <div className="flex items-center gap-2.5 min-w-0">
-          {collapsed ? (
-            <img src="/logo.png" alt="Fastflow" className="h-7 w-7 object-contain object-left shrink-0" />
-          ) : (
-            <div className="min-w-0">
-              <img src="/logo.png" alt="Fastflow" className="h-6 w-auto object-contain" />
-              <p className="text-[11px] font-semibold text-[#402D7F] mt-0.5 tracking-tight">Fastflow</p>
-            </div>
-          )}
+          <FastflowLogo compact={collapsed} />
         </div>
         <button
           onClick={() => setCollapsed((v) => !v)}
@@ -445,7 +439,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 <span className="hidden md:inline">สร้างด่วน</span>
               </Button>
               {quickOpen && (
-                <div className="absolute right-0 mt-2 w-52 liquid-glass-popover rounded-[14px] py-1.5 z-40">
+                <div className="absolute right-0 mt-2 w-52 liquid-glass-popover rounded-[14px] py-1.5 z-40 animate-popover-in">
                   {[
                     { label: 'เพิ่มลูกค้าใหม่', to: '/clients?new=1' },
                     { label: 'สร้างโปรเจกต์', to: '/projects?new=project' },
@@ -538,7 +532,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 <ChevronDown className="w-3.5 h-3.5 text-[#A5A1B2]" />
               </button>
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-64 liquid-glass-popover rounded-[16px] py-2 z-40">
+                <div className="absolute right-0 mt-2 w-64 liquid-glass-popover rounded-[16px] py-2 z-40 animate-popover-in">
                   <div className="px-4 py-2 border-b border-[#F1EEF7]">
                     <p className="text-[13px] font-semibold text-[#28243A]">{currentUser.fullName}</p>
                     <p className="text-[11.5px] text-[#77738A]">{currentUser.position}</p>
@@ -590,7 +584,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
+          <div key={location.pathname} className="animate-page-enter">
+            {children}
+          </div>
+        </main>
       </div>
 
       {/* FEATURE 1: PERMISSION-AWARE CATEGORIZED GLOBAL SEARCH MODAL */}

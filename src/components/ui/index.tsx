@@ -33,7 +33,7 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <button
       className={cn(
-        'inline-flex items-center font-medium transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap',
+        'inline-flex items-center font-medium transition-all duration-150 cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap',
         variants[variant],
         sizes[size],
         className
@@ -182,10 +182,14 @@ export const Modal: React.FC<{
   if (!open) return null;
   const widths = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#28243A]/28 backdrop-blur-[6px] animate-fade-in">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#28243A]/28 backdrop-blur-[6px] animate-backdrop-fade"
+    >
       <div
+        onClick={(e) => e.stopPropagation()}
         className={cn(
-          'w-full liquid-glass-popover rounded-[18px] max-h-[90vh] flex flex-col overflow-hidden',
+          'w-full liquid-glass-popover rounded-[18px] max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop',
           widths[size]
         )}
       >
@@ -241,7 +245,7 @@ export const StatCard: React.FC<{
   return (
     <Card
       className={cn(
-        'p-4 flex items-start justify-between gap-3 hover:border-[#C7B7F5]/70 transition-all',
+        'p-4 flex items-start justify-between gap-3 hover:border-[#C7B7F5]/70 hover:-translate-y-0.5 transition-all duration-200',
         highlight && 'bg-gradient-primary text-white border-transparent shadow-purple-glow'
       )}
     >
@@ -351,7 +355,7 @@ export const ToastContainer: React.FC<{
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="liquid-glass-popover rounded-[14px] p-3.5 flex items-start gap-3"
+          className="liquid-glass-popover rounded-[14px] p-3.5 flex items-start gap-3 animate-toast-in"
         >
           <div className="mt-0.5">{icons[t.variant ?? 'success']}</div>
           <div className="flex-1 min-w-0">

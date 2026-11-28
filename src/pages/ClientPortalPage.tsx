@@ -29,6 +29,7 @@ import {
 } from '@/components/ui';
 import { formatDate, thLabel } from '@/lib/utils';
 import { ArtworkPinCanvas } from '@/components/ArtworkPinCanvas';
+import { triggerCelebration } from '@/lib/celebrate';
 import type { ContentWorkflowStatus } from '@/types/agency';
 
 const CONTENT_STAGES: { value: ContentWorkflowStatus; label: string; color: string }[] = [
@@ -309,6 +310,7 @@ export const ClientPortalPage: React.FC = () => {
                                     'Approved',
                                     feedbackMap[key] ?? ''
                                   );
+                                  triggerCelebration();
                                   setFeedbackMap((prev) => ({ ...prev, [key]: '' }));
                                 }}
                               >

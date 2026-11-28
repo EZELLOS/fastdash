@@ -174,6 +174,12 @@ function loadInitialDb(): AgencyDatabase {
     if (raw) {
       const parsed = JSON.parse(raw) as AgencyDatabase;
       if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.clients)) {
+        // Update default admin profile if still using legacy demo name
+        parsed.employees = parsed.employees.map((e) =>
+          e.id === 'emp-1' && e.fullName === 'Nattapong Charoenkul'
+            ? { ...e, fullName: 'Assadayut Malingoen', nickname: 'Aum', email: 'aum@fastflow.co.th' }
+            : e
+        );
         // Non-destructive backfill for all additive fields so existing user data is 100% preserved
         parsed.clients = parsed.clients.map((c) => {
           if (Array.isArray(c.assignedEmployeeIds)) return c;

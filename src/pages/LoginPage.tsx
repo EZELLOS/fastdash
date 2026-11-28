@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
+import { FastflowLogo } from '@/components/FastflowLogo';
 
 interface LoginPageProps {
   onLoginSuccess: () => void;
@@ -26,13 +27,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     <div className="min-h-screen bg-ambient-mesh flex items-center justify-center p-4">
       <div className="w-full max-w-[420px] liquid-glass-card rounded-[24px] p-6 sm:p-8 space-y-6 shadow-soft-md">
         {/* Brand Title */}
-        <div className="text-center space-y-1.5 pt-1">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <img src="/logo.png" alt="Fastflow" className="h-9 w-auto object-contain" />
+        <div className="text-center space-y-2 pt-1">
+          <div className="flex items-center justify-center mb-1">
+            <FastflowLogo size="lg" />
           </div>
-          <h1 className="text-[22px] font-extrabold text-[#28243A] tracking-tight">
-            เข้าสู่ระบบ <span className="text-[#402D7F]">Fastflow</span>
-          </h1>
           <p className="text-[12.5px] text-[#77738A]">
             แพลตฟอร์มบริหารจัดการงานดิจิทัลเอเจนซี่
           </p>

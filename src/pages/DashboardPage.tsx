@@ -175,7 +175,7 @@ export const DashboardPage: React.FC = () => {
             <Sparkles className="w-3 h-3" /> ศูนย์ควบคุมการทำงาน Fastflow
           </div>
           <h1 className="text-[24px] lg:text-[26px] font-bold text-[#28243A] tracking-tight">
-            สวัสดีครับ, คุณ{currentUser.nickname}
+            สวัสดีครับ, คุณ {currentUser.nickname}
           </h1>
           <p className="text-[13px] text-[#77738A] max-w-2xl">
             วันนี้พนักงานเข้างาน {workingToday} จาก {activeEmployees.length} คน · โปรเจกต์ที่กำลังทำ {activeProjects} โปรเจกต์ จากลูกค้า {activeClients} ราย · งานเลยกำหนด {overdueTasks} รายการ

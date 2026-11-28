@@ -59,6 +59,7 @@ import type {
 } from '@/types/agency';
 import { formatDate, generateId, thLabel } from '@/lib/utils';
 import { ArtworkPinCanvas } from '@/components/ArtworkPinCanvas';
+import { triggerCelebration } from '@/lib/celebrate';
 
 const ARTWORK_STATUSES: ArtworkStatus[] = [
   'New',
@@ -666,6 +667,7 @@ export const CreativePage: React.FC = () => {
       if (allApproved && art.status !== 'Approved' && art.status !== 'Completed') {
         patch.status = 'Client Review';
         updateArtwork(art.id, patch);
+        triggerCelebration();
         pushToast(
           `ผ่านการตรวจครบทุกคนแล้ว (${nextReviewers.length}/${nextReviewers.length})`,
           'ย้ายการ์ดไป "รอลูกค้าตรวจ" อัตโนมัติ'

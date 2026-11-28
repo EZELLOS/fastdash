@@ -26,6 +26,7 @@ import {
 } from '@/components/ui';
 import type { ApprovalDecision, ApprovalEntityType } from '@/types/agency';
 import { formatDate, thLabel } from '@/lib/utils';
+import { triggerCelebration } from '@/lib/celebrate';
 
 interface UnifiedPendingApproval {
   entityType: ApprovalEntityType;
@@ -157,6 +158,7 @@ export const ApprovalsPage: React.FC = () => {
     const key = `${item.entityType}-${item.entityId}`;
     const res = decideApproval(item.entityType, item.entityId, decision, comments[key] ?? '');
     if (res.ok) {
+      if (decision === 'Approved') triggerCelebration();
       setComments((prev) => {
         const next = { ...prev };
         delete next[key];
