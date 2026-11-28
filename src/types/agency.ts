@@ -228,6 +228,18 @@ export interface MonthlyTimelineRow {
   color: string;
 }
 
+export type ArtworkReviewerStatus = 'Pending' | 'Approved' | 'Changes Requested';
+
+export interface ArtworkReviewer {
+  id: string;
+  employeeId?: string;
+  name: string;
+  roleLabel: string;
+  status: ArtworkReviewerStatus;
+  note?: string;
+  reviewedAt?: string;
+}
+
 export interface ArtworkVersionImage {
   id: string;
   version: string;
@@ -255,6 +267,7 @@ export interface Artwork {
   previousImageUrl?: string;
   previousVersions?: ArtworkVersionImage[];
   sourceLinks?: ArtworkSourceLink[];
+  reviewers?: ArtworkReviewer[];
   textDesign?: string;
   monthKey?: string; // e.g. '2026-11'
   checklist?: SubtaskItem[];

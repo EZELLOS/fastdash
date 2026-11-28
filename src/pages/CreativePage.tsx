@@ -25,6 +25,10 @@ import {
   LayoutGrid,
   LayoutList,
   ImagePlus,
+  UserCheck,
+  RotateCcw,
+  AlertCircle,
+  Clock,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -44,6 +48,8 @@ import {
 } from '@/components/ui';
 import type {
   Artwork,
+  ArtworkReviewer,
+  ArtworkReviewerStatus,
   ArtworkSourceLink,
   ArtworkStatus,
   ArtworkVersionImage,
@@ -169,6 +175,7 @@ export const CreativePage: React.FC = () => {
   const [view, setView] = useState('monthly');
   const [cardLayout, setCardLayout] = useState<'compact' | 'cover'>('compact');
   const [clientFilter, setClientFilter] = useState('All');
+  const [pendingMyReviewOnly, setPendingMyReviewOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedArtworkId, setSelectedArtworkId] = useState<string | null>(null);
@@ -229,9 +236,10 @@ export const CreativePage: React.FC = () => {
   const [srcLinkType, setSrcLinkType] = useState<SourceFileType>('PSD');
   const [srcLinkLabel, setSrcLinkLabel] = useState('');
   const [srcLinkUrl, setSrcLinkUrl] = useState('');
+  const [newReviewerEmpId, setNewReviewerEmpId] = useState('');
+  const [newReviewerRole, setNewReviewerRole] = useState('ทีมคอนเทนต์');
+  const [reviewerNoteDrafts, setReviewerNoteDrafts] = useState<Record<string, string>>({});
   const [revNote, setRevNote] = useState('');
-  const [fbComment, setFbComment] = useState('');
-  const [fbPoint, setFbPoint] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
 
   const latestUploadRef = useRef<HTMLInputElement | null>(null);
@@ -265,10 +273,25 @@ export const CreativePage: React.FC = () => {
     [db.clients, canAccessClient]
   );
 
+  const pendingMyReviewCount = useMemo(() => {
+    return db.artworks.filter((a) => {
+      if (!canAccessClient(a.clientId)) return false;
+      return (a.reviewers ?? []).some(
+        (r) => r.employeeId === currentUser.id && r.status !== 'Approved'
+      );
+    }).length;
+  }, [db.artworks, canAccessClient, currentUser.id]);
+
   const filteredArtworks = useMemo(() => {
     return db.artworks.filter((a) => {
       if (!canAccessClient(a.clientId)) return false;
       if (clientFilter !== 'All' && a.clientId !== clientFilter) return false;
+      if (pendingMyReviewOnly) {
+        const waitingOnMe = (a.reviewers ?? []).some(
+          (r) => r.employeeId === currentUser.id && r.status !== 'Approved'
+        );
+        if (!waitingOnMe) return false;
+      }
       if (
         search &&
         !a.name.toLowerCase().includes(search.toLowerCase()) &&
@@ -279,7 +302,7 @@ export const CreativePage: React.FC = () => {
       }
       return true;
     });
-  }, [db.artworks, clientFilter, search, canAccessClient]);
+  }, [db.artworks, clientFilter, pendingMyReviewOnly, search, canAccessClient, currentUser.id]);
 
   // Sorted month columns (newest month first, like Trello DONE [JULY] -> [JUNE] -> [MAY])
   const monthColumns = useMemo(() => {
@@ -510,6 +533,163 @@ export const CreativePage: React.FC = () => {
     pushToast('ลบลิงก์ไฟล์ต้นฉบับแล้ว');
   };
 
+  /** Build default 3-person review chain: Content + Manager/Lead 1 + Manager/Lead 2 */
+  const buildStandardReviewers = (): ArtworkReviewer[] => {
+    const activeEmps = db.employees.filter((e) => e.isActive);
+    const contentEmp =
+      activeEmps.find((e) => e.department === 'SEO & Content') ?? activeEmps[0];
+    const leads = activeEmps.filter(
+      (e) =>
+        e.id !== contentEmp?.id &&
+        (e.role === 'Administrator' || e.role === 'Management' || e.role === 'Department Manager')
+    );
+    const lead1 = leads[0] ?? activeEmps.find((e) => e.id !== contentEmp?.id);
+    const lead2 =
+      leads[1] ?? activeEmps.find((e) => e.id !== contentEmp?.id && e.id !== lead1?.id);
+
+    const list: ArtworkReviewer[] = [];
+    if (contentEmp) {
+      list.push({
+        id: generateId('rvw'),
+        employeeId: contentEmp.id,
+        name: contentEmp.fullName,
+        roleLabel: 'ทีมคอนเทนต์',
+        status: 'Pending',
+      });
+    }
+    if (lead1) {
+      list.push({
+        id: generateId('rvw'),
+        employeeId: lead1.id,
+        name: lead1.fullName,
+        roleLabel: 'หัวหน้าตรวจ 1',
+        status: 'Pending',
+      });
+    }
+    if (lead2) {
+      list.push({
+        id: generateId('rvw'),
+        employeeId: lead2.id,
+        name: lead2.fullName,
+        roleLabel: 'หัวหน้าตรวจ 2',
+        status: 'Pending',
+      });
+    }
+    return list;
+  };
+
+  const handleApplyStandardReviewers = (art: Artwork) => {
+    const std = buildStandardReviewers();
+    updateArtwork(art.id, { reviewers: std });
+    pushToast('ตั้งชุดผู้ตรวจมาตรฐานแล้ว', `เพิ่มผู้ตรวจ ${std.length} คน (คอนเทนต์ + หัวหน้า 2 คน)`);
+  };
+
+  const handleAddReviewer = (art: Artwork) => {
+    const emp = db.employees.find((e) => e.id === newReviewerEmpId);
+    if (!emp) {
+      pushToast('กรุณาเลือกพนักงานที่จะเป็นผู้ตรวจ', undefined, 'warning');
+      return;
+    }
+    const existing = art.reviewers ?? [];
+    if (existing.some((r) => r.employeeId === emp.id && r.roleLabel === newReviewerRole)) {
+      pushToast('ผู้ตรวจคนนี้อยู่ในรายการแล้ว', emp.fullName, 'info');
+      return;
+    }
+    const added: ArtworkReviewer = {
+      id: generateId('rvw'),
+      employeeId: emp.id,
+      name: emp.fullName,
+      roleLabel: newReviewerRole,
+      status: 'Pending',
+    };
+    updateArtwork(art.id, { reviewers: [...existing, added] });
+    setNewReviewerEmpId('');
+    pushToast('เพิ่มผู้ตรวจงานแล้ว', `${emp.fullName} (${newReviewerRole})`);
+  };
+
+  const handleRemoveReviewer = (art: Artwork, reviewerId: string) => {
+    updateArtwork(art.id, {
+      reviewers: (art.reviewers ?? []).filter((r) => r.id !== reviewerId),
+    });
+  };
+
+  const handleSetReviewerStatus = (
+    art: Artwork,
+    reviewerId: string,
+    nextStatus: ArtworkReviewerStatus
+  ) => {
+    const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const noteText = (reviewerNoteDrafts[reviewerId] ?? '').trim();
+    const targetReviewer = (art.reviewers ?? []).find((r) => r.id === reviewerId);
+
+    const nextReviewers: ArtworkReviewer[] = (art.reviewers ?? []).map((r) =>
+      r.id === reviewerId
+        ? {
+            ...r,
+            status: nextStatus,
+            note: nextStatus === 'Pending' ? '' : noteText || r.note,
+            reviewedAt: nextStatus === 'Pending' ? undefined : nowStr,
+          }
+        : r
+    );
+
+    const patch: Partial<Artwork> = { reviewers: nextReviewers };
+
+    // Auto-Move Board Logic!
+    if (nextStatus === 'Changes Requested') {
+      patch.status = 'Revision';
+      if (noteText && targetReviewer) {
+        patch.feedbacks = [
+          {
+            id: generateId('fb'),
+            author: `${targetReviewer.name} (${targetReviewer.roleLabel})`,
+            comment: noteText,
+            revisionPoints: [],
+            status: 'Open',
+            createdAt: nowStr,
+          },
+          ...art.feedbacks,
+        ];
+      }
+      updateArtwork(art.id, patch);
+      setReviewerNoteDrafts((prev) => ({ ...prev, [reviewerId]: '' }));
+      pushToast('ผู้ตรวจขอแก้ไขงาน', 'ย้ายการ์ดไป "แก้ไขงาน" อัตโนมัติ', 'warning');
+      return;
+    }
+
+    if (nextStatus === 'Approved') {
+      const allApproved =
+        nextReviewers.length > 0 && nextReviewers.every((r) => r.status === 'Approved');
+      if (allApproved && art.status !== 'Approved' && art.status !== 'Completed') {
+        patch.status = 'Client Review';
+        updateArtwork(art.id, patch);
+        pushToast(
+          `ผ่านการตรวจครบทุกคนแล้ว (${nextReviewers.length}/${nextReviewers.length})`,
+          'ย้ายการ์ดไป "รอลูกค้าตรวจ" อัตโนมัติ'
+        );
+        return;
+      }
+      updateArtwork(art.id, patch);
+      const approvedCount = nextReviewers.filter((r) => r.status === 'Approved').length;
+      pushToast('บันทึกการตรวจผ่านแล้ว', `ผ่านแล้ว ${approvedCount}/${nextReviewers.length} คน`);
+      return;
+    }
+
+    updateArtwork(art.id, patch);
+    pushToast('รีเซ็ตสถานะผู้ตรวจเป็น "รอตรวจ" แล้ว', undefined, 'info');
+  };
+
+  const handleResubmitReview = (art: Artwork) => {
+    const nextReviewers = (art.reviewers ?? []).map((r) =>
+      r.status === 'Changes Requested' ? { ...r, status: 'Pending' as ArtworkReviewerStatus } : r
+    );
+    updateArtwork(art.id, {
+      reviewers: nextReviewers,
+      status: 'Internal Review',
+    });
+    pushToast('ส่งตรวจรอบใหม่แล้ว', 'ย้ายการ์ดไป "ตรวจภายใน" และแจ้งผู้ตรวจที่ขอแก้');
+  };
+
   const handleCreateArtwork = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !clientId) return;
@@ -535,6 +715,7 @@ export const CreativePage: React.FC = () => {
         { id: generateId('chk'), title: 'วางข้อความ Text Design และเช็กตัวสะกด', done: false },
         { id: generateId('chk'), title: 'เช็กขนาดภาพและส่งตรวจก่อนโพสต์', done: false },
       ],
+      reviewers: buildStandardReviewers(),
       referenceFiles: [],
       sourceFiles: [],
       finalFiles: [],
@@ -576,6 +757,7 @@ export const CreativePage: React.FC = () => {
         { id: generateId('chk'), title: 'วางข้อความ Text Design', done: false },
         { id: generateId('chk'), title: 'ตรวจไฟนอลพร้อมโพสต์', done: false },
       ],
+      reviewers: buildStandardReviewers(),
       referenceFiles: [],
       sourceFiles: [],
       finalFiles: [],
@@ -606,32 +788,6 @@ export const CreativePage: React.FC = () => {
     });
     setRevNote('');
     pushToast('บันทึกการแก้ไขงานแล้ว', `เวอร์ชัน v${nextNum + 1}.0`);
-  };
-
-  const handleAddFeedback = (art: Artwork) => {
-    if (!fbComment.trim()) return;
-    updateArtwork(art.id, {
-      status: 'Revision',
-      feedbacks: [
-        {
-          id: generateId('fb'),
-          author: currentUser.fullName,
-          comment: fbComment,
-          revisionPoints: fbPoint
-            ? fbPoint
-                .split(',')
-                .map((s) => s.trim())
-                .filter(Boolean)
-            : [],
-          status: 'Open',
-          createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-        },
-        ...art.feedbacks,
-      ],
-    });
-    setFbComment('');
-    setFbPoint('');
-    pushToast('เพิ่มความคิดเห็นแล้ว', 'ย้ายสถานะงานเป็น "แก้ไขงาน"', 'info');
   };
 
   const renderTrelloCard = (art: Artwork, showMonth = false) => {
@@ -783,6 +939,55 @@ export const CreativePage: React.FC = () => {
                 {doneChecks}/{checklist.length}
               </span>
             )}
+            {(art.reviewers ?? []).length > 0 && (() => {
+              const revs = art.reviewers ?? [];
+              const approvedN = revs.filter((r) => r.status === 'Approved').length;
+              const hasChanges = revs.some((r) => r.status === 'Changes Requested');
+              const allOk = approvedN === revs.length;
+              const tooltipText = revs
+                .map(
+                  (r) =>
+                    `${r.roleLabel} (${r.name}): ${
+                      r.status === 'Approved'
+                        ? 'ผ่าน'
+                        : r.status === 'Changes Requested'
+                        ? 'ขอแก้'
+                        : 'รอตรวจ'
+                    }`
+                )
+                .join('\n');
+              return (
+                <span
+                  title={tooltipText}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                    hasChanges
+                      ? 'bg-[#FEF2F4] text-[#D44F64]'
+                      : allOk
+                      ? 'bg-[#E6F7EF] text-[#177A4D]'
+                      : 'bg-[#F3F0FA] text-[#6242BD]'
+                  }`}
+                >
+                  <UserCheck className="w-3 h-3" />
+                  <span>
+                    {approvedN}/{revs.length}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 ml-0.5">
+                    {revs.map((r) => (
+                      <span
+                        key={r.id}
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          r.status === 'Approved'
+                            ? 'bg-[#22A06B]'
+                            : r.status === 'Changes Requested'
+                            ? 'bg-[#E87586]'
+                            : 'bg-[#E9AC50]'
+                        }`}
+                      />
+                    ))}
+                  </span>
+                </span>
+              );
+            })()}
             {attachmentCount > 0 && (
               <span className="inline-flex items-center gap-0.5 text-[#77738A]">
                 <Paperclip className="w-3 h-3" /> {attachmentCount}
@@ -852,6 +1057,28 @@ export const CreativePage: React.FC = () => {
             ]}
           />
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingMyReviewOnly((v) => !v)}
+              className={`px-3 py-1.5 rounded-[10px] text-[12px] font-semibold border cursor-pointer transition-all inline-flex items-center gap-1.5 ${
+                pendingMyReviewOnly
+                  ? 'bg-[#7957D5] text-white border-[#7957D5] shadow-soft'
+                  : 'bg-[#F8F6FD] text-[#6242BD] border-[#E7DFFC] hover:border-[#7957D5]'
+              }`}
+              title={`แสดงเฉพาะงานที่รอ ${currentUser.fullName} ตรวจ`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>รอฉันตรวจ</span>
+              {pendingMyReviewCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10.5px] font-bold ${
+                    pendingMyReviewOnly ? 'bg-white/25 text-white' : 'bg-[#7957D5] text-white'
+                  }`}
+                >
+                  {pendingMyReviewCount}
+                </span>
+              )}
+            </button>
             {(view === 'monthly' || view === 'board') && (
               <div className="inline-flex items-center p-0.5 rounded-[10px] bg-[#F3F0FA] border border-[#ECE9F3]">
                 <button
@@ -1680,6 +1907,244 @@ export const CreativePage: React.FC = () => {
               );
             })()}
 
+            {/* MULTI-REVIEWER SIGN-OFF PANEL (Content + Leads + Auto-Move Board) */}
+            {(() => {
+              const revs = selectedArtwork.reviewers ?? [];
+              const approvedCount = revs.filter((r) => r.status === 'Approved').length;
+              const changesCount = revs.filter((r) => r.status === 'Changes Requested').length;
+              const pct = revs.length > 0 ? Math.round((approvedCount / revs.length) * 100) : 0;
+
+              return (
+                <div className="p-4 rounded-[12px] bg-white border border-[#E7DFFC] shadow-2xs space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-[14px] font-semibold text-[#28243A] flex items-center gap-1.5">
+                        <UserCheck className="w-4 h-4 text-[#7957D5]" />
+                        การตรวจงานหลายคน (Sign-off · คอนเทนต์ &amp; หัวหน้า)
+                      </h4>
+                      <p className="text-[11.5px] text-[#77738A]">
+                        กด &quot;ขอแก้&quot; ระบบจะย้ายไป <strong>แก้ไขงาน</strong> · กด &quot;ผ่าน&quot; ครบทุกคนจะย้ายไป{' '}
+                        <strong>รอลูกค้าตรวจ</strong> อัตโนมัติ
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {changesCount > 0 && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => handleResubmitReview(selectedArtwork)}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" /> ส่งตรวจรอบใหม่
+                        </Button>
+                      )}
+                      {revs.length > 0 && (
+                        <Badge
+                          tone={
+                            changesCount > 0
+                              ? 'danger'
+                              : approvedCount === revs.length
+                              ? 'success'
+                              : 'purple'
+                          }
+                        >
+                          ผ่านแล้ว {approvedCount} / {revs.length} คน
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  {revs.length > 0 && (
+                    <ProgressBar
+                      value={pct}
+                      color={changesCount > 0 ? '#E87586' : pct === 100 ? '#22A06B' : '#7957D5'}
+                    />
+                  )}
+
+                  {revs.length === 0 ? (
+                    <div className="p-4 rounded-[10px] bg-[#F8F6FD] border border-dashed border-[#D8CFF3] flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-[12.5px] text-[#77738A]">
+                        ยังไม่ได้กำหนดผู้ตรวจสำหรับงานนี้ กดตั้งชุดมาตรฐาน (คอนเทนต์ + หัวหน้า 2 คน) ได้ในคลิกเดียว
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => handleApplyStandardReviewers(selectedArtwork)}
+                      >
+                        <Plus className="w-3.5 h-3.5" /> ใช้ชุดผู้ตรวจมาตรฐาน (3 คน)
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {revs.map((r) => {
+                        const isMe = r.employeeId === currentUser.id;
+                        return (
+                          <div
+                            key={r.id}
+                            className={`p-3 rounded-[10px] border transition-colors space-y-2 ${
+                              r.status === 'Approved'
+                                ? 'bg-[#F2FBF6] border-[#C6EBD7]'
+                                : r.status === 'Changes Requested'
+                                ? 'bg-[#FFF5F7] border-[#F6CBD3]'
+                                : isMe
+                                ? 'bg-[#F8F6FD] border-[#C7B7F5]'
+                                : 'bg-[#FAF9FE] border-[#ECE9F3]'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Badge tone="purple" className="text-[10.5px]">
+                                  {r.roleLabel}
+                                </Badge>
+                                <span className="text-[13px] font-semibold text-[#28243A] truncate">
+                                  {r.name}
+                                </span>
+                                {isMe && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#7957D5] text-white">
+                                    คุณ
+                                  </span>
+                                )}
+                                {r.status === 'Approved' && (
+                                  <Badge tone="success" className="text-[10.5px]">
+                                    <CheckCircle2 className="w-3 h-3" /> ผ่านแล้ว
+                                  </Badge>
+                                )}
+                                {r.status === 'Changes Requested' && (
+                                  <Badge tone="danger" className="text-[10.5px]">
+                                    <AlertCircle className="w-3 h-3" /> ขอแก้ไข
+                                  </Badge>
+                                )}
+                                {r.status === 'Pending' && (
+                                  <Badge tone="warning" className="text-[10.5px]">
+                                    <Clock className="w-3 h-3" /> รอตรวจ
+                                  </Badge>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleSetReviewerStatus(selectedArtwork, r.id, 'Approved')
+                                  }
+                                  className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold cursor-pointer transition-colors ${
+                                    r.status === 'Approved'
+                                      ? 'bg-[#22A06B] text-white'
+                                      : 'bg-white border border-[#C6EBD7] text-[#177A4D] hover:bg-[#E6F7EF]'
+                                  }`}
+                                >
+                                  ✓ ผ่าน
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleSetReviewerStatus(
+                                      selectedArtwork,
+                                      r.id,
+                                      'Changes Requested'
+                                    )
+                                  }
+                                  className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold cursor-pointer transition-colors ${
+                                    r.status === 'Changes Requested'
+                                      ? 'bg-[#E87586] text-white'
+                                      : 'bg-white border border-[#F6CBD3] text-[#D44F64] hover:bg-[#FEF2F4]'
+                                  }`}
+                                >
+                                  ✕ ขอแก้
+                                </button>
+                                {r.status !== 'Pending' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSetReviewerStatus(selectedArtwork, r.id, 'Pending')
+                                    }
+                                    title="รีเซ็ตเป็นรอตรวจ"
+                                    className="p-1.5 rounded-lg text-[#77738A] hover:bg-white cursor-pointer"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveReviewer(selectedArtwork, r.id)}
+                                  title="ลบผู้ตรวจคนนี้"
+                                  className="p-1.5 rounded-lg text-[#A5A1B2] hover:text-[#E87586] cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Quick optional comment box for this reviewer */}
+                            <div className="flex items-center gap-2">
+                              <Input
+                                value={reviewerNoteDrafts[r.id] ?? ''}
+                                onChange={(e) =>
+                                  setReviewerNoteDrafts((prev) => ({
+                                    ...prev,
+                                    [r.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="โน้ตเพิ่มเติมก่อนกด ผ่าน / ขอแก้ (ไม่บังคับ)..."
+                                className="bg-white h-8 text-[12px]"
+                              />
+                              {r.reviewedAt && (
+                                <span className="text-[10.5px] text-[#A5A1B2] shrink-0">
+                                  อัปเดต {r.reviewedAt}
+                                </span>
+                              )}
+                            </div>
+                            {r.note && (
+                              <p className="text-[11.5px] text-[#6242BD] bg-white/80 rounded-md px-2.5 py-1 border border-[#ECE9F3]">
+                                โน้ตล่าสุด: {r.note}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Add Custom Reviewer Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-[#F1EEF7]">
+                    <Select
+                      value={newReviewerRole}
+                      onChange={(e) => setNewReviewerRole(e.target.value)}
+                      className="sm:col-span-4 bg-[#F8F6FD]"
+                    >
+                      <option value="ทีมคอนเทนต์">ทีมคอนเทนต์</option>
+                      <option value="หัวหน้าตรวจ 1">หัวหน้าตรวจ 1</option>
+                      <option value="หัวหน้าตรวจ 2">หัวหน้าตรวจ 2</option>
+                      <option value="AE / ประสานงาน">AE / ประสานงาน</option>
+                      <option value="ผู้ตรวจเพิ่มเติม">ผู้ตรวจเพิ่มเติม</option>
+                    </Select>
+                    <Select
+                      value={newReviewerEmpId}
+                      onChange={(e) => setNewReviewerEmpId(e.target.value)}
+                      className="sm:col-span-6 bg-[#F8F6FD]"
+                    >
+                      <option value="">-- เลือกพนักงานที่จะเพิ่มเป็นผู้ตรวจ --</option>
+                      {db.employees
+                        .filter((e) => e.isActive)
+                        .map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.fullName} ({e.position})
+                          </option>
+                        ))}
+                    </Select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleAddReviewer(selectedArtwork)}
+                      className="sm:col-span-2"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> เพิ่มผู้ตรวจ
+                    </Button>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* BRIEF / TEXT DESIGN + CHECKLIST (Trello Card Style) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {/* Text Design & Brief */}
@@ -1919,93 +2384,34 @@ export const CreativePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Revision History & Feedback */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="space-y-3">
-                <h4 className="text-[14px] font-semibold text-[#28243A]">ประวัติการแก้ไข (Revision History)</h4>
-                <div className="space-y-2">
-                  {selectedArtwork.revisions.map((r) => (
-                    <div
-                      key={r.id}
-                      className="p-3 rounded-[10px] bg-[#F8F6FD] border border-[#F1EEF7] text-[12.5px]"
-                    >
-                      <div className="flex items-center justify-between">
-                        <Badge tone="purple">{r.version}</Badge>
-                        <span className="text-[11px] text-[#A5A1B2]">
-                          {formatDate(r.date)} · {r.designerName}
-                        </span>
-                      </div>
-                      <p className="text-[#28243A] mt-1.5">{r.notes}</p>
+            {/* Revision History */}
+            <div className="space-y-3">
+              <h4 className="text-[14px] font-semibold text-[#28243A]">ประวัติการแก้ไข (Revision History)</h4>
+              <div className="space-y-2">
+                {selectedArtwork.revisions.map((r) => (
+                  <div
+                    key={r.id}
+                    className="p-3 rounded-[10px] bg-[#F8F6FD] border border-[#F1EEF7] text-[12.5px]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <Badge tone="purple">{r.version}</Badge>
+                      <span className="text-[11px] text-[#A5A1B2]">
+                        {formatDate(r.date)} · {r.designerName}
+                      </span>
                     </div>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    value={revNote}
-                    onChange={(e) => setRevNote(e.target.value)}
-                    placeholder="บันทึกรายละเอียดที่แก้ไข..."
-                  />
-                  <Button size="sm" onClick={() => handleLogRevision(selectedArtwork)}>
-                    บันทึก
-                  </Button>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="text-[14px] font-semibold text-[#28243A]">ความคิดเห็นและจุดแก้ไข</h4>
-                <div className="space-y-2 max-h-52 overflow-y-auto">
-                  {selectedArtwork.feedbacks.map((f) => (
-                    <div
-                      key={f.id}
-                      className="p-3 rounded-[10px] border border-[#ECE9F3] text-[12.5px] space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-[#28243A]">{f.author}</span>
-                        <button
-                          onClick={() =>
-                            updateArtwork(selectedArtwork.id, {
-                              feedbacks: selectedArtwork.feedbacks.map((item) =>
-                                item.id === f.id
-                                  ? { ...item, status: item.status === 'Open' ? 'Resolved' : 'Open' }
-                                  : item
-                              ),
-                            })
-                          }
-                          className="cursor-pointer"
-                        >
-                          <Badge tone={statusTone(f.status)}>
-                            <CheckCircle2 className="w-3 h-3" /> {thLabel(f.status)}
-                          </Badge>
-                        </button>
-                      </div>
-                      <p className="text-[#77738A]">{f.comment}</p>
-                      {f.revisionPoints.length > 0 && (
-                        <ul className="list-disc pl-4 text-[11.5px] text-[#6242BD]">
-                          {f.revisionPoints.map((pt, i) => (
-                            <li key={i}>{pt}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="space-y-2 pt-2 border-t border-[#F1EEF7]">
-                  <Input
-                    value={fbComment}
-                    onChange={(e) => setFbComment(e.target.value)}
-                    placeholder="เพิ่มความคิดเห็นจากลูกค้าหรือทีม..."
-                  />
-                  <div className="flex gap-2">
-                    <Input
-                      value={fbPoint}
-                      onChange={(e) => setFbPoint(e.target.value)}
-                      placeholder="จุดที่ต้องแก้ (คั่นด้วยเครื่องหมายจุลภาค)..."
-                    />
-                    <Button size="sm" variant="secondary" onClick={() => handleAddFeedback(selectedArtwork)}>
-                      เพิ่ม
-                    </Button>
+                    <p className="text-[#28243A] mt-1.5">{r.notes}</p>
                   </div>
-                </div>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  value={revNote}
+                  onChange={(e) => setRevNote(e.target.value)}
+                  placeholder="บันทึกรายละเอียดที่แก้ไข..."
+                />
+                <Button size="sm" onClick={() => handleLogRevision(selectedArtwork)}>
+                  บันทึก
+                </Button>
               </div>
             </div>
           </div>
