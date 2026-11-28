@@ -585,8 +585,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
-          <div key={location.pathname} className="animate-page-enter">
+        <main className="flex-1 min-w-0 max-w-full p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
+          <div key={location.pathname} className="animate-page-enter min-w-0 max-w-full">
             {children}
           </div>
         </main>

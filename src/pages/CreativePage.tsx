@@ -1219,7 +1219,10 @@ export const CreativePage: React.FC = () => {
             activeBrand ? 'p-4 border shadow-soft' : ''
           }`}
         >
-          <div className="flex gap-4 overflow-x-auto pb-3 items-start snap-x snap-mandatory sm:snap-none">
+          <div
+            style={{ WebkitOverflowScrolling: 'touch' }}
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-3 items-start w-full max-w-full touch-pan-x snap-x snap-mandatory sm:snap-none"
+          >
           {monthColumns.map((mk) => {
             const items = filteredArtworks.filter((a) => getArtworkMonthKey(a) === mk);
             const doneCount = items.filter((a) => a.status === 'Approved' || a.status === 'Completed').length;
@@ -1457,7 +1460,10 @@ export const CreativePage: React.FC = () => {
 
       {/* WORKFLOW STATUS BOARD VIEW */}
       {view === 'board' && (
-        <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+        <div
+          style={{ WebkitOverflowScrolling: 'touch' }}
+          className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 items-start w-full max-w-full touch-pan-x snap-x snap-mandatory sm:snap-none"
+        >
           {ARTWORK_STATUSES.map((st) => {
             const items = filteredArtworks.filter((a) => a.status === st);
             const isOver = dragOverStage === st;
@@ -1483,7 +1489,7 @@ export const CreativePage: React.FC = () => {
                   setDraggingArtId(null);
                   setDragOverStage(null);
                 }}
-                className={`w-[280px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
+                className={`w-[84vw] sm:w-[280px] shrink-0 snap-start rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
                   isOver
                     ? 'bg-[#F2EDFC] border-[#402D7F] ring-2 ring-[#402D7F]/25'
                     : 'bg-[#F3F0FA]/75 border-[#ECE9F3]'

@@ -358,7 +358,14 @@ export const ProjectsPage: React.FC = () => {
 
       {/* TRELLO DRAG & DROP KANBAN BOARD */}
       {tab === 'kanban' && (
-        <div className="flex gap-4 overflow-x-auto pb-4">
+        <div className="space-y-2 min-w-0 max-w-full">
+          <p className="sm:hidden text-[11px] text-[#77738A] text-center">
+            ← ปัดซ้าย–ขวาเพื่อเลื่อนดูคอลัมน์ทั้งหมด →
+          </p>
+          <div
+            style={{ WebkitOverflowScrolling: 'touch' }}
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 w-full max-w-full touch-pan-x snap-x snap-mandatory sm:snap-none"
+          >
           {TASK_STATUSES.map((st) => {
             const colTasks = filteredTasks.filter((t) => t.status === st);
             const isOver = dragOverStatus === st;
@@ -376,7 +383,7 @@ export const ProjectsPage: React.FC = () => {
                   e.preventDefault();
                   handleDropOnColumn(st);
                 }}
-                className={`w-[286px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
+                className={`w-[84vw] sm:w-[286px] shrink-0 snap-start rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
                   isOver
                     ? 'bg-[#F2EDFC] border-[#402D7F] ring-2 ring-[#402D7F]/25'
                     : 'bg-[#F3F0FA]/80 border-[#ECE9F3]'
@@ -523,6 +530,7 @@ export const ProjectsPage: React.FC = () => {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
