@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "IBM Plex Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Primary Purple */
+  --color-primary: #7957D5;
+  --color-primary-dark: #6242BD;
+  --color-primary-light: #A38AEF;
+
+  /* Pastel Purple */
+  --color-lavender: #C7B7F5;
+  --color-soft-purple: #E7DFFC;
+  --color-light-lavender: #F2EDFC;
+  --color-pale-purple: #F8F6FD;
+
+  /* Backgrounds */
+  --color-bg-main: #F8F7FC;
+  --color-bg-card: #FFFFFF;
+  --color-bg-sidebar: #FFFFFF;
+  --color-bg-secondary: #F3F0FA;
+
+  /* Text */
+  --color-text-primary: #28243A;
+  --color-text-secondary: #77738A;
+  --color-text-muted: #A5A1B2;
+
+  /* Borders */
+  --color-border-default: #ECE9F3;
+  --color-border-soft: #F1EEF7;
+
+  /* Status */
+  --color-status-success: #39B982;
+  --color-status-warning: #E9AC50;
+  --color-status-danger: #E87586;
+  --color-status-info: #6D9CEB;
+}
+
+:root {
+  font-family: "Inter", "IBM Plex Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #28243A;
+  background-color: #F8F7FC;
+}
+
+/* Soft SaaS Shadows */
+.shadow-soft {
+  box-shadow: 0 2px 10px -2px rgba(40, 36, 58, 0.04), 0 1px 3px -1px rgba(121, 87, 213, 0.04);
+}
+
+.shadow-soft-md {
+  box-shadow: 0 6px 20px -4px rgba(40, 36, 58, 0.06), 0 2px 6px -2px rgba(121, 87, 213, 0.06);
+}
+
+.shadow-purple-glow {
+  box-shadow: 0 4px 16px -2px rgba(121, 87, 213, 0.24);
+}
+
+/* Soft Lavender Gradients */
+.bg-gradient-primary {
+  background: linear-gradient(135deg, #7957D5 0%, #A78BFA 100%);
+}
+
+.bg-gradient-soft-lavender {
+  background: linear-gradient(135deg, #9275E8 0%, #C7B7F5 100%);
+}
+
+.bg-gradient-banner {
+  background: linear-gradient(120deg, #F2EDFC 0%, #FFFFFF 65%, #F8F6FD 100%);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #DCD6EB;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C7B7F5;
+}

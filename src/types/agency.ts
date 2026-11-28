@@ -1,0 +1,611 @@
+export type UserRole =
+  | 'Administrator'
+  | 'Management'
+  | 'Department Manager'
+  | 'Employee'
+  | 'Guest / Client';
+
+export type DepartmentName =
+  | 'Graphic Design'
+  | 'Video Production'
+  | 'Website Development'
+  | 'SEO & Content'
+  | 'Account Executive'
+  | 'Marketing'
+  | 'Administration';
+
+export type EmployeeStatus =
+  | 'Working'
+  | 'On Leave'
+  | 'Sick Leave'
+  | 'Personal Leave'
+  | 'Vacation'
+  | 'Resigned';
+
+export interface Employee {
+  id: string;
+  fullName: string;
+  nickname: string;
+  avatarColor: string;
+  position: string;
+  department: DepartmentName;
+  email: string;
+  phone: string;
+  startDate: string;
+  status: EmployeeStatus;
+  role: UserRole;
+  leaveQuota: {
+    sick: number;
+    personal: number;
+    vacation: number;
+  };
+  leaveUsed: {
+    sick: number;
+    personal: number;
+    vacation: number;
+  };
+  isActive: boolean;
+}
+
+export type LeaveType = 'Sick Leave' | 'Personal Leave' | 'Vacation';
+export type LeaveApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface LeaveRequest {
+  id: string;
+  employeeId: string;
+  leaveType: LeaveType;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  documentName?: string;
+  status: LeaveApprovalStatus;
+  approvedBy?: string;
+  createdAt: string;
+}
+
+export type ServiceType =
+  | 'Graphic Design'
+  | 'Video Production'
+  | 'Website Development'
+  | 'SEO'
+  | 'AEO'
+  | 'Digital Marketing';
+
+export interface BrandColor {
+  name: string;
+  hex: string;
+  rgb: string;
+  cmyk: string;
+}
+
+export interface BrandGuideline {
+  primaryColor: BrandColor;
+  secondaryColor: BrandColor;
+  accentColors: BrandColor[];
+  thaiFont: string;
+  englishFont: string;
+  fontWeights: string;
+  brandIdentity: string;
+  toneOfVoice: string;
+  designReferences: string[];
+  designRestrictions: string[];
+}
+
+export interface Client {
+  id: string;
+  companyName: string;
+  brandName: string;
+  logoColor: string;
+  logoUrl?: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  lineContact: string;
+  website: string;
+  serviceTypes: ServiceType[];
+  status: 'Active' | 'Inactive' | 'Archived';
+  monthlyRetainer: number;
+  assignedEmployeeIds?: string[];
+  notes: string;
+  brandGuideline: BrandGuideline;
+  createdAt: string;
+}
+
+export type ProjectStatus = 'Active' | 'Pending' | 'Completed' | 'Delayed';
+
+export interface Project {
+  id: string;
+  name: string;
+  clientId: string;
+  projectType: ServiceType;
+  managerId: string;
+  teamMemberIds: string[];
+  startDate: string;
+  endDate: string;
+  status: ProjectStatus;
+  progress: number;
+  budget: number;
+  description: string;
+}
+
+export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
+export type TaskStatus =
+  | 'Pending'
+  | 'In Progress'
+  | 'Pending Approval'
+  | 'In Revision'
+  | 'Completed'
+  | 'Overdue';
+
+export interface SubtaskItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface TaskComment {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface ApprovalRecord {
+  id: string;
+  action: 'Submitted' | 'Approved' | 'Rejected' | 'Revision Requested';
+  actor: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  projectId: string;
+  clientId: string;
+  assigneeId: string;
+  department: DepartmentName;
+  priority: TaskPriority;
+  status: TaskStatus;
+  startDate: string;
+  deadline: string;
+  dependsOnTaskId?: string;
+  labels?: string[];
+  coverColor?: string;
+  subtasks: SubtaskItem[];
+  comments: TaskComment[];
+  attachments: string[];
+  approvalHistory: ApprovalRecord[];
+}
+
+export type ArtworkStatus =
+  | 'New'
+  | 'Briefing'
+  | 'In Progress'
+  | 'Internal Review'
+  | 'Client Review'
+  | 'Revision'
+  | 'Approved'
+  | 'Completed';
+
+export interface ArtworkRevision {
+  id: string;
+  version: string;
+  date: string;
+  notes: string;
+  designerName: string;
+}
+
+export interface ArtworkFeedback {
+  id: string;
+  author: string;
+  comment: string;
+  revisionPoints: string[];
+  status: 'Open' | 'Resolved';
+  createdAt: string;
+}
+
+export interface Artwork {
+  id: string;
+  name: string;
+  clientId: string;
+  projectId?: string;
+  artworkType: string;
+  description: string;
+  dimensions: string;
+  designerId: string;
+  startDate: string;
+  deadline: string;
+  status: ArtworkStatus;
+  revisionQuota: number;
+  usedRevisions: number;
+  previewGradient: string;
+  referenceFiles: string[];
+  sourceFiles: string[];
+  finalFiles: string[];
+  revisions: ArtworkRevision[];
+  feedbacks: ArtworkFeedback[];
+}
+
+export type ContentCategory =
+  | 'SEO'
+  | 'AEO'
+  | 'Social Media'
+  | 'Content Marketing'
+  | 'Video Content'
+  | 'Campaign'
+  | 'Advertising';
+
+export type ContentWorkflowStatus =
+  | 'Idea'
+  | 'Planning'
+  | 'Writing'
+  | 'Reviewing'
+  | 'Designing'
+  | 'Scheduled'
+  | 'Published';
+
+export interface SheetColumn {
+  id: string;
+  label: string;
+}
+
+export interface ContentItem {
+  id: string;
+  clientId: string;
+  websiteId?: string;
+  topic: string;
+  docTitle?: string;
+  customFields?: Record<string, string>;
+  objective: string;
+  targetAudience: string;
+  targetKeyword: string;
+  category: ContentCategory;
+  contentType: string;
+  platform: string;
+  writerId: string;
+  designerId?: string;
+  publishDate: string;
+  status: ContentWorkflowStatus;
+  articleUrl?: string;
+  lastUpdated?: string;
+  nextReviewDate?: string;
+  updateStatus: 'Up to date' | 'Needs Update' | 'Review Due';
+  updateNotes?: string;
+  metrics: {
+    organicTraffic: number;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    keywordRank: number;
+    aiVisibility: number;
+    socialEngagement: number;
+  };
+}
+
+export type WebsiteHealth = 'Healthy' | 'Warning' | 'Critical' | 'Offline';
+
+export interface WebsiteChecklistItem {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
+export interface WebsiteContentItem {
+  id: string;
+  section: string;
+  status: 'Collected' | 'Partial' | 'Missing';
+  note: string;
+}
+
+export interface Website {
+  id: string;
+  clientId: string;
+  name: string;
+  url: string;
+  websiteType: string;
+  cms: string;
+  responsibleId: string;
+  health: WebsiteHealth;
+  annualArticleTarget?: number;
+  monitor: {
+    isOnline: boolean;
+    httpStatus: number;
+    uptimePercent: number;
+    responseTimeMs: number;
+    sslValidUntil: string;
+    lastDowntime: string;
+  };
+  domain: {
+    domainName: string;
+    registrar: string;
+    registrationDate: string;
+    expirationDate: string;
+    annualCost: number;
+    autoRenewal: boolean;
+  };
+  hosting: {
+    provider: string;
+    packageName: string;
+    serverIp: string;
+    startDate: string;
+    expirationDate: string;
+    cost: number;
+    billingCycle: 'Monthly' | 'Annual';
+    storageUsedGb: number;
+    storageTotalGb: number;
+  };
+  maintenance: {
+    lastInspection: string;
+    nextInspection: string;
+    wpUpdated: boolean;
+    pluginsUpdated: boolean;
+    themeUpdated: boolean;
+    backupStatus: 'Verified' | 'Pending' | 'Failed';
+    securityScore: number;
+    performanceScore: number;
+  };
+  launchChecklist: WebsiteChecklistItem[];
+  contentCollector: WebsiteContentItem[];
+}
+
+export interface AssetItem {
+  id: string;
+  name: string;
+  clientId?: string;
+  projectId?: string;
+  category: 'Logo' | 'Product Image' | 'Brand Guideline' | 'Font' | 'Design Template' | 'Stock Asset' | 'Document';
+  fileType: string;
+  fileSize: string;
+  folder: string;
+  uploadedBy: string;
+  uploadedAt: string;
+  accessLevel: 'Public' | 'Internal' | 'Restricted';
+}
+
+export interface ResourceLicense {
+  id: string;
+  name: string;
+  type: 'Software' | 'Stock Photo' | 'AI Tool';
+  seats: number;
+  monthlyCost: number;
+  expirationDate: string;
+  responsibleId: string;
+  status: 'Active' | 'Expiring Soon';
+}
+
+export interface MeetingActionItem {
+  id: string;
+  title: string;
+  assigneeId: string;
+  deadline: string;
+  convertedTaskId?: string;
+  done: boolean;
+}
+
+export interface Meeting {
+  id: string;
+  topic: string;
+  clientId: string;
+  projectId?: string;
+  participantIds: string[];
+  dateTime: string;
+  location: string;
+  meetingLink: string;
+  notes: string;
+  discussionPoints: string[];
+  clientRequirements: string[];
+  aiSummary: string;
+  actionItems: MeetingActionItem[];
+  attachments: string[];
+}
+
+export type SubscriptionCategory =
+  | 'Software'
+  | 'Design Tools'
+  | 'Video Editing Tools'
+  | 'AI Tools'
+  | 'Hosting'
+  | 'Domain'
+  | 'Cloud Storage'
+  | 'Marketing Tools'
+  | 'SEO Tools'
+  | 'Other Services';
+
+export interface Subscription {
+  id: string;
+  serviceName: string;
+  category: SubscriptionCategory;
+  provider: string;
+  serviceUrl: string;
+  scope: 'Company' | 'Client';
+  clientId?: string;
+  accountEmail: string;
+  responsibleId: string;
+  status: 'Active' | 'Expiring Soon' | 'Unused' | 'Cancelled';
+  packageName: string;
+  price: number;
+  billingCycle: 'Monthly' | 'Annual';
+  startDate: string;
+  expirationDate: string;
+  renewalDate: string;
+  autoRenewal: boolean;
+  paymentMethod: string;
+  notes: string;
+}
+
+export type NotificationType =
+  | 'New Task Assignment'
+  | 'Task Status Change'
+  | 'Mention & Comment'
+  | 'Upcoming Deadline'
+  | 'Overdue Task'
+  | 'New Client Feedback'
+  | 'Revision Request'
+  | 'Task Approval'
+  | 'Leave Request'
+  | 'Leave Approval'
+  | 'Domain Expiration'
+  | 'Hosting Expiration'
+  | 'Subscription Renewal'
+  | 'New Meeting'
+  | 'Automation Event'
+  | 'System Alert';
+
+export type NotificationPriority = 'Low' | 'Normal' | 'High' | 'Urgent';
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  priority?: NotificationPriority;
+  title: string;
+  message: string;
+  channel: 'In-app' | 'Web Push' | 'Email' | 'LINE';
+  isRead: boolean;
+  isArchived?: boolean;
+  dedupeKey?: string;
+  recipientIds?: string[];
+  clientId?: string;
+  sourceModule?: string;
+  sourceId?: string;
+  link: string;
+  createdAt: string;
+}
+
+// FEATURE 3: CENTRALIZED APPROVAL AUDIT
+export type ApprovalEntityType = 'Task' | 'Artwork' | 'Content' | 'Leave';
+export type ApprovalDecision = 'Approved' | 'Rejected' | 'Revision Requested';
+
+export interface ApprovalAuditRecord {
+  id: string;
+  entityType: ApprovalEntityType;
+  entityId: string;
+  entityTitle: string;
+  clientId?: string;
+  requesterId?: string;
+  reviewerId: string;
+  reviewerName: string;
+  decision: ApprovalDecision;
+  comment: string;
+  link: string;
+  createdAt: string;
+}
+
+// FEATURE 4: RECURRING TASKS & AUTOMATION
+export type RecurrenceFrequency = 'Daily' | 'Weekly' | 'Monthly' | 'Yearly' | 'Custom';
+
+export interface RecurringTaskRule {
+  id: string;
+  title: string;
+  description: string;
+  projectId: string;
+  clientId: string;
+  assigneeId: string;
+  department: DepartmentName;
+  priority: TaskPriority;
+  frequency: RecurrenceFrequency;
+  intervalDays: number;
+  weekdays: number[]; // 0=Sun..6=Sat
+  startDate: string;
+  endDate?: string;
+  maxOccurrences?: number;
+  occurrencesGenerated: number;
+  lastGeneratedDate?: string;
+  nextRunDate: string;
+  isActive: boolean;
+}
+
+export type AutomationTriggerType =
+  | 'task_overdue'
+  | 'task_approved'
+  | 'employee_joined'
+  | 'recurring_due'
+  | 'domain_expiring'
+  | 'task_assigned';
+
+export type AutomationActionType =
+  | 'notify_assignee_and_manager'
+  | 'create_onboarding_tasks'
+  | 'update_task_status'
+  | 'generate_recurring_task'
+  | 'notify_responsible';
+
+export interface AutomationRule {
+  id: string;
+  name: string;
+  description: string;
+  triggerType: AutomationTriggerType;
+  conditionLabel: string;
+  conditionThresholdDays?: number;
+  actionType: AutomationActionType;
+  actionLabel: string;
+  isEnabled: boolean;
+  runCount: number;
+  lastRunAt?: string;
+}
+
+export interface AutomationExecutionLog {
+  id: string;
+  ruleId: string;
+  ruleName: string;
+  triggerEvent: string;
+  status: 'Success' | 'Skipped' | 'Failed';
+  summary: string;
+  errorMessage?: string;
+  retryCount: number;
+  executedAt: string;
+}
+
+// FEATURE 5: TIME TRACKING & WORKLOAD ANALYTICS
+export interface TimeEntry {
+  id: string;
+  employeeId: string;
+  taskId?: string;
+  projectId?: string;
+  clientId?: string;
+  startTime: string; // ISO string
+  endTime: string; // ISO string
+  durationMinutes: number;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActiveTimerState {
+  employeeId: string;
+  taskId?: string;
+  projectId?: string;
+  clientId?: string;
+  description: string;
+  startedAt: number; // epoch ms of current active segment
+  accumulatedSeconds: number;
+  isPaused: boolean;
+}
+
+export interface NotificationPreference {
+  channel: 'In-app' | 'Web Push' | 'Email' | 'LINE';
+  enabled: boolean;
+  schedule: string;
+  configValue?: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  actor: string;
+  action: string;
+  module: string;
+  target: string;
+  createdAt: string;
+}
+
+export interface SystemSettings {
+  companyName: string;
+  companyTagline: string;
+  timezone: string;
+  currency: string;
+  lineNotifyToken: string;
+  workCategories: string[];
+  leaveCategories: string[];
+}
