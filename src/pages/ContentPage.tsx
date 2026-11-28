@@ -887,12 +887,12 @@ export const ContentPage: React.FC = () => {
             { id: 'calendar', label: 'ปฏิทินเผยแพร่' },
           ]}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-52">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
+          <div className="relative w-full sm:w-52">
             <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาหัวข้อ / คีย์เวิร์ด..." className="pl-8" />
           </div>
-          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-36">
+          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full sm:w-36">
             <option value="All">ทุกสถานะ</option>
             {WORKFLOW_STAGES.map((st) => <option key={st.value} value={st.value}>{st.label}</option>)}
           </Select>

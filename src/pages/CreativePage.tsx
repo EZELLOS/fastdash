@@ -1654,16 +1654,16 @@ export const CreativePage: React.FC = () => {
 
             {/* Top control bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3]">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-[12.5px] font-medium text-[#77738A]">สถานะงาน:</span>
+              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-2 flex-1 sm:flex-none">
+                  <span className="text-[12.5px] font-medium text-[#77738A] shrink-0">สถานะงาน:</span>
                   <Select
                     value={selectedArtwork.status}
                     onChange={(e) => {
                       updateArtwork(selectedArtwork.id, { status: e.target.value as ArtworkStatus });
                       pushToast('อัปเดตสถานะงานแล้ว', thLabel(e.target.value));
                     }}
-                    className="w-40 bg-white"
+                    className="w-full sm:w-40 bg-white"
                   >
                     {ARTWORK_STATUSES.map((st) => (
                       <option key={st} value={st}>
@@ -1672,8 +1672,8 @@ export const CreativePage: React.FC = () => {
                     ))}
                   </Select>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[12.5px] font-medium text-[#77738A]">เดือน:</span>
+                <div className="flex items-center gap-2 flex-1 sm:flex-none">
+                  <span className="text-[12.5px] font-medium text-[#77738A] shrink-0">เดือน:</span>
                   <Input
                     type="month"
                     value={getArtworkMonthKey(selectedArtwork)}
@@ -1682,7 +1682,7 @@ export const CreativePage: React.FC = () => {
                       updateArtwork(selectedArtwork.id, { monthKey: e.target.value });
                       pushToast('เปลี่ยนเดือนของงานแล้ว', formatMonthLabel(e.target.value, true));
                     }}
-                    className="w-40 bg-white"
+                    className="w-full sm:w-40 bg-white"
                   />
                 </div>
               </div>

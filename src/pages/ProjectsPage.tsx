@@ -306,7 +306,7 @@ export const ProjectsPage: React.FC = () => {
               { id: 'timeline', label: 'ไทม์ไลน์ (Gantt)' },
             ]}
           />
-          <Select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className="w-64">
+          <Select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className="w-full sm:w-64">
             <option value="All">ทุกโปรเจกต์ ({db.tasks.length} งาน)</option>
             {db.projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>

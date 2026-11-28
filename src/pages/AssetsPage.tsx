@@ -147,7 +147,7 @@ export const AssetsPage: React.FC = () => {
               <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อไฟล์หรือโฟลเดอร์..." className="pl-8" />
             </div>
-            <Select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="w-48">
+            <Select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="w-full sm:w-48">
               <option value="All">ทุกโฟลเดอร์และลูกค้า</option>
               {db.clients.map((c) => <option key={c.id} value={c.id}>{c.brandName}</option>)}
             </Select>

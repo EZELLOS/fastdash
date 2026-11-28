@@ -209,12 +209,12 @@ export const EmployeesPage: React.FC = () => {
           ]}
         />
         {tab === 'directory' && (
-          <div className="flex items-center gap-2">
-            <div className="relative w-56">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-56">
               <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อหรือตำแหน่ง..." className="pl-8" />
             </div>
-            <Select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="w-44">
+            <Select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="w-full sm:w-44">
               <option value="All">ทุกแผนก</option>
               {DEPARTMENTS.map((d) => (
                 <option key={d} value={d}>{thLabel(d)}</option>

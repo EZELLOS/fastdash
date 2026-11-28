@@ -515,14 +515,14 @@ export const MonthlyTimelinePlanner: React.FC<MonthlyTimelinePlannerProps> = ({
       {/* Control Toolbar (hidden when printing) */}
       <Card className="p-4 space-y-3 no-print">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-44">
+          <div className="flex flex-wrap items-end gap-3 w-full sm:w-auto">
+            <div className="w-full sm:w-44">
               <FieldLabel label="เลือกเดือน / ปี">
                 <Input type="month" value={monthKey} onChange={(e) => onMonthChange(e.target.value)} />
               </FieldLabel>
             </div>
 
-            <div className="w-72">
+            <div className="w-full sm:w-72">
               <FieldLabel label="ข้อความใต้หัวข้อบนใบ Timeline">
                 <Input
                   value={subtitle}

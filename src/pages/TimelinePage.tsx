@@ -41,8 +41,8 @@ export const TimelinePage: React.FC = () => {
           title="แพลน Timeline รายเดือน"
           description="เลือกแบรนด์ลูกค้าเพื่อวางแผนคอนเทนต์และงานรายเดือนแบบ Gantt Timeline พร้อมพิมพ์ A4 แนวนอน"
           actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-52">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-52">
                 <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
                 <Input
                   value={search}
@@ -55,7 +55,7 @@ export const TimelinePage: React.FC = () => {
                 type="month"
                 value={monthKey}
                 onChange={(e) => setMonthKey(e.target.value)}
-                className="w-40"
+                className="w-full sm:w-40"
               />
             </div>
           }
@@ -199,7 +199,7 @@ export const TimelinePage: React.FC = () => {
           <Select
             value={activeClient.id}
             onChange={(e) => navigate(`/timeline/${e.target.value}`)}
-            className="w-48 bg-white"
+            className="w-full sm:w-48 bg-white"
           >
             {accessibleClients.map((c) => (
               <option key={c.id} value={c.id}>

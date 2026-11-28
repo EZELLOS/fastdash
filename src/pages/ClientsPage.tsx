@@ -232,12 +232,12 @@ export const ClientsPage: React.FC = () => {
           <Search className="w-4 h-4 text-[#A5A1B2] absolute left-3 top-2.5" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อแบรนด์ บริษัท หรือผู้ติดต่อ..." className="pl-9" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)} className="w-48">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <Select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)} className="w-full sm:w-48">
             <option value="All">ทุกประเภทบริการ</option>
             {SERVICE_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
-          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-36">
+          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full sm:w-36">
             <option value="All">ทุกสถานะ</option>
             <option value="Active">ใช้งานอยู่</option>
             <option value="Inactive">ไม่ใช้งาน</option>

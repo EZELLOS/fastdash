@@ -479,7 +479,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 liquid-glass-popover rounded-[16px] overflow-hidden z-40">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] liquid-glass-popover rounded-[16px] overflow-hidden z-40 animate-popover-in">
                   <div className="px-4 py-3 border-b border-[#F1EEF7] flex items-center justify-between bg-[#F8F6FD]/60">
                     <span className="text-[13px] font-semibold text-[#28243A]">การแจ้งเตือน ({unreadCount})</span>
                     <button

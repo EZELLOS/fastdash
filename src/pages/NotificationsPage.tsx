@@ -108,11 +108,11 @@ export const NotificationsPage: React.FC = () => {
         {tab !== 'settings' && (
           <div className="flex flex-wrap items-center gap-2">
             <Filter className="w-4 h-4 text-[#A5A1B2] hidden sm:block" />
-            <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-48">
+            <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-full sm:w-48">
               <option value="All">ทุกประเภทการแจ้งเตือน</option>
               {typesAvailable.map((t) => <option key={t} value={t}>{t}</option>)}
             </Select>
-            <Select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="w-36">
+            <Select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="w-full sm:w-36">
               <option value="All">ทุกระดับความสำคัญ</option>
               <option value="Urgent">เร่งด่วน</option>
               <option value="High">สูง</option>

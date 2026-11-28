@@ -219,12 +219,12 @@ export const PageHeader: React.FC<{
   description?: string;
   actions?: React.ReactNode;
 }> = ({ title, description, actions }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-    <div>
-      <h1 className="text-[24px] font-bold tracking-tight text-[#28243A] leading-tight">{title}</h1>
-      {description && <p className="text-[13px] text-[#77738A] mt-1">{description}</p>}
+  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 min-w-0">
+    <div className="min-w-0">
+      <h1 className="text-[20px] sm:text-[24px] font-bold tracking-tight text-[#28243A] leading-tight break-words">{title}</h1>
+      {description && <p className="text-[12.5px] sm:text-[13px] text-[#77738A] mt-1 leading-relaxed">{description}</p>}
     </div>
-    {actions && <div className="flex items-center flex-wrap gap-2">{actions}</div>}
+    {actions && <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">{actions}</div>}
   </div>
 );
 

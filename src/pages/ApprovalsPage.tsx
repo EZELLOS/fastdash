@@ -199,7 +199,7 @@ export const ApprovalsPage: React.FC = () => {
             { id: 'history', label: 'ประวัติการอนุมัติ (Audit Trail)', count: visibleHistory.length },
           ]}
         />
-        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-48">
+        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-full sm:w-48">
           <option value="All">ทุกประเภทคำขอ</option>
           <option value="Task">งาน (Task)</option>
           <option value="Artwork">งานกราฟิก</option>
