@@ -21,6 +21,7 @@ import { TimeTrackingPage } from '@/pages/TimeTrackingPage';
 import { TeamAvailabilityPage } from '@/pages/TeamAvailabilityPage';
 import { ClientPortalPage } from '@/pages/ClientPortalPage';
 import { TimelinePage } from '@/pages/TimelinePage';
+import { CredentialsPage } from '@/pages/CredentialsPage';
 
 export const App: React.FC = () => {
   return (
@@ -50,6 +51,7 @@ export const App: React.FC = () => {
                   <Route path="/assets" element={<AssetsPage />} />
                   <Route path="/meetings" element={<MeetingsPage />} />
                   <Route path="/subscriptions" element={<SubscriptionsPage />} />
+                  <Route path="/credentials" element={<CredentialsPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/approvals" element={<ApprovalsPage />} />

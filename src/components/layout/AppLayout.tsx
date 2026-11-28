@@ -12,6 +12,7 @@ import {
   HardDrive,
   Video,
   CreditCard,
+  KeyRound,
   Bell,
   Settings,
   Search,
@@ -67,6 +68,7 @@ const NAV_GROUPS = [
       { to: '/employees', label: 'พนักงานและการลา', icon: Users },
       { to: '/meetings', label: 'การประชุมและสรุปงาน', icon: Video },
       { to: '/subscriptions', label: 'จัดการแพ็กเกจรายเดือน', icon: CreditCard },
+      { to: '/credentials', label: 'บัญชีและรหัสผ่าน', icon: KeyRound },
       { to: '/notifications', label: 'ศูนย์แจ้งเตือน', icon: Bell },
       { to: '/settings', label: 'ตั้งค่าระบบ', icon: Settings },
     ],
@@ -89,6 +91,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/assets': 'คลังไฟล์และเครื่องมือ',
   '/meetings': 'การประชุมและสรุปงาน',
   '/subscriptions': 'จัดการแพ็กเกจรายเดือน',
+  '/credentials': 'บัญชีและรหัสผ่าน',
   '/notifications': 'ศูนย์แจ้งเตือน',
   '/settings': 'ตั้งค่าระบบ',
 };

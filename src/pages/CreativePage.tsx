@@ -22,6 +22,9 @@ import {
   ZoomIn,
   Link2,
   ExternalLink,
+  LayoutGrid,
+  LayoutList,
+  ImagePlus,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -164,11 +167,24 @@ export const CreativePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [view, setView] = useState('monthly');
+  const [cardLayout, setCardLayout] = useState<'compact' | 'cover'>('compact');
   const [clientFilter, setClientFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedArtworkId, setSelectedArtworkId] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [hoverPreview, setHoverPreview] = useState<{ url: string; title: string; x: number; y: number } | null>(null);
+  const [bgModalOpen, setBgModalOpen] = useState(false);
+
+  // Per-client custom board background images (persisted in localStorage)
+  const [clientBoardBgs, setClientBoardBgs] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem('fastdash_creative_board_bg_v1');
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
 
   // Extra month columns created by user (persisted in localStorage)
   const [customMonths, setCustomMonths] = useState<string[]>(() => {
@@ -221,6 +237,7 @@ export const CreativePage: React.FC = () => {
   const latestUploadRef = useRef<HTMLInputElement | null>(null);
   const prevUploadRef = useRef<HTMLInputElement | null>(null);
   const createUploadRef = useRef<HTMLInputElement | null>(null);
+  const boardBgUploadRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -299,6 +316,40 @@ export const CreativePage: React.FC = () => {
       pushToast('อัปโหลดรูปไม่สำเร็จ', 'กรุณาเลือกไฟล์ JPG, PNG หรือ WebP', 'warning');
     }
     e.target.value = '';
+  };
+
+  const handleUploadBoardBg = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || clientFilter === 'All') return;
+    try {
+      const dataUrl = await compressArtworkImage(file, 1280, 0.72);
+      const next = { ...clientBoardBgs, [clientFilter]: dataUrl };
+      setClientBoardBgs(next);
+      try {
+        localStorage.setItem('fastdash_creative_board_bg_v1', JSON.stringify(next));
+      } catch {
+        // ignore quota error
+      }
+      setBgModalOpen(false);
+      pushToast('เปลี่ยนภาพพื้นหลังบอร์ดลูกค้าแล้ว');
+    } catch {
+      pushToast('อัปโหลดภาพพื้นหลังไม่สำเร็จ', 'กรุณาเลือกไฟล์ JPG, PNG หรือ WebP', 'warning');
+    }
+  };
+
+  const handleClearBoardBg = () => {
+    if (clientFilter === 'All') return;
+    const next = { ...clientBoardBgs };
+    delete next[clientFilter];
+    setClientBoardBgs(next);
+    try {
+      localStorage.setItem('fastdash_creative_board_bg_v1', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    setBgModalOpen(false);
+    pushToast('ล้างภาพพื้นหลังบอร์ดแล้ว', 'กลับไปใช้ธีมสีแบรนด์อัตโนมัติ');
   };
 
   const handleUploadVersionImage = async (
@@ -597,105 +648,185 @@ export const CreativePage: React.FC = () => {
       (art.sourceLinks?.length ?? 0) +
       art.finalFiles.length;
 
+    const prevVers = getPreviousVersions(art);
+    const latestCardImg = art.imageUrl || prevVers[prevVers.length - 1]?.imageUrl;
+    const brandColor = client?.logoColor ?? '#7957D5';
+
     return (
       <div
         key={art.id}
         draggable
-        onDragStart={() => setDraggingArtId(art.id)}
+        onDragStart={() => {
+          setHoverPreview(null);
+          setDraggingArtId(art.id);
+        }}
         onDragEnd={() => {
           setDraggingArtId(null);
           setDragOverStage(null);
           setDragOverMonth(null);
         }}
         onClick={() => setSelectedArtworkId(art.id)}
-        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#7957D5] overflow-hidden cursor-grab active:cursor-grabbing transition-all ${
+        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#7957D5] overflow-hidden cursor-grab active:cursor-grabbing transition-all group/card ${
           isDragging ? 'opacity-45 scale-[0.98]' : ''
         }`}
       >
-        {/* Trello Visual Card Cover: Real uploaded image or compact gradient header */}
-        {art.imageUrl ? (
-          <div className="relative h-36 bg-[#1A1626] overflow-hidden">
-            <img src={art.imageUrl} alt={art.name} className="w-full h-full object-cover" />
-            <div className="absolute inset-x-0 top-0 p-2 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent">
-              <span className="text-[10px] font-semibold bg-black/45 text-white backdrop-blur-xs px-2 py-0.5 rounded-full">
-                {client?.brandName}
-              </span>
-              <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
-                {thLabel(art.status)}
-              </Badge>
+        {/* COMPACT THUMBNAIL MODE (Auto-pulls latest uploaded image + Hover Zoom Preview) */}
+        {cardLayout === 'compact' ? (
+          <>
+            {/* Thin 3.5px Brand Color Accent Strip */}
+            <div style={{ backgroundColor: brandColor }} className="h-[3.5px] w-full" />
+            <div className="p-2.5 space-y-2">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {clientFilter === 'All' && client && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#77738A] bg-[#F8F6FD] px-1.5 py-0.5 rounded">
+                        <span
+                          style={{ backgroundColor: brandColor }}
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                        />
+                        <span className="truncate max-w-[92px]">{client.brandName}</span>
+                      </span>
+                    )}
+                    <Badge tone={statusTone(art.status)} className="text-[9.5px] px-1.5 py-0">
+                      {thLabel(art.status)}
+                    </Badge>
+                  </div>
+                  <p className="text-[12.5px] font-semibold text-[#28243A] leading-snug line-clamp-2">
+                    {art.name}
+                  </p>
+                </div>
+
+                {/* Auto-pulled 58x58 Thumbnail (only shown when an image has been uploaded in the artwork) */}
+                {latestCardImg && (
+                  <div
+                    onMouseEnter={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setHoverPreview({
+                        url: latestCardImg,
+                        title: art.name,
+                        x: rect.right,
+                        y: rect.top,
+                      });
+                    }}
+                    onMouseLeave={() => setHoverPreview(null)}
+                    className="w-[58px] h-[58px] rounded-[9px] overflow-hidden border border-[#ECE9F3] bg-[#181523] shrink-0"
+                  >
+                    <img src={latestCardImg} alt={art.name} className="w-full h-full object-cover" />
+                  </div>
+                )}
+              </div>
+
+              {art.textDesign?.trim() && (
+                <p className="text-[10.5px] text-[#77738A] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-1 border border-[#F1EEF7]">
+                  {art.textDesign}
+                </p>
+              )}
             </div>
-          </div>
+          </>
         ) : (
-          <div
-            style={{ background: art.previewGradient }}
-            className="h-11 px-3 py-1.5 flex items-center justify-between text-white"
-          >
-            <span className="text-[10.5px] font-semibold bg-black/20 backdrop-blur-xs px-2 py-0.5 rounded-full truncate max-w-[130px]">
-              {client?.brandName}
-            </span>
-            <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
-              {thLabel(art.status)}
-            </Badge>
-          </div>
+          /* COVER MODE (Full-width cover image auto-pulled from latest upload) */
+          <>
+            {latestCardImg ? (
+              <div className="relative h-36 bg-[#1A1626] overflow-hidden">
+                <img src={latestCardImg} alt={art.name} className="w-full h-full object-cover" />
+                <div className="absolute inset-x-0 top-0 p-2 flex items-center justify-between bg-gradient-to-b from-black/55 to-transparent">
+                  <span className="text-[10px] font-semibold bg-black/45 text-white backdrop-blur-xs px-2 py-0.5 rounded-full">
+                    {client?.brandName}
+                  </span>
+                  <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
+                    {thLabel(art.status)}
+                  </Badge>
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{ background: art.previewGradient }}
+                className="h-11 px-3 py-1.5 flex items-center justify-between text-white"
+              >
+                <span className="text-[10.5px] font-semibold bg-black/20 backdrop-blur-xs px-2 py-0.5 rounded-full truncate max-w-[130px]">
+                  {client?.brandName}
+                </span>
+                <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
+                  {thLabel(art.status)}
+                </Badge>
+              </div>
+            )}
+            <div className="p-3 pb-2 space-y-2">
+              <p className="text-[13px] font-semibold text-[#28243A] leading-snug line-clamp-2">{art.name}</p>
+              {art.textDesign?.trim() && (
+                <p className="text-[11px] text-[#77738A] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-2 border border-[#F1EEF7]">
+                  {art.textDesign}
+                </p>
+              )}
+            </div>
+          </>
         )}
 
-        <div className="p-3 space-y-2">
-          <p className="text-[13px] font-semibold text-[#28243A] leading-snug line-clamp-2">{art.name}</p>
-
-          {art.textDesign?.trim() && (
-            <p className="text-[11px] text-[#77738A] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-2 border border-[#F1EEF7]">
-              {art.textDesign}
-            </p>
-          )}
-
-          {/* Trello-style footer indicators: Brief icon, Checklist badge, Attachments, Designer */}
-          <div className="flex items-center justify-between pt-1.5 border-t border-[#F1EEF7] gap-2">
-            <div className="flex items-center gap-2 flex-wrap text-[11px] text-[#77738A]">
-              {hasBrief && (
-                <span title="มีข้อความบรีฟ / Text Design" className="text-[#7957D5]">
-                  <AlignLeft className="w-3.5 h-3.5" />
-                </span>
-              )}
-              {checklist.length > 0 && (
-                <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-semibold ${
-                    allChecksDone
-                      ? 'bg-[#E6F7EF] text-[#177A4D]'
-                      : 'bg-[#F3F0FA] text-[#6242BD]'
-                  }`}
-                >
-                  <CheckSquare className="w-3 h-3" />
-                  {doneChecks}/{checklist.length}
-                </span>
-              )}
-              {attachmentCount > 0 && (
-                <span className="inline-flex items-center gap-0.5 text-[#77738A]">
-                  <Paperclip className="w-3 h-3" /> {attachmentCount}
-                </span>
-              )}
-              {art.feedbacks.length > 0 && (
-                <span className="inline-flex items-center gap-0.5 text-[#77738A]">
-                  <MessageSquare className="w-3 h-3" /> {art.feedbacks.length}
-                </span>
-              )}
-              {showMonth && (
-                <span className="text-[10.5px] text-[#A5A1B2]">{formatMonthLabel(getArtworkMonthKey(art))}</span>
-              )}
-            </div>
-            {designer && <Avatar name={designer.fullName} color={designer.avatarColor} size="xs" />}
+        {/* Shared Trello-style Footer Indicators */}
+        <div className="px-2.5 pb-2.5 pt-1.5 border-t border-[#F1EEF7] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 flex-wrap text-[11px] text-[#77738A]">
+            {hasBrief && (
+              <span title="มีข้อความบรีฟ / Text Design" className="text-[#7957D5]">
+                <AlignLeft className="w-3.5 h-3.5" />
+              </span>
+            )}
+            {checklist.length > 0 && (
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-semibold ${
+                  allChecksDone
+                    ? 'bg-[#E6F7EF] text-[#177A4D]'
+                    : 'bg-[#F3F0FA] text-[#6242BD]'
+                }`}
+              >
+                <CheckSquare className="w-3 h-3" />
+                {doneChecks}/{checklist.length}
+              </span>
+            )}
+            {attachmentCount > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-[#77738A]">
+                <Paperclip className="w-3 h-3" /> {attachmentCount}
+              </span>
+            )}
+            {art.feedbacks.length > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-[#77738A]">
+                <MessageSquare className="w-3 h-3" /> {art.feedbacks.length}
+              </span>
+            )}
+            {showMonth && (
+              <span className="text-[10.5px] text-[#A5A1B2]">{formatMonthLabel(getArtworkMonthKey(art))}</span>
+            )}
           </div>
+          {designer && <Avatar name={designer.fullName} color={designer.avatarColor} size="xs" />}
         </div>
       </div>
     );
   };
 
+  const activeBrand = clientFilter !== 'All' ? db.clients.find((c) => c.id === clientFilter) ?? null : null;
+  const activeBoardBg = activeBrand ? clientBoardBgs[activeBrand.id] : undefined;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Hidden input for Per-Client Board Wallpaper */}
+      <input
+        ref={boardBgUploadRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleUploadBoardBg}
+      />
+
       <PageHeader
         title="จัดการงานกราฟิกและครีเอทีฟ"
         description="จัดการบอร์ดงานกราฟิกรายเดือน อัปโหลดรูปตรวจเวอร์ชัน ใส่ข้อความ Text Design และเช็กลิสต์ส่งงาน"
         actions={
           <div className="flex items-center gap-2">
+            {activeBrand && view === 'monthly' && (
+              <Button variant="outline" onClick={() => setBgModalOpen(true)} title={`ตั้งค่าพื้นหลังบอร์ดของ ${activeBrand.brandName}`}>
+                <ImagePlus className="w-4 h-4" /> พื้นหลังบอร์ด
+              </Button>
+            )}
             {view === 'monthly' && (
               <Button variant="outline" onClick={() => setAddingMonthOpen(true)}>
                 <Calendar className="w-4 h-4" /> เพิ่มเดือน
@@ -720,14 +851,44 @@ export const CreativePage: React.FC = () => {
               { id: 'revisions', label: 'ติดตามโควตาแก้ไข' },
             ]}
           />
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหางานหรือข้อความบนภาพ..."
-              className="pl-8"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            {(view === 'monthly' || view === 'board') && (
+              <div className="inline-flex items-center p-0.5 rounded-[10px] bg-[#F3F0FA] border border-[#ECE9F3]">
+                <button
+                  type="button"
+                  onClick={() => setCardLayout('compact')}
+                  className={`px-2.5 py-1 rounded-[8px] text-[11.5px] font-medium flex items-center gap-1 cursor-pointer transition-all ${
+                    cardLayout === 'compact'
+                      ? 'bg-white text-[#6242BD] shadow-2xs'
+                      : 'text-[#77738A] hover:text-[#28243A]'
+                  }`}
+                  title="แสดงรูปย่อข้างชื่อ + ชี้เมาส์เพื่อขยายดู"
+                >
+                  <LayoutList className="w-3.5 h-3.5" /> กะทัดรัด
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCardLayout('cover')}
+                  className={`px-2.5 py-1 rounded-[8px] text-[11.5px] font-medium flex items-center gap-1 cursor-pointer transition-all ${
+                    cardLayout === 'cover'
+                      ? 'bg-white text-[#6242BD] shadow-2xs'
+                      : 'text-[#77738A] hover:text-[#28243A]'
+                  }`}
+                  title="แสดงภาพปกใหญ่เต็มการ์ด"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" /> ภาพปกใหญ่
+                </button>
+              </div>
+            )}
+            <div className="relative w-56">
+              <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="ค้นหางานหรือข้อความบนภาพ..."
+                className="pl-8"
+              />
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pt-1">
@@ -743,16 +904,26 @@ export const CreativePage: React.FC = () => {
           </button>
           {accessibleClients.map((c) => {
             const count = db.artworks.filter((a) => a.clientId === c.id).length;
+            const isSelected = clientFilter === c.id;
             return (
               <button
                 key={c.id}
                 onClick={() => setClientFilter(c.id)}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors whitespace-nowrap ${
-                  clientFilter === c.id
-                    ? 'bg-[#7957D5] text-white border-[#7957D5]'
+                style={
+                  isSelected
+                    ? { backgroundColor: c.logoColor, borderColor: c.logoColor }
+                    : undefined
+                }
+                className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  isSelected
+                    ? 'text-white shadow-soft'
                     : 'bg-white text-[#28243A] border-[#ECE9F3] hover:border-[#C7B7F5]'
                 }`}
               >
+                <span
+                  style={{ backgroundColor: isSelected ? '#FFFFFF' : c.logoColor }}
+                  className="w-2 h-2 rounded-full shrink-0"
+                />
                 {c.brandName} ({count})
               </button>
             );
@@ -760,9 +931,28 @@ export const CreativePage: React.FC = () => {
         </div>
       </Card>
 
-      {/* MONTHLY TRELLO BOARD VIEW */}
+      {/* MONTHLY TRELLO BOARD VIEW (With Per-Client Brand Theme & Custom Background Wallpaper!) */}
       {view === 'monthly' && (
-        <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+        <div
+          style={
+            activeBrand
+              ? activeBoardBg
+                ? {
+                    backgroundImage: `linear-gradient(rgba(22, 18, 34, 0.42), rgba(22, 18, 34, 0.52)), url(${activeBoardBg})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }
+                : {
+                    background: `linear-gradient(135deg, ${activeBrand.logoColor}22 0%, #F8F7FC 52%, ${activeBrand.logoColor}18 100%)`,
+                    borderColor: `${activeBrand.logoColor}44`,
+                  }
+              : undefined
+          }
+          className={`rounded-[18px] transition-all ${
+            activeBrand ? 'p-4 border shadow-soft' : ''
+          }`}
+        >
+          <div className="flex gap-4 overflow-x-auto pb-3 items-start">
           {monthColumns.map((mk) => {
             const items = filteredArtworks.filter((a) => getArtworkMonthKey(a) === mk);
             const doneCount = items.filter((a) => a.status === 'Approved' || a.status === 'Completed').length;
@@ -792,7 +982,9 @@ export const CreativePage: React.FC = () => {
                 className={`w-[292px] shrink-0 rounded-[14px] p-3 border transition-all flex flex-col gap-2.5 ${
                   isOver
                     ? 'bg-[#F2EDFC] border-[#7957D5] ring-2 ring-[#7957D5]/25'
-                    : 'bg-[#F3F0FA]/80 border-[#ECE9F3]'
+                    : activeBoardBg
+                    ? 'bg-white/88 backdrop-blur-md border-white/60 shadow-soft-md'
+                    : 'bg-[#F3F0FA]/85 border-[#ECE9F3]'
                 }`}
               >
                 <div className="flex items-center justify-between px-1">
@@ -878,10 +1070,15 @@ export const CreativePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setAddingMonthOpen(true)}
-            className="w-[240px] shrink-0 rounded-[14px] p-4 border-2 border-dashed border-[#D8CFF3] bg-white/60 hover:bg-[#F8F6FD] hover:border-[#7957D5] text-[#6242BD] font-semibold text-[13px] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            className={`w-[240px] shrink-0 rounded-[14px] p-4 border-2 border-dashed font-semibold text-[13px] flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+              activeBoardBg
+                ? 'border-white/50 bg-black/35 backdrop-blur-sm text-white hover:bg-black/50'
+                : 'border-[#D8CFF3] bg-white/75 hover:bg-[#F8F6FD] hover:border-[#7957D5] text-[#6242BD]'
+            }`}
           >
             <Plus className="w-4 h-4" /> เพิ่มคอลัมน์เดือนใหม่
           </button>
+          </div>
         </div>
       )}
 
@@ -1956,6 +2153,74 @@ export const CreativePage: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* BOARD BACKGROUND SETTINGS MODAL */}
+      <Modal
+        open={bgModalOpen && Boolean(activeBrand)}
+        onClose={() => setBgModalOpen(false)}
+        title={`พื้นหลังบอร์ด · ${activeBrand?.brandName ?? ''}`}
+        subtitle="ใส่ภาพพื้นหลังเฉพาะแบรนด์ลูกค้านี้เพื่อให้แยกบอร์ดได้ทันทีเมื่อกดเลือก"
+        size="md"
+      >
+        <div className="space-y-4">
+          {activeBoardBg ? (
+            <div className="relative h-40 rounded-[12px] overflow-hidden border border-[#ECE9F3]">
+              <img src={activeBoardBg} alt="พื้นหลังบอร์ด" className="w-full h-full object-cover" />
+            </div>
+          ) : (
+            <div
+              style={{
+                background: activeBrand
+                  ? `linear-gradient(135deg, ${activeBrand.logoColor}28 0%, #F8F7FC 55%, ${activeBrand.logoColor}18 100%)`
+                  : '#F8F7FC',
+              }}
+              className="h-32 rounded-[12px] border border-dashed border-[#D8CFF3] flex flex-col items-center justify-center gap-1 text-[#77738A] text-[12.5px]"
+            >
+              <ImagePlus className="w-5 h-5 text-[#7957D5]" />
+              <span>กำลังใช้ธีมสีประจำแบรนด์อัตโนมัติ</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F1EEF7]">
+            {activeBoardBg ? (
+              <Button variant="outline" onClick={handleClearBoardBg}>
+                <Trash2 className="w-3.5 h-3.5 text-[#E87586]" /> ล้างภาพพื้นหลัง
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setBgModalOpen(false)}>
+                ปิด
+              </Button>
+              <Button onClick={() => boardBgUploadRef.current?.click()}>
+                <Upload className="w-3.5 h-3.5" /> {activeBoardBg ? 'เปลี่ยนรูปภาพ' : 'เลือกรูปพื้นหลัง'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* FLOATING HOVER ZOOM PREVIEW FOR COMPACT THUMBNAILS */}
+      {hoverPreview && (
+        <div
+          style={{
+            left: Math.min(window.innerWidth - 290, hoverPreview.x + 12),
+            top: Math.max(16, Math.min(window.innerHeight - 300, hoverPreview.y - 20)),
+          }}
+          className="fixed z-[95] w-[268px] rounded-[14px] bg-white p-2 border border-[#E7DFFC] shadow-2xl pointer-events-none"
+        >
+          <div className="rounded-[10px] overflow-hidden bg-[#181523] max-h-[240px] flex items-center justify-center">
+            <img
+              src={hoverPreview.url}
+              alt={hoverPreview.title}
+              className="w-full max-h-[240px] object-contain"
+            />
+          </div>
+          <p className="text-[11.5px] font-semibold text-[#28243A] mt-1.5 px-1 truncate">
+            {hoverPreview.title}
+          </p>
+        </div>
+      )}
 
       {/* FULLSCREEN IMAGE LIGHTBOX */}
       {lightboxUrl && (
