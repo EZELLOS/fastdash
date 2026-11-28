@@ -43,11 +43,11 @@ export const Button: React.FC<ButtonProps> = ({
   );
 };
 
-// CARD
+// CARD (Selective Liquid Glass — 88% opaque for crisp readability)
 export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   <div
     className={cn(
-      'bg-white rounded-[14px] border border-[#ECE9F3] shadow-soft transition-shadow duration-200',
+      'liquid-glass-card rounded-[16px] transition-all duration-200',
       className
     )}
     {...props}
@@ -182,14 +182,14 @@ export const Modal: React.FC<{
   if (!open) return null;
   const widths = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#28243A]/35 backdrop-blur-[2px] animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#28243A]/28 backdrop-blur-[6px] animate-fade-in">
       <div
         className={cn(
-          'w-full bg-white rounded-[16px] border border-[#ECE9F3] shadow-soft-md max-h-[90vh] flex flex-col overflow-hidden',
+          'w-full liquid-glass-popover rounded-[18px] max-h-[90vh] flex flex-col overflow-hidden',
           widths[size]
         )}
       >
-        <div className="flex items-start justify-between px-6 py-4 border-b border-[#F1EEF7] bg-[#F8F6FD]/60">
+        <div className="flex items-start justify-between px-6 py-4 border-b border-[#ECE9F3]/80 bg-white/55">
           <div>
             <h3 className="text-[16px] font-semibold text-[#28243A]">{title}</h3>
             {subtitle && <p className="text-[12px] text-[#77738A] mt-0.5">{subtitle}</p>}
@@ -275,7 +275,7 @@ export const Tabs: React.FC<{
   onChange: (id: string) => void;
   className?: string;
 }> = ({ tabs, active, onChange, className }) => (
-  <div className={cn('inline-flex items-center gap-1 p-1 rounded-[11px] bg-[#F3F0FA] border border-[#ECE9F3] overflow-x-auto max-w-full', className)}>
+  <div className={cn('inline-flex items-center gap-1 p-1 rounded-[12px] liquid-glass-pill overflow-x-auto max-w-full', className)}>
     {tabs.map((tab) => (
       <button
         key={tab.id}
@@ -351,7 +351,7 @@ export const ToastContainer: React.FC<{
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="bg-white border border-[#ECE9F3] rounded-[12px] shadow-soft-md p-3.5 flex items-start gap-3"
+          className="liquid-glass-popover rounded-[14px] p-3.5 flex items-start gap-3"
         >
           <div className="mt-0.5">{icons[t.variant ?? 'success']}</div>
           <div className="flex-1 min-w-0">

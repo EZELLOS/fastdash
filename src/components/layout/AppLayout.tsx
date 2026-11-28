@@ -232,7 +232,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   }, [db, searchQuery, canAccessClient, canSeeAllClients, currentUser.id]);
 
   const SidebarBody = (
-    <div className="flex flex-col h-full bg-white border-r border-[#ECE9F3]">
+    <div className="flex flex-col h-full liquid-glass border-r border-white/75">
       <div className={cn('h-16 flex items-center justify-between px-4 border-b border-[#F1EEF7]', collapsed && 'justify-center px-2')}>
         <div className="flex items-center gap-2.5 min-w-0">
           {collapsed ? (
@@ -327,7 +327,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8F7FC] text-[#28243A]">
+    <div className="min-h-screen flex bg-ambient-mesh text-[#28243A]">
       <aside
         className={cn(
           'hidden lg:block sticky top-0 h-screen shrink-0 transition-all duration-200 z-30',
@@ -345,7 +345,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-[#ECE9F3] px-4 lg:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 h-16 liquid-glass border-b border-white/75 px-4 lg:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
@@ -376,7 +376,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           <div className="flex items-center gap-2">
             {/* Live Active Timer Pill */}
             {activeTimer && (
-              <div className="hidden md:flex items-center gap-2 h-9 px-3 rounded-[9px] bg-[#F2EDFC] border border-[#C7B7F5] text-[12px]">
+              <div className="hidden md:flex items-center gap-2 h-9 px-3 rounded-[10px] liquid-glass-pill text-[12px]">
                 <span className={cn('h-2 w-2 rounded-full', activeTimer.isPaused ? 'bg-[#E9AC50]' : 'bg-[#39B982] animate-pulse')} />
                 <button
                   onClick={() => navigate('/time-tracking')}
@@ -427,7 +427,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                 <span className="hidden md:inline">สร้างด่วน</span>
               </Button>
               {quickOpen && (
-                <div className="absolute right-0 mt-2 w-52 bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft-md py-1.5 z-40">
+                <div className="absolute right-0 mt-2 w-52 liquid-glass-popover rounded-[14px] py-1.5 z-40">
                   {[
                     { label: 'เพิ่มลูกค้าใหม่', to: '/clients?new=1' },
                     { label: 'สร้างโปรเจกต์', to: '/projects?new=project' },
@@ -466,7 +466,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-[14px] border border-[#ECE9F3] shadow-soft-md overflow-hidden z-40">
+                <div className="absolute right-0 mt-2 w-80 liquid-glass-popover rounded-[16px] overflow-hidden z-40">
                   <div className="px-4 py-3 border-b border-[#F1EEF7] flex items-center justify-between bg-[#F8F6FD]/60">
                     <span className="text-[13px] font-semibold text-[#28243A]">การแจ้งเตือน ({unreadCount})</span>
                     <button
@@ -520,7 +520,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                 <ChevronDown className="w-3.5 h-3.5 text-[#A5A1B2]" />
               </button>
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-[14px] border border-[#ECE9F3] shadow-soft-md py-2 z-40">
+                <div className="absolute right-0 mt-2 w-64 liquid-glass-popover rounded-[16px] py-2 z-40">
                   <div className="px-4 py-2 border-b border-[#F1EEF7]">
                     <p className="text-[13px] font-semibold text-[#28243A]">{currentUser.fullName}</p>
                     <p className="text-[11.5px] text-[#77738A]">{currentUser.position}</p>
