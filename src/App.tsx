@@ -26,9 +26,11 @@ import { GuidePage } from '@/pages/GuidePage';
 import { LoginPage } from '@/pages/LoginPage';
 
 const AUTH_SESSION_KEY = 'fastdash_auth_session_v1';
+const REQUIRE_LOGIN = false; // Toggle to true when ready to re-enable Login screen
 
 export const App: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    if (!REQUIRE_LOGIN) return true;
     try {
       return localStorage.getItem(AUTH_SESSION_KEY) === '1';
     } catch {
@@ -65,8 +67,8 @@ export const App: React.FC = () => {
           <Route
             path="*"
             element={
-              isAuthenticated ? (
-                <AppLayout onLogout={handleLogout}>
+              !REQUIRE_LOGIN || isAuthenticated ? (
+                <AppLayout onLogout={REQUIRE_LOGIN ? handleLogout : undefined}>
                   <Routes>
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/employees" element={<EmployeesPage />} />
