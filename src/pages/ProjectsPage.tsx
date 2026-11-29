@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -38,6 +38,8 @@ import {
 } from '@/components/ui';
 import type { DepartmentName, ServiceType, Task, TaskPriority, TaskStatus } from '@/types/agency';
 import { daysUntil, formatCurrency, formatDate, generateId, thLabel } from '@/lib/utils';
+import { useTouchBoardDrag } from '@/lib/useTouchBoardDrag';
+import { TouchDragGhostCard } from '@/components/TouchDragGhostCard';
 
 const TASK_STATUSES: TaskStatus[] = [
   'Pending',
@@ -88,6 +90,25 @@ export const ProjectsPage: React.FC = () => {
 
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const kanbanBoardRef = useRef<HTMLDivElement>(null);
+
+  const {
+    touchGhost,
+    touchOverCol,
+    touchDraggingId,
+    handleCardTouchStart,
+    shouldSuppressClick,
+  } = useTouchBoardDrag({
+    boardRef: kanbanBoardRef,
+    onDrop: (taskId, targetCol) => {
+      const task = db.tasks.find((t) => t.id === taskId);
+      const nextStatus = targetCol as TaskStatus;
+      if (task && task.status !== nextStatus) {
+        updateTask(task.id, { status: nextStatus });
+        pushToast(`ย้ายงานไป "${thLabel(nextStatus)}" แล้ว`, task.title);
+      }
+    },
+  });
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
 
   // Trello Drag & Drop state
@@ -359,19 +380,21 @@ export const ProjectsPage: React.FC = () => {
       {/* TRELLO DRAG & DROP KANBAN BOARD */}
       {tab === 'kanban' && (
         <div className="space-y-2 min-w-0 max-w-full">
-          <p className="sm:hidden text-[11px] text-[#5E5A72] text-center">
-            ← ปัดซ้าย–ขวาเพื่อเลื่อนดูคอลัมน์ทั้งหมด →
+          <p className="sm:hidden text-[11.5px] text-[#5E5A72] text-center">
+            ← แตะค้างที่การ์ดเพื่อลากข้ามคอลัมน์แบบ Trello · ปัดซ้าย–ขวาเพื่อเลื่อนบอร์ด →
           </p>
           <div
+            ref={kanbanBoardRef}
             style={{ WebkitOverflowScrolling: 'touch' }}
             className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 w-full max-w-full overscroll-x-contain"
           >
           {TASK_STATUSES.map((st) => {
             const colTasks = filteredTasks.filter((t) => t.status === st);
-            const isOver = dragOverStatus === st;
+            const isOver = dragOverStatus === st || touchOverCol === st;
             return (
               <div
                 key={st}
+                data-drop-col={st}
                 onDragOver={(e) => {
                   e.preventDefault();
                   if (dragOverStatus !== st) setDragOverStatus(st);
@@ -403,7 +426,7 @@ export const ProjectsPage: React.FC = () => {
                     const depTask = task.dependsOnTaskId ? db.tasks.find((d) => d.id === task.dependsOnTaskId) : null;
                     const doneSubs = task.subtasks.filter((s) => s.done).length;
                     const subPct = task.subtasks.length ? Math.round((doneSubs / task.subtasks.length) * 100) : 0;
-                    const isDragging = draggingTaskId === task.id;
+                    const isDragging = draggingTaskId === task.id || touchDraggingId === task.id;
                     return (
                       <div
                         key={task.id}
@@ -413,9 +436,20 @@ export const ProjectsPage: React.FC = () => {
                           setDraggingTaskId(null);
                           setDragOverStatus(null);
                         }}
-                        onClick={() => setActiveTaskId(task.id)}
-                        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-grab active:cursor-grabbing overflow-hidden ${
-                          isDragging ? 'opacity-45 scale-[0.98]' : ''
+                        onTouchStart={(e) =>
+                          handleCardTouchStart(e, {
+                            id: task.id,
+                            title: task.title,
+                            subtitle: client?.brandName,
+                            accentColor: task.coverColor || client?.logoColor || '#402D7F',
+                          })
+                        }
+                        onClick={() => {
+                          if (shouldSuppressClick()) return;
+                          setActiveTaskId(task.id);
+                        }}
+                        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-pointer sm:cursor-grab sm:active:cursor-grabbing select-none sm:select-auto overflow-hidden ${
+                          isDragging ? 'opacity-35 scale-[0.97] border-dashed border-[#402D7F]' : ''
                         }`}
                       >
                         {/* Optional Trello Card Cover Strip */}
@@ -924,6 +958,7 @@ export const ProjectsPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+      <TouchDragGhostCard ghost={touchGhost} />
     </div>
   );
 };

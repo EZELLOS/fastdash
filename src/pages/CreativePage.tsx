@@ -62,6 +62,8 @@ import type {
 import { formatDate, generateId, thLabel } from '@/lib/utils';
 import { ArtworkPinCanvas } from '@/components/ArtworkPinCanvas';
 import { triggerCelebration } from '@/lib/celebrate';
+import { useTouchBoardDrag } from '@/lib/useTouchBoardDrag';
+import { TouchDragGhostCard } from '@/components/TouchDragGhostCard';
 
 const ARTWORK_STATUSES: ArtworkStatus[] = [
   'New',
@@ -222,6 +224,33 @@ export const CreativePage: React.FC = () => {
   const [addingStage, setAddingStage] = useState<ArtworkStatus | null>(null);
   const [addingMonthCol, setAddingMonthCol] = useState<string | null>(null);
   const [quickArtTitle, setQuickArtTitle] = useState('');
+  const boardScrollRef = useRef<HTMLDivElement>(null);
+
+  const {
+    touchGhost,
+    touchOverCol,
+    touchDraggingId,
+    handleCardTouchStart,
+    shouldSuppressClick,
+  } = useTouchBoardDrag({
+    boardRef: boardScrollRef,
+    onDrop: (artId, targetCol) => {
+      const art = db.artworks.find((a) => a.id === artId);
+      if (!art) return;
+      if (view === 'monthly') {
+        if (getArtworkMonthKey(art) !== targetCol) {
+          updateArtwork(art.id, { monthKey: targetCol });
+          pushToast(`ย้ายไปเดือน ${formatMonthLabel(targetCol, true)} แล้ว`, art.name);
+        }
+      } else if (view === 'board') {
+        const nextStatus = targetCol as ArtworkStatus;
+        if (art.status !== nextStatus) {
+          updateArtwork(art.id, { status: nextStatus });
+          pushToast(`ย้ายงานไป "${thLabel(nextStatus)}" แล้ว`, art.name);
+        }
+      }
+    },
+  });
 
   // Create Modal state
   const [name, setName] = useState('');
@@ -804,7 +833,7 @@ export const CreativePage: React.FC = () => {
   const renderTrelloCard = (art: Artwork, showMonth = false) => {
     const client = db.clients.find((c) => c.id === art.clientId);
     const designer = db.employees.find((e) => e.id === art.designerId);
-    const isDragging = draggingArtId === art.id;
+    const isDragging = draggingArtId === art.id || touchDraggingId === art.id;
     const checklist = art.checklist ?? [];
     const doneChecks = checklist.filter((c) => c.done).length;
     const allChecksDone = checklist.length > 0 && doneChecks === checklist.length;
@@ -835,9 +864,20 @@ export const CreativePage: React.FC = () => {
           setDragOverStage(null);
           setDragOverMonth(null);
         }}
-        onClick={() => setSelectedArtworkId(art.id)}
-        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#402D7F] overflow-hidden cursor-pointer sm:cursor-grab sm:active:cursor-grabbing transition-all group/card ${
-          isDragging ? 'opacity-45 scale-[0.98]' : ''
+        onTouchStart={(e) =>
+          handleCardTouchStart(e, {
+            id: art.id,
+            title: art.name,
+            subtitle: client?.brandName,
+            accentColor: brandColor,
+          })
+        }
+        onClick={() => {
+          if (shouldSuppressClick()) return;
+          setSelectedArtworkId(art.id);
+        }}
+        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#402D7F] overflow-hidden cursor-pointer sm:cursor-grab sm:active:cursor-grabbing transition-all select-none sm:select-auto group/card ${
+          isDragging ? 'opacity-35 scale-[0.97] border-dashed border-[#402D7F]' : ''
         }`}
       >
         {/* COMPACT THUMBNAIL MODE (Auto-pulls latest uploaded image + Hover Zoom Preview) */}
@@ -1272,19 +1312,21 @@ export const CreativePage: React.FC = () => {
           }`}
         >
           <p className="sm:hidden text-[11.5px] text-[#5E5A72] mb-2 px-1">
-            ← ปัดซ้าย–ขวาเพื่อเลื่อนดูเดือนอื่น · กดเลือก “ย้ายเดือน” บนการ์ดเพื่อย้ายงาน →
+            ← แตะค้างที่การ์ดเพื่อลากย้ายเดือนแบบ Trello · ปัดซ้าย–ขวาเพื่อเลื่อนบอร์ด →
           </p>
           <div
+            ref={boardScrollRef}
             style={{ WebkitOverflowScrolling: 'touch' }}
             className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-3 items-start w-full max-w-full overscroll-x-contain"
           >
           {monthColumns.map((mk) => {
             const items = filteredArtworks.filter((a) => getArtworkMonthKey(a) === mk);
             const doneCount = items.filter((a) => a.status === 'Approved' || a.status === 'Completed').length;
-            const isOver = dragOverMonth === mk;
+            const isOver = dragOverMonth === mk || touchOverCol === mk;
             return (
               <div
                 key={mk}
+                data-drop-col={mk}
                 onDragOver={(e) => {
                   e.preventDefault();
                   if (dragOverMonth !== mk) setDragOverMonth(mk);
@@ -1517,18 +1559,20 @@ export const CreativePage: React.FC = () => {
       {view === 'board' && (
         <div className="space-y-2">
           <p className="sm:hidden text-[11.5px] text-[#5E5A72] px-1">
-            ← ปัดซ้าย–ขวาเพื่อเลื่อนดูสถานะอื่น · กดเลือก “ย้ายสถานะ” บนการ์ดเพื่อย้ายงาน →
+            ← แตะค้างที่การ์ดเพื่อลากย้ายสถานะแบบ Trello · ปัดซ้าย–ขวาเพื่อเลื่อนบอร์ด →
           </p>
           <div
+            ref={boardScrollRef}
             style={{ WebkitOverflowScrolling: 'touch' }}
             className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 items-start w-full max-w-full overscroll-x-contain"
           >
           {ARTWORK_STATUSES.map((st) => {
             const items = filteredArtworks.filter((a) => a.status === st);
-            const isOver = dragOverStage === st;
+            const isOver = dragOverStage === st || touchOverCol === st;
             return (
               <div
                 key={st}
+                data-drop-col={st}
                 onDragOver={(e) => {
                   e.preventDefault();
                   if (dragOverStage !== st) setDragOverStage(st);
@@ -3002,6 +3046,7 @@ export const CreativePage: React.FC = () => {
           />
         </div>
       )}
+      <TouchDragGhostCard ghost={touchGhost} />
     </div>
   );
 };
