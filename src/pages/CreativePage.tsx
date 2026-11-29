@@ -818,12 +818,15 @@ export const CreativePage: React.FC = () => {
     const prevVers = getPreviousVersions(art);
     const latestCardImg = art.imageUrl || prevVers[prevVers.length - 1]?.imageUrl;
     const brandColor = client?.logoColor ?? '#402D7F';
+    const isDesktopPointer =
+      typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
 
     return (
       <div
         key={art.id}
-        draggable
+        draggable={isDesktopPointer}
         onDragStart={() => {
+          if (!isDesktopPointer) return;
           setHoverPreview(null);
           setDraggingArtId(art.id);
         }}
@@ -833,7 +836,7 @@ export const CreativePage: React.FC = () => {
           setDragOverMonth(null);
         }}
         onClick={() => setSelectedArtworkId(art.id)}
-        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#402D7F] overflow-hidden cursor-grab active:cursor-grabbing transition-all group/card ${
+        className={`bg-white rounded-[12px] border border-[#ECE9F3] shadow-soft hover:border-[#402D7F] overflow-hidden cursor-pointer sm:cursor-grab sm:active:cursor-grabbing transition-all group/card ${
           isDragging ? 'opacity-45 scale-[0.98]' : ''
         }`}
       >
@@ -1024,6 +1027,51 @@ export const CreativePage: React.FC = () => {
             )}
           </div>
           {designer && <Avatar name={designer.fullName} color={designer.avatarColor} size="xs" />}
+        </div>
+
+        {/* Mobile Quick Move Control (< sm): HTML5 drag-and-drop is unsupported on touchscreens */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="sm:hidden px-2.5 py-2 bg-[#F8F6FD] border-t border-[#ECE9F3] flex items-center justify-between gap-2"
+        >
+          <span className="text-[11px] font-medium text-[#5E5A72] shrink-0">
+            {showMonth ? 'ย้ายสถานะ:' : 'ย้ายเดือน:'}
+          </span>
+          {showMonth ? (
+            <select
+              aria-label={`ย้ายสถานะงาน ${art.name}`}
+              value={art.status}
+              onChange={(e) => {
+                const nextStatus = e.target.value as ArtworkStatus;
+                updateArtwork(art.id, { status: nextStatus });
+                pushToast(`ย้ายงานไป "${thLabel(nextStatus)}" แล้ว`, art.name);
+              }}
+              className="flex-1 min-w-0 h-8 px-2 rounded-lg bg-white border border-[#DCD6EE] text-[12px] font-medium text-[#312166] focus:outline-none focus:ring-2 focus:ring-[#402D7F]/25"
+            >
+              {ARTWORK_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {thLabel(st)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select
+              aria-label={`ย้ายเดือนงาน ${art.name}`}
+              value={getArtworkMonthKey(art)}
+              onChange={(e) => {
+                const nextMk = e.target.value;
+                updateArtwork(art.id, { monthKey: nextMk });
+                pushToast(`ย้ายไปเดือน ${formatMonthLabel(nextMk, true)} แล้ว`, art.name);
+              }}
+              className="flex-1 min-w-0 h-8 px-2 rounded-lg bg-white border border-[#DCD6EE] text-[12px] font-medium text-[#312166] focus:outline-none focus:ring-2 focus:ring-[#402D7F]/25"
+            >
+              {monthColumns.map((mk) => (
+                <option key={mk} value={mk}>
+                  {formatMonthLabel(mk, true)}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
     );
@@ -1219,13 +1267,16 @@ export const CreativePage: React.FC = () => {
                   }
               : undefined
           }
-          className={`rounded-[18px] transition-all ${
-            activeBrand ? 'p-4 border shadow-soft' : ''
+          className={`rounded-[18px] transition-all min-w-0 max-w-full ${
+            activeBrand ? 'p-3 sm:p-4 border shadow-soft' : ''
           }`}
         >
+          <p className="sm:hidden text-[11.5px] text-[#5E5A72] mb-2 px-1">
+            ← ปัดซ้าย–ขวาเพื่อเลื่อนดูเดือนอื่น · กดเลือก “ย้ายเดือน” บนการ์ดเพื่อย้ายงาน →
+          </p>
           <div
             style={{ WebkitOverflowScrolling: 'touch' }}
-            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-3 items-start w-full max-w-full touch-pan-x snap-x snap-mandatory sm:snap-none"
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-3 items-start w-full max-w-full overscroll-x-contain"
           >
           {monthColumns.map((mk) => {
             const items = filteredArtworks.filter((a) => getArtworkMonthKey(a) === mk);
@@ -1276,7 +1327,7 @@ export const CreativePage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="space-y-2.5 max-h-[68vh] overflow-y-auto pr-0.5">
+                <div className="space-y-2.5 sm:max-h-[68vh] sm:overflow-y-auto pr-0.5">
                   {items.map((art) => renderTrelloCard(art, false))}
                   {items.length === 0 && (
                     <div className="py-8 px-3 text-center text-[12px] text-[#706C84] border border-dashed border-[#DDD6F3] rounded-[11px] bg-white/50">
@@ -1464,10 +1515,14 @@ export const CreativePage: React.FC = () => {
 
       {/* WORKFLOW STATUS BOARD VIEW */}
       {view === 'board' && (
-        <div
-          style={{ WebkitOverflowScrolling: 'touch' }}
-          className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 items-start w-full max-w-full touch-pan-x snap-x snap-mandatory sm:snap-none"
-        >
+        <div className="space-y-2">
+          <p className="sm:hidden text-[11.5px] text-[#5E5A72] px-1">
+            ← ปัดซ้าย–ขวาเพื่อเลื่อนดูสถานะอื่น · กดเลือก “ย้ายสถานะ” บนการ์ดเพื่อย้ายงาน →
+          </p>
+          <div
+            style={{ WebkitOverflowScrolling: 'touch' }}
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 items-start w-full max-w-full overscroll-x-contain"
+          >
           {ARTWORK_STATUSES.map((st) => {
             const items = filteredArtworks.filter((a) => a.status === st);
             const isOver = dragOverStage === st;
@@ -1572,6 +1627,7 @@ export const CreativePage: React.FC = () => {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 

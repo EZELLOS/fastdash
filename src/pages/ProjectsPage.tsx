@@ -364,7 +364,7 @@ export const ProjectsPage: React.FC = () => {
           </p>
           <div
             style={{ WebkitOverflowScrolling: 'touch' }}
-            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 w-full max-w-full touch-pan-x snap-x snap-mandatory sm:snap-none"
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 w-full max-w-full overscroll-x-contain"
           >
           {TASK_STATUSES.map((st) => {
             const colTasks = filteredTasks.filter((t) => t.status === st);
@@ -407,7 +407,7 @@ export const ProjectsPage: React.FC = () => {
                     return (
                       <div
                         key={task.id}
-                        draggable
+                        draggable={typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches}
                         onDragStart={() => setDraggingTaskId(task.id)}
                         onDragEnd={() => {
                           setDraggingTaskId(null);
