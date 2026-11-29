@@ -173,7 +173,7 @@ export const ClientDetailPage: React.FC = () => {
                 <h1 className="text-[24px] font-bold text-[#28243A]">{client.brandName}</h1>
                 <Badge tone={statusTone(client.status)}>{thLabel(client.status)}</Badge>
               </div>
-              <p className="text-[13.5px] text-[#77738A]">{client.companyName}</p>
+              <p className="text-[13.5px] text-[#5E5A72]">{client.companyName}</p>
               <div className="flex flex-wrap gap-1.5 mt-2.5">
                 {client.serviceTypes.map((srv) => (
                   <Badge key={srv} tone="purple">{srv}</Badge>
@@ -184,15 +184,15 @@ export const ClientDetailPage: React.FC = () => {
 
           <div className="grid grid-cols-3 gap-3 bg-white/85 p-3.5 rounded-[14px] border border-[#ECE9F3]">
             <div className="px-3 text-center">
-              <p className="text-[11px] text-[#77738A]">โปรเจกต์</p>
+              <p className="text-[11px] text-[#5E5A72]">โปรเจกต์</p>
               <p className="text-[15px] font-bold text-[#28243A]">{clientProjects.length}</p>
             </div>
             <div className="px-3 border-l border-[#ECE9F3] text-center">
-              <p className="text-[11px] text-[#77738A]">งานกราฟิก</p>
+              <p className="text-[11px] text-[#5E5A72]">งานกราฟิก</p>
               <p className="text-[15px] font-bold text-[#28243A]">{clientArtworks.length}</p>
             </div>
             <div className="px-3 border-l border-[#ECE9F3] text-center">
-              <p className="text-[11px] text-[#77738A]">เว็บไซต์</p>
+              <p className="text-[11px] text-[#5E5A72]">เว็บไซต์</p>
               <p className="text-[15px] font-bold text-[#28243A]">{clientWebsites.length}</p>
             </div>
           </div>
@@ -200,9 +200,9 @@ export const ClientDetailPage: React.FC = () => {
 
         <div className="mt-5 pt-4 border-t border-[#E7DFFC] flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-[#28243A]">
           <span><strong>ผู้ติดต่อ:</strong> {client.contactPerson}</span>
-          <span className="flex items-center gap-1.5 text-[#77738A]"><Phone className="w-3.5 h-3.5 text-[#402D7F]" /> {client.phone}</span>
-          <span className="flex items-center gap-1.5 text-[#77738A]"><Mail className="w-3.5 h-3.5 text-[#402D7F]" /> {client.email}</span>
-          <span className="text-[#77738A]"><strong>LINE:</strong> {client.lineContact}</span>
+          <span className="flex items-center gap-1.5 text-[#5E5A72]"><Phone className="w-3.5 h-3.5 text-[#402D7F]" /> {client.phone}</span>
+          <span className="flex items-center gap-1.5 text-[#5E5A72]"><Mail className="w-3.5 h-3.5 text-[#402D7F]" /> {client.email}</span>
+          <span className="text-[#5E5A72]"><strong>LINE:</strong> {client.lineContact}</span>
           {client.website && (
             <a href={client.website} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[#402D7F] hover:underline">
               <Globe className="w-3.5 h-3.5" /> {client.website}
@@ -242,15 +242,15 @@ export const ClientDetailPage: React.FC = () => {
                       <p className="text-[13.5px] font-semibold text-[#28243A] truncate">{col.name}</p>
                       <button
                         onClick={() => copyColor(col.hex)}
-                        className="p-1 rounded-md text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
+                        className="p-1 rounded-md text-[#5E5A72] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
                         title="คัดลอก HEX"
                       >
                         {copiedHex === col.hex ? <Check className="w-3.5 h-3.5 text-[#39B982]" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                     <p className="text-[11.5px] font-mono text-[#312166]">HEX: {col.hex}</p>
-                    <p className="text-[11px] text-[#77738A]">RGB: {col.rgb}</p>
-                    <p className="text-[11px] text-[#A5A1B2]">CMYK: {col.cmyk}</p>
+                    <p className="text-[11px] text-[#5E5A72]">RGB: {col.rgb}</p>
+                    <p className="text-[11px] text-[#706C84]">CMYK: {col.cmyk}</p>
                   </div>
                 </div>
               ))}
@@ -260,12 +260,12 @@ export const ClientDetailPage: React.FC = () => {
               <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
                 <p className="text-[11px] font-semibold text-[#402D7F]">ฟอนต์ภาษาไทย</p>
                 <p className="text-[16px] font-bold text-[#28243A] mt-1">{client.brandGuideline.thaiFont}</p>
-                <p className="text-[11.5px] text-[#77738A] mt-0.5">น้ำหนัก: {client.brandGuideline.fontWeights}</p>
+                <p className="text-[11.5px] text-[#5E5A72] mt-0.5">น้ำหนัก: {client.brandGuideline.fontWeights}</p>
               </div>
               <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
                 <p className="text-[11px] font-semibold text-[#402D7F]">ฟอนต์ภาษาอังกฤษ</p>
                 <p className="text-[16px] font-bold text-[#28243A] mt-1">{client.brandGuideline.englishFont}</p>
-                <p className="text-[11.5px] text-[#77738A] mt-0.5">น้ำหนัก: {client.brandGuideline.fontWeights}</p>
+                <p className="text-[11.5px] text-[#5E5A72] mt-0.5">น้ำหนัก: {client.brandGuideline.fontWeights}</p>
               </div>
             </div>
           </Card>
@@ -273,17 +273,17 @@ export const ClientDetailPage: React.FC = () => {
           <Card className="p-5 space-y-4">
             <div>
               <h3 className="text-[14px] font-semibold text-[#28243A]">อัตลักษณ์แบรนด์ (Brand Identity)</h3>
-              <p className="text-[13px] text-[#77738A] mt-1 leading-relaxed">{client.brandGuideline.brandIdentity}</p>
+              <p className="text-[13px] text-[#5E5A72] mt-1 leading-relaxed">{client.brandGuideline.brandIdentity}</p>
             </div>
             <div className="pt-3 border-t border-[#F1EEF7]">
               <h3 className="text-[14px] font-semibold text-[#28243A]">น้ำเสียงในการสื่อสาร (Tone of Voice)</h3>
-              <p className="text-[13px] text-[#77738A] mt-1 leading-relaxed">{client.brandGuideline.toneOfVoice}</p>
+              <p className="text-[13px] text-[#5E5A72] mt-1 leading-relaxed">{client.brandGuideline.toneOfVoice}</p>
             </div>
             <div className="pt-3 border-t border-[#F1EEF7]">
               <h3 className="text-[14px] font-semibold text-[#C94B5F] flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4" /> ข้อห้ามในการออกแบบ
               </h3>
-              <ul className="mt-2 space-y-1.5 text-[12.5px] text-[#77738A] list-disc pl-4">
+              <ul className="mt-2 space-y-1.5 text-[12.5px] text-[#5E5A72] list-disc pl-4">
                 {client.brandGuideline.designRestrictions.length > 0 ? (
                   client.brandGuideline.designRestrictions.map((r, i) => <li key={i}>{r}</li>)
                 ) : (
@@ -293,7 +293,7 @@ export const ClientDetailPage: React.FC = () => {
             </div>
             <div className="pt-3 border-t border-[#F1EEF7]">
               <h3 className="text-[14px] font-semibold text-[#28243A]">บันทึกเพิ่มเติม</h3>
-              <p className="text-[12.5px] text-[#77738A] mt-1">{client.notes || '—'}</p>
+              <p className="text-[12.5px] text-[#5E5A72] mt-1">{client.notes || '—'}</p>
             </div>
           </Card>
         </div>
@@ -306,14 +306,14 @@ export const ClientDetailPage: React.FC = () => {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-[15px] font-semibold text-[#28243A]">{p.name}</h3>
-                  <p className="text-[12px] text-[#77738A]">{p.projectType} · {formatDate(p.startDate)} – {formatDate(p.endDate)}</p>
+                  <p className="text-[12px] text-[#5E5A72]">{p.projectType} · {formatDate(p.startDate)} – {formatDate(p.endDate)}</p>
                 </div>
                 <Badge tone={statusTone(p.status)}>{thLabel(p.status)}</Badge>
               </div>
-              <p className="text-[12.5px] text-[#77738A]">{p.description}</p>
+              <p className="text-[12.5px] text-[#5E5A72]">{p.description}</p>
               <div className="space-y-1">
                 <div className="flex justify-between text-[11.5px]">
-                  <span className="text-[#77738A]">ความคืบหน้า</span>
+                  <span className="text-[#5E5A72]">ความคืบหน้า</span>
                   <span className="font-semibold text-[#402D7F]">{p.progress}%</span>
                 </div>
                 <ProgressBar value={p.progress} />
@@ -331,7 +331,7 @@ export const ClientDetailPage: React.FC = () => {
               <div key={a.id} className="p-3 rounded-[11px] bg-[#F8F6FD] flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[13px] font-semibold text-[#28243A]">{a.name}</p>
-                  <p className="text-[11.5px] text-[#77738A]">{a.dimensions} · แก้ไขแล้ว {a.usedRevisions}/{a.revisionQuota} ครั้ง</p>
+                  <p className="text-[11.5px] text-[#5E5A72]">{a.dimensions} · แก้ไขแล้ว {a.usedRevisions}/{a.revisionQuota} ครั้ง</p>
                 </div>
                 <Badge tone={statusTone(a.status)}>{thLabel(a.status)}</Badge>
               </div>
@@ -343,7 +343,7 @@ export const ClientDetailPage: React.FC = () => {
               <div key={c.id} className="p-3 rounded-[11px] bg-[#F8F6FD] flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-[#28243A] truncate">{c.topic}</p>
-                  <p className="text-[11.5px] text-[#77738A]">{c.category} · {c.platform} · {formatDate(c.publishDate)}</p>
+                  <p className="text-[11.5px] text-[#5E5A72]">{c.category} · {c.platform} · {formatDate(c.publishDate)}</p>
                 </div>
                 <Badge tone={statusTone(c.status)}>{thLabel(c.status)}</Badge>
               </div>
@@ -359,14 +359,14 @@ export const ClientDetailPage: React.FC = () => {
             <Button variant="secondary" size="sm" onClick={() => navigate('/assets')}>เปิดคลังไฟล์กลาง</Button>
           </div>
           {clientAssets.length === 0 ? (
-            <p className="text-[13px] text-[#A5A1B2] py-6 text-center">ยังไม่มีไฟล์สำหรับลูกค้ารายนี้</p>
+            <p className="text-[13px] text-[#706C84] py-6 text-center">ยังไม่มีไฟล์สำหรับลูกค้ารายนี้</p>
           ) : (
             <div className="divide-y divide-[#F1EEF7]">
               {clientAssets.map((a) => (
                 <div key={a.id} className="py-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-[13px] font-semibold text-[#28243A]">{a.name}</p>
-                    <p className="text-[11.5px] text-[#77738A]">{a.folder} · {a.fileSize} · อัปโหลด {formatDate(a.uploadedAt)}</p>
+                    <p className="text-[11.5px] text-[#5E5A72]">{a.folder} · {a.fileSize} · อัปโหลด {formatDate(a.uploadedAt)}</p>
                   </div>
                   <Badge tone="purple">{a.category}</Badge>
                 </div>
@@ -383,7 +383,7 @@ export const ClientDetailPage: React.FC = () => {
             {clientMeetings.map((m) => (
               <div key={m.id} className="p-3.5 rounded-[11px] bg-[#F8F6FD] space-y-1">
                 <p className="text-[13.5px] font-semibold text-[#28243A]">{m.topic}</p>
-                <p className="text-[11.5px] text-[#77738A]">{m.dateTime.replace('T', ' ')} · {m.location}</p>
+                <p className="text-[11.5px] text-[#5E5A72]">{m.dateTime.replace('T', ' ')} · {m.location}</p>
                 <p className="text-[12px] text-[#312166] mt-1">{m.aiSummary}</p>
               </div>
             ))}
@@ -394,7 +394,7 @@ export const ClientDetailPage: React.FC = () => {
               <div key={w.id} className="p-3.5 rounded-[11px] bg-[#F8F6FD] flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[13.5px] font-semibold text-[#28243A]">{w.name}</p>
-                  <p className="text-[11.5px] text-[#77738A]">{w.url} · Uptime {w.monitor.uptimePercent}%</p>
+                  <p className="text-[11.5px] text-[#5E5A72]">{w.url} · Uptime {w.monitor.uptimePercent}%</p>
                 </div>
                 <Badge tone={statusTone(w.health)}>{thLabel(w.health)}</Badge>
               </div>

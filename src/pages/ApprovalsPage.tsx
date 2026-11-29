@@ -214,7 +214,7 @@ export const ApprovalsPage: React.FC = () => {
             <Card className="p-12 text-center space-y-2">
               <ClipboardCheck className="w-10 h-10 text-[#39B982] mx-auto" />
               <p className="text-[15px] font-semibold text-[#28243A]">ไม่มีรายการค้างรออนุมัติ</p>
-              <p className="text-[12.5px] text-[#77738A]">รายการทั้งหมดได้รับการพิจารณาเรียบร้อยแล้ว</p>
+              <p className="text-[12.5px] text-[#5E5A72]">รายการทั้งหมดได้รับการพิจารณาเรียบร้อยแล้ว</p>
             </Card>
           ) : (
             filteredPending.map((item) => {
@@ -227,16 +227,16 @@ export const ApprovalsPage: React.FC = () => {
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge tone="purple">{ENTITY_LABEL_TH[item.entityType]}</Badge>
                         <Badge tone={statusTone(item.currentStatus)}>{thLabel(item.currentStatus)}</Badge>
-                        <span className="text-[11.5px] text-[#A5A1B2]">กำหนด: {formatDate(item.dueOrDate)}</span>
+                        <span className="text-[11.5px] text-[#706C84]">กำหนด: {formatDate(item.dueOrDate)}</span>
                       </div>
-                      <h3 className="text-[15.5px] font-bold text-[#28243A]">{item.title}</h3>
-                      <p className="text-[12.5px] text-[#77738A]">{item.subtitle}</p>
+                      <h2 className="text-[15.5px] font-bold text-[#28243A]">{item.title}</h2>
+                      <p className="text-[12.5px] text-[#5E5A72]">{item.subtitle}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {requester && (
                         <div className="flex items-center gap-2 pr-2">
                           <Avatar name={requester.fullName} color={requester.avatarColor} size="xs" />
-                          <span className="text-[12px] text-[#77738A]">{requester.nickname}</span>
+                          <span className="text-[12px] text-[#5E5A72]">{requester.nickname}</span>
                         </div>
                       )}
                       <Button size="sm" variant="outline" onClick={() => navigate(item.link)}>
@@ -282,7 +282,7 @@ export const ApprovalsPage: React.FC = () => {
           </div>
           <div className="divide-y divide-[#F1EEF7]">
             {visibleHistory.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-[#A5A1B2]">ยังไม่มีประวัติการอนุมัติ</p>
+              <p className="py-10 text-center text-[13px] text-[#706C84]">ยังไม่มีประวัติการอนุมัติ</p>
             ) : (
               visibleHistory.map((log) => (
                 <div key={log.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -292,10 +292,10 @@ export const ApprovalsPage: React.FC = () => {
                       <Badge tone={log.decision === 'Approved' ? 'success' : log.decision === 'Rejected' ? 'danger' : 'warning'}>
                         {DECISION_LABEL_TH[log.decision]}
                       </Badge>
-                      <span className="text-[11px] text-[#A5A1B2]">{log.createdAt}</span>
+                      <span className="text-[11px] text-[#706C84]">{log.createdAt}</span>
                     </div>
                     <p className="text-[13.5px] font-semibold text-[#28243A]">{log.entityTitle}</p>
-                    <p className="text-[12px] text-[#77738A]">
+                    <p className="text-[12px] text-[#5E5A72]">
                       ผู้พิจารณา: <strong>{log.reviewerName}</strong> · ความเห็น: "{log.comment}"
                     </p>
                   </div>

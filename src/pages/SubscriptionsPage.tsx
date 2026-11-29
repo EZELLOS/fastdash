@@ -22,6 +22,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   FieldLabel,
   Input,
   Modal,
@@ -52,6 +53,7 @@ export const SubscriptionsPage: React.FC = () => {
   const [catFilter, setCatFilter] = useState('All');
   const [scopeFilter, setScopeFilter] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
+  const [deleteSubTarget, setDeleteSubTarget] = useState<{ id: string; name: string } | null>(null);
 
   const [serviceName, setServiceName] = useState('');
   const [category, setCategory] = useState<SubscriptionCategory>('Software');
@@ -145,15 +147,25 @@ export const SubscriptionsPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-[16px] font-semibold">ค่าใช้จ่ายรายเดือนแยกตามหมวดหมู่</h2>
-            <p className="text-[12px] text-[#77738A]">แสดงยอดเฉลี่ยต่อเดือน (บาท)</p>
+            <p className="text-[12px] text-[#5E5A72]">แสดงยอดเฉลี่ยต่อเดือน (บาท)</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Select value={scopeFilter} onChange={(e) => setScopeFilter(e.target.value)} className="w-36">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <Select
+              aria-label="กรองตามประเภทบัญชี"
+              value={scopeFilter}
+              onChange={(e) => setScopeFilter(e.target.value)}
+              className="w-full sm:w-36"
+            >
               <option value="All">ทุกประเภทบัญชี</option>
               <option value="Company">ของบริษัท</option>
               <option value="Client">ของลูกค้า</option>
             </Select>
-            <Select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="w-44">
+            <Select
+              aria-label="กรองตามหมวดหมู่บริการ"
+              value={catFilter}
+              onChange={(e) => setCatFilter(e.target.value)}
+              className="w-full sm:w-44"
+            >
               <option value="All">ทุกหมวดหมู่</option>
               {SUB_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </Select>
@@ -172,11 +184,76 @@ export const SubscriptionsPage: React.FC = () => {
         </div>
       </Card>
 
-      <Card className="overflow-hidden">
+      {/* Mobile Stacked Card View (< md) (5.2) */}
+      <div className="md:hidden space-y-3">
+        {filtered.map((s) => {
+          const owner = db.employees.find((e) => e.id === s.responsibleId);
+          const client = s.clientId ? db.clients.find((c) => c.id === s.clientId) : null;
+          return (
+            <Card key={s.id} className="p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold text-[#28243A] flex items-center gap-1.5 flex-wrap">
+                    <span>{s.serviceName}</span>
+                    {s.serviceUrl && s.serviceUrl !== 'https://' && (
+                      <a
+                        href={s.serviceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`เปิดเว็บไซต์ ${s.serviceName}`}
+                        className="text-[#706C84] hover:text-[#402D7F]"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </p>
+                  <p className="text-[12px] text-[#5E5A72] mt-0.5">{s.packageName} · {s.paymentMethod}</p>
+                </div>
+                <Badge tone={statusTone(s.status)}>{thLabel(s.status)}</Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tone="purple">{s.category}</Badge>
+                <Badge tone={s.scope === 'Client' ? 'info' : 'neutral'}>
+                  {s.scope === 'Client' && client ? client.brandName : thLabel(s.scope)}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 p-2.5 rounded-[10px] bg-[#F8F6FD] text-[12px]">
+                <div>
+                  <p className="text-[#706C84]">ค่าบริการ</p>
+                  <p className="font-semibold text-[#28243A] mt-0.5">
+                    {formatCurrency(s.price)}/{s.billingCycle === 'Monthly' ? 'เดือน' : 'ปี'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#706C84]">ต่ออายุถัดไป</p>
+                  <p className="font-semibold text-[#28243A] mt-0.5">{formatDate(s.renewalDate)}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-[#F1EEF7] text-[12px] text-[#5E5A72]">
+                <span>ผู้ดูแล: {owner?.nickname ?? '—'} · {s.autoRenewal ? 'ต่ออายุอัตโนมัติ' : 'ต่ออายุเอง'}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`ลบบริการ ${s.serviceName}`}
+                  onClick={() => setDeleteSubTarget({ id: s.id, name: s.serviceName })}
+                >
+                  <Trash2 className="w-4 h-4 text-[#B83249]" />
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Desktop & Tablet Table View (md+) */}
+      <Card className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+              <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[12px] font-semibold text-[#5E5A72]">
                 <th className="py-3 px-4">ชื่อบริการ</th>
                 <th className="py-3 px-4">หมวดหมู่และเจ้าของบัญชี</th>
                 <th className="py-3 px-4">ค่าบริการ</th>
@@ -196,12 +273,18 @@ export const SubscriptionsPage: React.FC = () => {
                       <p className="font-semibold text-[#28243A] flex items-center gap-1.5">
                         {s.serviceName}
                         {s.serviceUrl && s.serviceUrl !== 'https://' && (
-                          <a href={s.serviceUrl} target="_blank" rel="noreferrer" className="text-[#A5A1B2] hover:text-[#402D7F]">
-                            <ExternalLink className="w-3 h-3" />
+                          <a
+                            href={s.serviceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`เปิดเว็บไซต์ ${s.serviceName}`}
+                            className="text-[#706C84] hover:text-[#402D7F]"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
                           </a>
                         )}
                       </p>
-                      <p className="text-[11.5px] text-[#77738A]">{s.packageName} · {s.paymentMethod}</p>
+                      <p className="text-[12px] text-[#5E5A72]">{s.packageName} · {s.paymentMethod}</p>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -213,17 +296,23 @@ export const SubscriptionsPage: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4 font-semibold text-[#28243A]">
                       {formatCurrency(s.price)}
-                      <span className="text-[11px] font-normal text-[#A5A1B2]">/{s.billingCycle === 'Monthly' ? 'เดือน' : 'ปี'}</span>
+                      <span className="text-[11.5px] font-normal text-[#706C84]">/{s.billingCycle === 'Monthly' ? 'เดือน' : 'ปี'}</span>
                     </td>
-                    <td className="py-3.5 px-4 text-[#77738A]">
+                    <td className="py-3.5 px-4 text-[#5E5A72]">
                       <p className="font-medium text-[#28243A]">{formatDate(s.renewalDate)}</p>
-                      <p className="text-[11px]">{s.autoRenewal ? 'ต่ออายุอัตโนมัติ' : 'ต่ออายุเอง'}</p>
+                      <p className="text-[11.5px]">{s.autoRenewal ? 'ต่ออายุอัตโนมัติ' : 'ต่ออายุเอง'}</p>
                     </td>
-                    <td className="py-3.5 px-4 text-[#77738A]">{owner?.nickname ?? '—'}</td>
+                    <td className="py-3.5 px-4 text-[#5E5A72]">{owner?.nickname ?? '—'}</td>
                     <td className="py-3.5 px-4"><Badge tone={statusTone(s.status)}>{thLabel(s.status)}</Badge></td>
                     <td className="py-3.5 px-4 text-right">
-                      <Button variant="ghost" size="sm" onClick={() => deleteSubscription(s.id)}>
-                        <Trash2 className="w-3.5 h-3.5 text-[#E87586]" />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`ลบบริการ ${s.serviceName}`}
+                        title="ลบบริการรายเดือน"
+                        onClick={() => setDeleteSubTarget({ id: s.id, name: s.serviceName })}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-[#B83249]" />
                       </Button>
                     </td>
                   </tr>
@@ -233,6 +322,22 @@ export const SubscriptionsPage: React.FC = () => {
           </table>
         </div>
       </Card>
+
+      <ConfirmDialog
+        open={!!deleteSubTarget}
+        onClose={() => setDeleteSubTarget(null)}
+        onConfirm={() => {
+          if (deleteSubTarget) deleteSubscription(deleteSubTarget.id);
+        }}
+        title="ยืนยันการลบบริการรายเดือน"
+        description={
+          deleteSubTarget
+            ? `ต้องการลบรายการ "${deleteSubTarget.name}" ออกจากระบบติดตามค่าบริการรายเดือนใช่หรือไม่?`
+            : ''
+        }
+        confirmLabel="ลบรายการ"
+        variant="danger"
+      />
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="เพิ่มบริการรายเดือน (Subscription)">
         <form onSubmit={handleCreate} className="space-y-4">

@@ -16,6 +16,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   FieldLabel,
   Input,
   Modal,
@@ -34,6 +35,7 @@ export const AssetsPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('All');
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [deleteAssetTarget, setDeleteAssetTarget] = useState<AssetItem | null>(null);
 
   const [assetName, setAssetName] = useState('');
   const [assetClientId, setAssetClientId] = useState(db.clients[0]?.id ?? '');
@@ -144,20 +146,76 @@ export const AssetsPage: React.FC = () => {
         <div className="space-y-4">
           <Card className="p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อไฟล์หรือโฟลเดอร์..." className="pl-8" />
+              <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-3.5 sm:top-2.5" aria-hidden="true" />
+              <Input
+                aria-label="ค้นหาชื่อไฟล์หรือโฟลเดอร์"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="ค้นหาชื่อไฟล์หรือโฟลเดอร์..."
+                className="pl-8"
+              />
             </div>
-            <Select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="w-full sm:w-48">
+            <Select
+              aria-label="กรองตามโฟลเดอร์หรือลูกค้า"
+              value={clientFilter}
+              onChange={(e) => setClientFilter(e.target.value)}
+              className="w-full sm:w-48"
+            >
               <option value="All">ทุกโฟลเดอร์และลูกค้า</option>
               {db.clients.map((c) => <option key={c.id} value={c.id}>{c.brandName}</option>)}
             </Select>
           </Card>
 
-          <Card className="overflow-hidden">
+          {/* Mobile Stacked Card View (< md) (5.2) */}
+          <div className="md:hidden space-y-3">
+            {filteredAssets.map((a) => (
+              <Card key={a.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="h-9 w-9 rounded-lg bg-[#F2EDFC] text-[#402D7F] text-[11px] font-bold flex items-center justify-center shrink-0">
+                      {a.fileType}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13.5px] font-semibold text-[#28243A] break-words">{a.name}</p>
+                      <p className="text-[12px] text-[#5E5A72] flex items-center gap-1 mt-0.5 truncate">
+                        <FolderOpen className="w-3.5 h-3.5 text-[#706C84] shrink-0" aria-hidden="true" />
+                        {a.folder}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge tone="purple">{a.category}</Badge>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#F1EEF7] text-[12px] text-[#5E5A72]">
+                  <span>{a.fileSize} · {a.uploadedBy} · {formatDate(a.uploadedAt)}</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`ดาวน์โหลดไฟล์ ${a.name}`}
+                      onClick={() => pushToast('กำลังดาวน์โหลดไฟล์', a.name, 'info')}
+                    >
+                      <Download className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`ลบไฟล์ ${a.name}`}
+                      onClick={() => setDeleteAssetTarget(a)}
+                    >
+                      <Trash2 className="w-4 h-4 text-[#B83249]" />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {/* Desktop & Tablet Table View (md+) */}
+          <Card className="hidden md:block overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[12px] font-semibold text-[#5E5A72]">
                     <th className="py-3 px-4">ชื่อไฟล์</th>
                     <th className="py-3 px-4">โฟลเดอร์</th>
                     <th className="py-3 px-4">หมวดหมู่</th>
@@ -170,24 +228,36 @@ export const AssetsPage: React.FC = () => {
                   {filteredAssets.map((a) => (
                     <tr key={a.id} className="hover:bg-[#F8F6FD]/60">
                       <td className="py-3.5 px-4 font-semibold text-[#28243A] flex items-center gap-2.5">
-                        <span className="h-8 w-8 rounded-lg bg-[#F2EDFC] text-[#402D7F] text-[10px] font-bold flex items-center justify-center shrink-0">
+                        <span className="h-8 w-8 rounded-lg bg-[#F2EDFC] text-[#402D7F] text-[11px] font-bold flex items-center justify-center shrink-0">
                           {a.fileType}
                         </span>
                         <span className="truncate max-w-xs">{a.name}</span>
                       </td>
-                      <td className="py-3.5 px-4 text-[#77738A] text-[12px]">
-                        <span className="inline-flex items-center gap-1"><FolderOpen className="w-3.5 h-3.5 text-[#A5A1B2]" /> {a.folder}</span>
+                      <td className="py-3.5 px-4 text-[#5E5A72] text-[12px]">
+                        <span className="inline-flex items-center gap-1"><FolderOpen className="w-3.5 h-3.5 text-[#706C84]" aria-hidden="true" /> {a.folder}</span>
                       </td>
                       <td className="py-3.5 px-4"><Badge tone="purple">{a.category}</Badge></td>
-                      <td className="py-3.5 px-4 text-[#77738A]">{a.fileSize}</td>
-                      <td className="py-3.5 px-4 text-[#77738A] text-[12px]">{a.uploadedBy} · {formatDate(a.uploadedAt)}</td>
+                      <td className="py-3.5 px-4 text-[#5E5A72]">{a.fileSize}</td>
+                      <td className="py-3.5 px-4 text-[#5E5A72] text-[12px]">{a.uploadedBy} · {formatDate(a.uploadedAt)}</td>
                       <td className="py-3.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1">
-                          <Button variant="ghost" size="sm" onClick={() => pushToast('กำลังดาวน์โหลดไฟล์', a.name, 'info')}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`ดาวน์โหลดไฟล์ ${a.name}`}
+                            title="ดาวน์โหลดไฟล์"
+                            onClick={() => pushToast('กำลังดาวน์โหลดไฟล์', a.name, 'info')}
+                          >
                             <Download className="w-3.5 h-3.5" />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => deleteAsset(a.id)}>
-                            <Trash2 className="w-3.5 h-3.5 text-[#E87586]" />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`ลบไฟล์ ${a.name}`}
+                            title="ลบไฟล์"
+                            onClick={() => setDeleteAssetTarget(a)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-[#B83249]" />
                           </Button>
                         </div>
                       </td>
@@ -197,6 +267,22 @@ export const AssetsPage: React.FC = () => {
               </table>
             </div>
           </Card>
+
+          <ConfirmDialog
+            open={!!deleteAssetTarget}
+            onClose={() => setDeleteAssetTarget(null)}
+            onConfirm={() => {
+              if (deleteAssetTarget) deleteAsset(deleteAssetTarget.id);
+            }}
+            title="ยืนยันการลบไฟล์"
+            description={
+              deleteAssetTarget
+                ? `ต้องการลบไฟล์ "${deleteAssetTarget.name}" ออกจากคลังไฟล์กลางใช่หรือไม่?`
+                : ''
+            }
+            confirmLabel="ลบไฟล์"
+            variant="danger"
+          />
         </div>
       )}
 
@@ -255,7 +341,7 @@ export const AssetsPage: React.FC = () => {
               className="border-2 border-dashed border-[#C7B7F5] rounded-[12px] p-6 text-center bg-[#F8F6FD] hover:bg-[#F2EDFC]/60 cursor-pointer transition-colors"
             >
               <p className="text-[13px] font-semibold text-[#312166]">คลิกเพื่อเลือกไฟล์ภาพ PNG / JPG</p>
-              <p className="text-[11.5px] text-[#77738A] mt-1">ประมวลผลในเบราว์เซอร์ทันที รวดเร็วและปลอดภัย</p>
+              <p className="text-[11.5px] text-[#5E5A72] mt-1">ประมวลผลในเบราว์เซอร์ทันที รวดเร็วและปลอดภัย</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <FieldLabel label={`ความกว้างสูงสุด (${imgWidth}px)`}>
@@ -289,7 +375,7 @@ export const AssetsPage: React.FC = () => {
               <div className="p-3.5 rounded-[11px] bg-[#39B982]/10 border border-[#39B982]/25 flex items-center justify-between gap-3">
                 <div className="text-[12.5px]">
                   <p className="font-semibold text-[#238E60]">แปลงเป็น WebP เรียบร้อย!</p>
-                  <p className="text-[#77738A]">{imgOrigSize} KB → <strong>{imgNewSize} KB</strong></p>
+                  <p className="text-[#5E5A72]">{imgOrigSize} KB → <strong>{imgNewSize} KB</strong></p>
                 </div>
                 <a
                   href={compressedUrl}
@@ -315,7 +401,7 @@ export const AssetsPage: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="text-[15px] font-semibold text-[#28243A]">{c.brandName}</h3>
-                    <p className="text-[11.5px] text-[#77738A]">{c.brandGuideline.thaiFont} / {c.brandGuideline.englishFont}</p>
+                    <p className="text-[11.5px] text-[#5E5A72]">{c.brandGuideline.thaiFont} / {c.brandGuideline.englishFont}</p>
                   </div>
                 </div>
                 <Palette className="w-4 h-4 text-[#402D7F]" />
@@ -345,7 +431,7 @@ export const AssetsPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                   <th className="py-3 px-4">ซอฟต์แวร์ / เครื่องมือ</th>
                   <th className="py-3 px-4">ประเภท</th>
                   <th className="py-3 px-4">จำนวนสิทธิ์</th>
@@ -363,7 +449,7 @@ export const AssetsPage: React.FC = () => {
                     <td className="py-3.5 px-4"><Badge tone="purple">{lic.type}</Badge></td>
                     <td className="py-3.5 px-4">{lic.seats} ที่นั่ง</td>
                     <td className="py-3.5 px-4 font-semibold">{formatCurrency(lic.monthlyCost)}</td>
-                    <td className="py-3.5 px-4 text-[#77738A]">{formatDate(lic.expirationDate)}</td>
+                    <td className="py-3.5 px-4 text-[#5E5A72]">{formatDate(lic.expirationDate)}</td>
                     <td className="py-3.5 px-4"><Badge tone={statusTone(lic.status)}>{thLabel(lic.status)}</Badge></td>
                   </tr>
                 ))}

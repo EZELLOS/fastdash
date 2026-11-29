@@ -20,6 +20,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   FieldLabel,
   Input,
   Modal,
@@ -51,6 +52,7 @@ export const ClientsPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [assignClientId, setAssignClientId] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<Client | null>(null);
 
   const [companyName, setCompanyName] = useState('');
   const [brandName, setBrandName] = useState('');
@@ -229,15 +231,31 @@ export const ClientsPage: React.FC = () => {
 
       <Card className="p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#A5A1B2] absolute left-3 top-2.5" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อแบรนด์ บริษัท หรือผู้ติดต่อ..." className="pl-9" />
+          <Search className="w-4 h-4 text-[#706C84] absolute left-3 top-3.5 sm:top-2.5" aria-hidden="true" />
+          <Input
+            aria-label="ค้นหาลูกค้า"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ค้นหาชื่อแบรนด์ บริษัท หรือผู้ติดต่อ..."
+            className="pl-9"
+          />
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <Select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)} className="w-full sm:w-48">
+          <Select
+            aria-label="กรองตามประเภทบริการ"
+            value={serviceFilter}
+            onChange={(e) => setServiceFilter(e.target.value)}
+            className="w-full sm:w-48"
+          >
             <option value="All">ทุกประเภทบริการ</option>
             {SERVICE_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
-          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full sm:w-36">
+          <Select
+            aria-label="กรองตามสถานะลูกค้า"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full sm:w-36"
+          >
             <option value="All">ทุกสถานะ</option>
             <option value="Active">ใช้งานอยู่</option>
             <option value="Inactive">ไม่ใช้งาน</option>
@@ -272,8 +290,8 @@ export const ClientsPage: React.FC = () => {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h3 className="text-[16px] font-semibold text-[#28243A] truncate">{client.brandName}</h3>
-                      <p className="text-[12px] text-[#77738A] truncate">{client.companyName}</p>
+                      <h2 className="text-[16px] font-semibold text-[#28243A] truncate">{client.brandName}</h2>
+                      <p className="text-[12px] text-[#5E5A72] truncate">{client.companyName}</p>
                     </div>
                   </div>
                   <Badge tone={statusTone(client.status)}>{thLabel(client.status)}</Badge>
@@ -285,33 +303,33 @@ export const ClientsPage: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="mt-4 pt-3.5 border-t border-[#F1EEF7] space-y-1.5 text-[12px] text-[#77738A]">
+                <div className="mt-4 pt-3.5 border-t border-[#F1EEF7] space-y-1.5 text-[12px] text-[#5E5A72]">
                   <p className="font-medium text-[#28243A]">{client.contactPerson}</p>
-                  <p className="flex items-center gap-2 truncate"><Mail className="w-3.5 h-3.5 text-[#A5A1B2]" /> {client.email || '—'}</p>
-                  <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-[#A5A1B2]" /> {client.phone || '—'} · LINE: {client.lineContact || '—'}</p>
+                  <p className="flex items-center gap-2 truncate"><Mail className="w-3.5 h-3.5 text-[#706C84]" /> {client.email || '—'}</p>
+                  <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-[#706C84]" /> {client.phone || '—'} · LINE: {client.lineContact || '—'}</p>
                   {client.website && (
-                    <p className="flex items-center gap-2 truncate"><Globe className="w-3.5 h-3.5 text-[#A5A1B2]" /> {client.website}</p>
+                    <p className="flex items-center gap-2 truncate"><Globe className="w-3.5 h-3.5 text-[#706C84]" /> {client.website}</p>
                   )}
                 </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 p-2.5 rounded-[11px] bg-[#F8F6FD] text-center">
                   <div>
                     <p className="text-[14px] font-bold text-[#28243A]">{projectCount}</p>
-                    <p className="text-[10.5px] text-[#77738A]">โปรเจกต์</p>
+                    <p className="text-[10.5px] text-[#5E5A72]">โปรเจกต์</p>
                   </div>
                   <div className="border-x border-[#ECE9F3]">
                     <p className="text-[14px] font-bold text-[#28243A]">{artworkCount}</p>
-                    <p className="text-[10.5px] text-[#77738A]">งานกราฟิก</p>
+                    <p className="text-[10.5px] text-[#5E5A72]">งานกราฟิก</p>
                   </div>
                   <div>
                     <p className="text-[14px] font-bold text-[#28243A]">{siteCount}</p>
-                    <p className="text-[10.5px] text-[#77738A]">เว็บไซต์</p>
+                    <p className="text-[10.5px] text-[#5E5A72]">เว็บไซต์</p>
                   </div>
                 </div>
 
                 {/* Assigned Team Bar */}
                 <div className="mt-3 flex items-center justify-between gap-2 text-[11.5px]">
-                  <span className="text-[#77738A]">ผู้ดูแลแบรนด์:</span>
+                  <span className="text-[#5E5A72]">ผู้ดูแลแบรนด์:</span>
                   <div className="flex items-center gap-1.5">
                     <div className="flex -space-x-1.5">
                       {(client.assignedEmployeeIds ?? []).slice(0, 4).map((eid) => {
@@ -320,49 +338,80 @@ export const ClientsPage: React.FC = () => {
                       })}
                     </div>
                     {(client.assignedEmployeeIds?.length ?? 0) === 0 && (
-                      <span className="text-[#A5A1B2]">ยังไม่ระบุ</span>
+                      <span className="text-[#706C84]">ยังไม่ระบุ</span>
                     )}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-1.5 pt-3 border-t border-[#F1EEF7]">
-                {canSeeAllClients || currentUser.role === 'Department Manager' ? (
-                  <Button variant="outline" size="sm" onClick={() => setAssignClientId(client.id)}>
-                    <Users className="w-3.5 h-3.5 text-[#402D7F]" /> กำหนดผู้ดูแล
-                  </Button>
-                ) : (
-                  <span />
-                )}
-                <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#F1EEF7]">
+                <div className="flex items-center gap-1 flex-wrap">
+                  {(canSeeAllClients || currentUser.role === 'Department Manager') && (
+                    <Button variant="outline" size="sm" onClick={() => setAssignClientId(client.id)}>
+                      <Users className="w-3.5 h-3.5 text-[#402D7F]" /> กำหนดผู้ดูแล
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon"
                     onClick={() => {
                       navigator.clipboard?.writeText(portalUrl);
                       pushToast(`คัดลอกลิงก์พอร์ทัลรวมของ ${client.brandName} แล้ว`);
                     }}
+                    aria-label={`คัดลอกลิงก์พอร์ทัลรวมของ ${client.brandName}`}
                     title="คัดลอกลิงก์พอร์ทัลรวมของลูกค้า"
                   >
                     <Copy className="w-3.5 h-3.5 text-[#402D7F]" />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => openEditModal(client)} title="แก้ไขข้อมูลลูกค้า">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => openEditModal(client)}
+                    aria-label={`แก้ไขข้อมูลลูกค้า ${client.brandName}`}
+                    title="แก้ไขข้อมูลลูกค้า"
+                  >
                     <Edit2 className="w-3.5 h-3.5" />
                   </Button>
                   {canSeeAllClients && client.status !== 'Archived' && (
-                    <Button variant="ghost" size="sm" onClick={() => deleteClient(client.id)} title="เก็บถาวร">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setArchiveTarget(client)}
+                      aria-label={`เก็บถาวรลูกค้า ${client.brandName}`}
+                      title="เก็บถาวร"
+                    >
                       <Archive className="w-3.5 h-3.5" />
                     </Button>
                   )}
-                  <Button size="sm" onClick={() => navigate(`/clients/${client.id}`)}>
-                    เปิดโปรไฟล์ <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Button>
                 </div>
+                <Button
+                  size="sm"
+                  onClick={() => navigate(`/clients/${client.id}`)}
+                  className="ml-auto shrink-0"
+                >
+                  เปิดโปรไฟล์ <ArrowUpRight className="w-3.5 h-3.5" />
+                </Button>
               </div>
             </Card>
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={!!archiveTarget}
+        onClose={() => setArchiveTarget(null)}
+        onConfirm={() => {
+          if (archiveTarget) deleteClient(archiveTarget.id);
+        }}
+        title="ยืนยันการเก็บถาวรข้อมูลลูกค้า"
+        description={
+          archiveTarget
+            ? `ต้องการเปลี่ยนสถานะแบรนด์ "${archiveTarget.brandName}" เป็นเก็บถาวรใช่หรือไม่? ข้อมูลงานและประวัติเดิมจะยังถูกเก็บรักษาไว้ในระบบ`
+            : ''
+        }
+        confirmLabel="เก็บถาวร"
+        variant="danger"
+      />
 
       <Modal
         open={modalOpen}
@@ -443,7 +492,7 @@ export const ClientsPage: React.FC = () => {
                     className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#402D7F] text-white border-[#402D7F]'
-                        : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3] hover:border-[#C7B7F5]'
+                        : 'bg-[#F8F6FD] text-[#5E5A72] border-[#ECE9F3] hover:border-[#C7B7F5]'
                     }`}
                   >
                     {srv}
@@ -495,7 +544,7 @@ export const ClientsPage: React.FC = () => {
                       <Avatar name={emp.fullName} color={emp.avatarColor} size="sm" />
                       <div className="min-w-0">
                         <p className="font-semibold text-[#28243A] truncate">{emp.fullName} ({emp.nickname})</p>
-                        <p className="text-[11.5px] text-[#77738A] truncate">{emp.position} · {thLabel(emp.department)}</p>
+                        <p className="text-[11.5px] text-[#5E5A72] truncate">{emp.position} · {thLabel(emp.department)}</p>
                       </div>
                     </div>
                     <Badge tone={isAdmin ? 'purple' : checked ? 'success' : 'neutral'}>

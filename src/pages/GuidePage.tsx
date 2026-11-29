@@ -189,7 +189,7 @@ export const GuidePage: React.FC = () => {
                         <p className="text-[12.5px] font-semibold text-[#28243A] group-hover:text-[#402D7F]">
                           • {item.name}
                         </p>
-                        <p className="text-[11.5px] text-[#77738A] pl-2.5">{item.desc}</p>
+                        <p className="text-[11.5px] text-[#5E5A72] pl-2.5">{item.desc}</p>
                       </div>
                       <ArrowUpRight className="w-3.5 h-3.5 text-[#C7B7F5] group-hover:text-[#402D7F] shrink-0 mt-0.5 no-print" />
                     </button>
@@ -220,7 +220,7 @@ export const GuidePage: React.FC = () => {
                   </div>
                   <h3 className="text-[13.5px] font-bold text-[#28243A]">{card.role}</h3>
                 </div>
-                <ul className="space-y-1 text-[12px] text-[#77738A]">
+                <ul className="space-y-1 text-[12px] text-[#5E5A72]">
                   {card.bullets.map((b, i) => (
                     <li key={i} className="flex items-start gap-1.5">
                       <span className="text-[#402D7F] font-bold">•</span>

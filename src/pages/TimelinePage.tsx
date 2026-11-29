@@ -43,7 +43,7 @@ export const TimelinePage: React.FC = () => {
           actions={
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
               <div className="relative w-full sm:w-52">
-                <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-2.5" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -96,13 +96,13 @@ export const TimelinePage: React.FC = () => {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h3 className="text-[15.5px] font-bold text-[#28243A] group-hover:text-[#312166] truncate">
+                      <h2 className="text-[15.5px] font-bold text-[#28243A] group-hover:text-[#312166] truncate">
                         {client.brandName}
-                      </h3>
-                      <p className="text-[12px] text-[#77738A] truncate">{client.companyName}</p>
+                      </h2>
+                      <p className="text-[12px] text-[#5E5A72] truncate">{client.companyName}</p>
                     </div>
                   </div>
-                  <ArrowUpRight className="w-4 h-4 text-[#A5A1B2] group-hover:text-[#402D7F] shrink-0 transition-colors" />
+                  <ArrowUpRight className="w-4 h-4 text-[#706C84] group-hover:text-[#402D7F] shrink-0 transition-colors" />
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -119,7 +119,7 @@ export const TimelinePage: React.FC = () => {
                 </div>
 
                 <div className="pt-3 border-t border-[#F1EEF7] flex items-center justify-between text-[12px]">
-                  <span className="text-[#77738A] flex items-center gap-1.5">
+                  <span className="text-[#5E5A72] flex items-center gap-1.5">
                     <CalendarRange className="w-3.5 h-3.5 text-[#402D7F]" />
                     {formatMonthDisplay(monthKey)}
                   </span>
@@ -137,7 +137,7 @@ export const TimelinePage: React.FC = () => {
         </div>
 
         {filteredClients.length === 0 && (
-          <Card className="p-10 text-center text-[13px] text-[#A5A1B2]">
+          <Card className="p-10 text-center text-[13px] text-[#706C84]">
             ไม่พบแบรนด์ลูกค้าที่ค้นหา
           </Card>
         )}
@@ -188,14 +188,14 @@ export const TimelinePage: React.FC = () => {
               <h1 className="text-[18px] font-bold text-[#28243A] truncate">
                 แพลน Timeline · {activeClient.brandName}
               </h1>
-              <p className="text-[12px] text-[#77738A] truncate">{activeClient.companyName}</p>
+              <p className="text-[12px] text-[#5E5A72] truncate">{activeClient.companyName}</p>
             </div>
           </div>
         </div>
 
         {/* Quick switch to another client brand */}
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-[#77738A] hidden sm:inline">สลับแบรนด์:</span>
+          <span className="text-[12px] text-[#5E5A72] hidden sm:inline">สลับแบรนด์:</span>
           <Select
             value={activeClient.id}
             onChange={(e) => navigate(`/timeline/${e.target.value}`)}

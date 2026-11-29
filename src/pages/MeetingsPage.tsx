@@ -281,7 +281,7 @@ export const MeetingsPage: React.FC = () => {
             className={`px-3 py-1 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
               tagFilter === 'All'
                 ? 'bg-[#402D7F] text-white border-[#402D7F]'
-                : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
+                : 'bg-[#F8F6FD] text-[#5E5A72] border-[#ECE9F3]'
             }`}
           >
             ทั้งหมด
@@ -304,7 +304,7 @@ export const MeetingsPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="relative w-full sm:w-52">
-            <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-2.5" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -350,21 +350,21 @@ export const MeetingsPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     {pinned && <Pin className="w-3 h-3 text-[#402D7F] fill-[#402D7F] shrink-0" />}
-                    <Badge tone="purple" className="text-[10px]">
+                    <Badge tone="purple" className="text-[11px]">
                       {client ? client.brandName : 'ภายในออฟฟิศ'}
                     </Badge>
-                    <Badge tone="neutral" className="text-[10px]">
+                    <Badge tone="neutral" className="text-[11px]">
                       {tag}
                     </Badge>
                   </div>
-                  <span className="text-[10.5px] text-[#A5A1B2] shrink-0">
+                  <span className="text-[10.5px] text-[#706C84] shrink-0">
                     {formatDate(m.dateTime.slice(0, 10))}
                   </span>
                 </div>
-                <h3 className="text-[14px] font-bold text-[#28243A] leading-snug line-clamp-1">
+                <h2 className="text-[14px] font-bold text-[#28243A] leading-snug line-clamp-1">
                   {m.topic}
-                </h3>
-                <p className="text-[12px] text-[#77738A] line-clamp-2 leading-relaxed">
+                </h2>
+                <p className="text-[12px] text-[#5E5A72] line-clamp-2 leading-relaxed">
                   {m.notes || m.discussionPoints.join(' · ') || 'คลิกเพื่อพิมพ์โน้ต...'}
                 </p>
               </Card>
@@ -443,7 +443,7 @@ export const MeetingsPage: React.FC = () => {
                 onChange={(e) => setEditTopic(e.target.value)}
                 onBlur={handleSaveSelected}
                 placeholder="หัวข้อโน้ต / เรื่องที่คุย..."
-                className="w-full text-[20px] font-bold text-[#28243A] bg-transparent border-none focus:outline-none placeholder:text-[#A5A1B2]"
+                className="w-full text-[20px] font-bold text-[#28243A] bg-transparent border-none rounded-md px-1 -mx-1 focus:outline-none focus:ring-2 focus:ring-[#402D7F]/25 placeholder:text-[#706C84]"
               />
               <Textarea
                 rows={9}
@@ -461,7 +461,7 @@ export const MeetingsPage: React.FC = () => {
                 <h3 className="text-[14px] font-semibold text-[#28243A]">
                   สิ่งที่ต้องทำต่อ (To-Do · {selected.actionItems.length})
                 </h3>
-                <span className="text-[11.5px] text-[#77738A]">กดแปลงเป็นงานเพื่อส่งเข้าบอร์ดโปรเจกต์ได้ทันที</span>
+                <span className="text-[11.5px] text-[#5E5A72]">กดแปลงเป็นงานเพื่อส่งเข้าบอร์ดโปรเจกต์ได้ทันที</span>
               </div>
 
               <div className="space-y-2">
@@ -482,12 +482,12 @@ export const MeetingsPage: React.FC = () => {
                         <div className="min-w-0">
                           <p
                             className={`text-[13px] font-medium truncate ${
-                              item.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A]'
+                              item.done ? 'line-through text-[#706C84]' : 'text-[#28243A]'
                             }`}
                           >
                             {item.title}
                           </p>
-                          <p className="text-[11px] text-[#77738A]">
+                          <p className="text-[11px] text-[#5E5A72]">
                             {emp?.nickname ?? 'ทีม'} · กำหนดส่ง {formatDate(item.deadline)}
                           </p>
                         </div>
@@ -510,7 +510,7 @@ export const MeetingsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleDeleteAction(item.id)}
-                          className="p-1.5 rounded-lg text-[#A5A1B2] hover:text-[#E87586] cursor-pointer"
+                          className="p-1.5 rounded-lg text-[#706C84] hover:text-[#E87586] cursor-pointer"
                           title="ลบรายการ"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

@@ -180,11 +180,11 @@ export const WebsitesPage: React.FC = () => {
                   <div className="min-w-0">
                     <p className="text-[11px] font-semibold text-[#402D7F]">{client?.brandName}</p>
                     <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{site.name}</h3>
-                    <p className="text-[11.5px] text-[#77738A] truncate">{site.domain.domainName}</p>
+                    <p className="text-[11.5px] text-[#5E5A72] truncate">{site.domain.domainName}</p>
                   </div>
                   <Badge tone={statusTone(site.health)}>{thLabel(site.health)}</Badge>
                 </div>
-                <div className="flex items-center justify-between text-[11.5px] text-[#77738A] pt-2 border-t border-[#F1EEF7]">
+                <div className="flex items-center justify-between text-[11.5px] text-[#5E5A72] pt-2 border-t border-[#F1EEF7]">
                   <span>Uptime {site.monitor.uptimePercent}%</span>
                   <span>{site.monitor.responseTimeMs} ms</span>
                   <span className={domDays <= 20 ? 'text-[#E87586] font-semibold' : ''}>
@@ -233,19 +233,19 @@ export const WebsitesPage: React.FC = () => {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
-                    <p className="text-[11px] text-[#77738A]">สถานะ HTTP</p>
+                    <p className="text-[11px] text-[#5E5A72]">สถานะ HTTP</p>
                     <p className="text-[16px] font-bold text-[#39B982] mt-0.5">{selectedSite.monitor.httpStatus} OK</p>
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
-                    <p className="text-[11px] text-[#77738A]">Uptime (90 วัน)</p>
+                    <p className="text-[11px] text-[#5E5A72]">Uptime (90 วัน)</p>
                     <p className="text-[16px] font-bold text-[#28243A] mt-0.5">{selectedSite.monitor.uptimePercent}%</p>
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
-                    <p className="text-[11px] text-[#77738A]">ความเร็วตอบสนอง</p>
+                    <p className="text-[11px] text-[#5E5A72]">ความเร็วตอบสนอง</p>
                     <p className="text-[16px] font-bold text-[#312166] mt-0.5">{selectedSite.monitor.responseTimeMs} ms</p>
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
-                    <p className="text-[11px] text-[#77738A]">SSL หมดอายุ</p>
+                    <p className="text-[11px] text-[#5E5A72]">SSL หมดอายุ</p>
                     <p className="text-[13.5px] font-bold text-[#28243A] mt-1">{formatDate(selectedSite.monitor.sslValidUntil)}</p>
                   </div>
                 </div>
@@ -255,17 +255,17 @@ export const WebsitesPage: React.FC = () => {
                     <h4 className="font-semibold text-[#28243A] flex items-center gap-1.5">
                       <Globe className="w-4 h-4 text-[#402D7F]" /> ข้อมูลโดเมน (Domain)
                     </h4>
-                    <div className="flex justify-between"><span className="text-[#77738A]">ชื่อโดเมน</span><span className="font-medium">{selectedSite.domain.domainName}</span></div>
-                    <div className="flex justify-between"><span className="text-[#77738A]">ผู้ให้บริการ</span><span>{selectedSite.domain.registrar}</span></div>
+                    <div className="flex justify-between"><span className="text-[#5E5A72]">ชื่อโดเมน</span><span className="font-medium">{selectedSite.domain.domainName}</span></div>
+                    <div className="flex justify-between"><span className="text-[#5E5A72]">ผู้ให้บริการ</span><span>{selectedSite.domain.registrar}</span></div>
                     <div className="flex justify-between">
-                      <span className="text-[#77738A]">วันหมดอายุ</span>
+                      <span className="text-[#5E5A72]">วันหมดอายุ</span>
                       <span className={daysUntil(selectedSite.domain.expirationDate) <= 20 ? 'text-[#E87586] font-semibold' : 'font-medium'}>
                         {formatDate(selectedSite.domain.expirationDate)} ({daysUntil(selectedSite.domain.expirationDate)} วัน)
                       </span>
                     </div>
-                    <div className="flex justify-between"><span className="text-[#77738A]">ค่าต่ออายุรายปี</span><span>{formatCurrency(selectedSite.domain.annualCost)}/ปี</span></div>
+                    <div className="flex justify-between"><span className="text-[#5E5A72]">ค่าต่ออายุรายปี</span><span>{formatCurrency(selectedSite.domain.annualCost)}/ปี</span></div>
                     <div className="flex justify-between items-center pt-1">
-                      <span className="text-[#77738A]">ต่ออายุอัตโนมัติ</span>
+                      <span className="text-[#5E5A72]">ต่ออายุอัตโนมัติ</span>
                       <Badge tone={selectedSite.domain.autoRenewal ? 'success' : 'danger'}>
                         {selectedSite.domain.autoRenewal ? 'เปิดใช้งาน' : 'ปิดอยู่'}
                       </Badge>
@@ -276,13 +276,13 @@ export const WebsitesPage: React.FC = () => {
                     <h4 className="font-semibold text-[#28243A] flex items-center gap-1.5">
                       <Server className="w-4 h-4 text-[#402D7F]" /> ข้อมูลโฮสติ้ง (Hosting)
                     </h4>
-                    <div className="flex justify-between"><span className="text-[#77738A]">ผู้ให้บริการ</span><span className="font-medium">{selectedSite.hosting.provider}</span></div>
-                    <div className="flex justify-between"><span className="text-[#77738A]">แพ็กเกจ</span><span>{selectedSite.hosting.packageName}</span></div>
-                    <div className="flex justify-between"><span className="text-[#77738A]">Server IP</span><span className="font-mono text-[11.5px]">{selectedSite.hosting.serverIp}</span></div>
-                    <div className="flex justify-between"><span className="text-[#77738A]">วันต่ออายุ</span><span>{formatDate(selectedSite.hosting.expirationDate)}</span></div>
+                    <div className="flex justify-between"><span className="text-[#5E5A72]">ผู้ให้บริการ</span><span className="font-medium">{selectedSite.hosting.provider}</span></div>
+                    <div className="flex justify-between"><span className="text-[#5E5A72]">แพ็กเกจ</span><span>{selectedSite.hosting.packageName}</span></div>
+                    <div className="flex justify-between"><span className="text-[#5E5A72]">Server IP</span><span className="font-mono text-[11.5px]">{selectedSite.hosting.serverIp}</span></div>
+                    <div className="flex justify-between"><span className="text-[#5E5A72]">วันต่ออายุ</span><span>{formatDate(selectedSite.hosting.expirationDate)}</span></div>
                     <div className="pt-1 space-y-1">
                       <div className="flex justify-between text-[11.5px]">
-                        <span className="text-[#77738A]">พื้นที่ใช้งาน</span>
+                        <span className="text-[#5E5A72]">พื้นที่ใช้งาน</span>
                         <span>{selectedSite.hosting.storageUsedGb} / {selectedSite.hosting.storageTotalGb} GB</span>
                       </div>
                       <ProgressBar
@@ -299,15 +299,15 @@ export const WebsitesPage: React.FC = () => {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
-                    <p className="text-[11.5px] text-[#77738A]">คะแนนความปลอดภัย</p>
+                    <p className="text-[11.5px] text-[#5E5A72]">คะแนนความปลอดภัย</p>
                     <p className="text-[22px] font-bold text-[#39B982]">{selectedSite.maintenance.securityScore}/100</p>
                   </div>
                   <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
-                    <p className="text-[11.5px] text-[#77738A]">คะแนนความเร็ว</p>
+                    <p className="text-[11.5px] text-[#5E5A72]">คะแนนความเร็ว</p>
                     <p className="text-[22px] font-bold text-[#402D7F]">{selectedSite.maintenance.performanceScore}/100</p>
                   </div>
                   <div className="p-3.5 rounded-[12px] bg-[#F8F6FD]">
-                    <p className="text-[11.5px] text-[#77738A]">การสำรองข้อมูล (Backup)</p>
+                    <p className="text-[11.5px] text-[#5E5A72]">การสำรองข้อมูล (Backup)</p>
                     <div className="mt-1.5"><Badge tone={statusTone(selectedSite.maintenance.backupStatus)}>{thLabel(selectedSite.maintenance.backupStatus)}</Badge></div>
                   </div>
                 </div>
@@ -349,7 +349,7 @@ export const WebsitesPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  <p className="text-[12px] text-[#77738A]">
+                  <p className="text-[12px] text-[#5E5A72]">
                     ตรวจล่าสุด: <strong>{formatDate(selectedSite.maintenance.lastInspection)}</strong> · รอบถัดไป: <strong>{formatDate(selectedSite.maintenance.nextInspection)}</strong>
                   </p>
                 </div>
@@ -387,7 +387,7 @@ export const WebsitesPage: React.FC = () => {
                         }
                         className="accent-[#402D7F]"
                       />
-                      <span className={item.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A]'}>{item.label}</span>
+                      <span className={item.done ? 'line-through text-[#706C84]' : 'text-[#28243A]'}>{item.label}</span>
                     </label>
                   ))}
                 </div>
@@ -404,7 +404,7 @@ export const WebsitesPage: React.FC = () => {
                     <div key={cc.id} className="p-3.5 flex items-center justify-between gap-3 bg-white">
                       <div>
                         <p className="text-[13px] font-semibold text-[#28243A]">{cc.section}</p>
-                        <p className="text-[11.5px] text-[#77738A]">{cc.note}</p>
+                        <p className="text-[11.5px] text-[#5E5A72]">{cc.note}</p>
                       </div>
                       <Select
                         value={cc.status}

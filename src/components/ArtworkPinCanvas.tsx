@@ -272,7 +272,7 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
         )}
 
         {/* Top-right subtle hint pill (desktop hover / subtle mobile hint) */}
-        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white/95 text-[10px] font-medium z-20 pointer-events-none sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-1">
+        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white/95 text-[11px] font-medium z-20 pointer-events-none sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-1">
           <MapPin className="w-3 h-3 text-[#C7B7F5]" /> แตะบนรูปเพื่อปักหมุด
         </span>
 
@@ -349,7 +349,7 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
                       style={{ transform: 'translate(-20%, calc(-100% - 34px))' }}
                       className="hidden sm:block absolute left-0 top-0 w-max max-w-[200px] px-2.5 py-1.5 rounded-lg bg-[#1E1A2D]/95 text-white text-[11px] shadow-xl pointer-events-none z-30"
                     >
-                      <p className="font-semibold text-[#C7B7F5] text-[10px]">{pin.author}</p>
+                      <p className="font-semibold text-[#C7B7F5] text-[11px]">{pin.author}</p>
                       <p className="line-clamp-2 leading-snug">{pin.comment}</p>
                     </div>
                   )}
@@ -464,7 +464,7 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
         <div className="p-3 rounded-[12px] bg-[#F8F6FD] border-2 border-[#402D7F] shadow-soft space-y-2 animate-popover-in">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12px] font-bold text-[#402D7F] flex items-center gap-1.5">
-              <span className="w-5 h-5 rounded-full bg-[#402D7F] text-white text-[10px] flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-[#402D7F] text-white text-[11px] flex items-center justify-center">
                 {pins.length + 1}
               </span>
               ปักหมุดจุดแก้ #{pins.length + 1}
@@ -472,7 +472,7 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
             <button
               type="button"
               onClick={() => setDraftCoords(null)}
-              className="p-1 text-[#77738A] hover:text-[#28243A] cursor-pointer"
+              className="p-1 text-[#5E5A72] hover:text-[#28243A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -521,13 +521,13 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
               </span>
               <div className="min-w-0">
                 <p className="text-[12.5px] font-bold text-[#28243A] truncate">{selectedPin.author}</p>
-                <p className="text-[10.5px] text-[#A5A1B2]">{selectedPin.createdAt}</p>
+                <p className="text-[10.5px] text-[#706C84]">{selectedPin.createdAt}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setSelectedPinId(null)}
-              className="p-1 text-[#A5A1B2] hover:text-[#28243A] cursor-pointer"
+              className="p-1 text-[#706C84] hover:text-[#28243A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -591,7 +591,7 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
                   className={`px-2 py-1 rounded-md font-semibold cursor-pointer ${
                     pinFilter === f
                       ? 'bg-[#402D7F] text-white'
-                      : 'bg-white text-[#77738A] hover:text-[#402D7F]'
+                      : 'bg-white text-[#5E5A72] hover:text-[#402D7F]'
                   }`}
                 >
                   {f === 'all' ? 'ทั้งหมด' : f === 'open' ? `รอแก้ (${openCount})` : 'แก้แล้ว'}
@@ -602,9 +602,9 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
 
           <div className="flex-1 overflow-y-auto space-y-2 py-3">
             {filteredPins.length === 0 ? (
-              <div className="py-6 flex flex-col items-center justify-center text-center px-4 text-[#A5A1B2] space-y-1.5">
+              <div className="py-6 flex flex-col items-center justify-center text-center px-4 text-[#706C84] space-y-1.5">
                 <MapPin className="w-6 h-6 text-[#C7B7F5]" />
-                <p className="text-[12.5px] font-medium text-[#77738A]">
+                <p className="text-[12.5px] font-medium text-[#5E5A72]">
                   แตะจุดไหนก็ได้บนรูปเพื่อปักหมุด · ถ่าง 2 นิ้วหรือหมุนลูกกลิ้งเพื่อซูม
                 </p>
               </div>
@@ -632,7 +632,7 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-5 h-5 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0 ${
+                          className={`w-5 h-5 rounded-full text-[11px] font-bold text-white flex items-center justify-center shrink-0 ${
                             pin.resolved ? 'bg-[#22A06B]' : 'bg-[#E87586]'
                           }`}
                         >
@@ -642,11 +642,11 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
                           {pin.author}
                         </span>
                       </div>
-                      <span className="text-[10px] text-[#A5A1B2] shrink-0">{pin.createdAt}</span>
+                      <span className="text-[11px] text-[#706C84] shrink-0">{pin.createdAt}</span>
                     </div>
                     <p
                       className={`text-[12.5px] leading-relaxed ${
-                        pin.resolved ? 'line-through text-[#77738A]' : 'text-[#28243A]'
+                        pin.resolved ? 'line-through text-[#5E5A72]' : 'text-[#28243A]'
                       }`}
                     >
                       {pin.comment}
@@ -680,7 +680,7 @@ export const ArtworkPinCanvas: React.FC<ArtworkPinCanvasProps> = ({
                           e.stopPropagation();
                           handleDeletePin(pin.id);
                         }}
-                        className="p-1.5 rounded-md text-[#A5A1B2] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
+                        className="p-1.5 rounded-md text-[#706C84] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
                         title="ลบหมุด"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

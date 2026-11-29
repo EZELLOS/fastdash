@@ -168,7 +168,7 @@ export const TeamAvailabilityPage: React.FC = () => {
               <button
                 onClick={() => setViewMode('daily')}
                 className={`px-3 py-1.5 text-[12px] font-medium cursor-pointer ${
-                  viewMode === 'daily' ? 'bg-[#402D7F] text-white' : 'text-[#77738A]'
+                  viewMode === 'daily' ? 'bg-[#402D7F] text-white' : 'text-[#5E5A72]'
                 }`}
               >
                 รายวัน
@@ -176,7 +176,7 @@ export const TeamAvailabilityPage: React.FC = () => {
               <button
                 onClick={() => setViewMode('weekly')}
                 className={`px-3 py-1.5 text-[12px] font-medium cursor-pointer ${
-                  viewMode === 'weekly' ? 'bg-[#402D7F] text-white' : 'text-[#77738A]'
+                  viewMode === 'weekly' ? 'bg-[#402D7F] text-white' : 'text-[#5E5A72]'
                 }`}
               >
                 รายสัปดาห์
@@ -204,19 +204,19 @@ export const TeamAvailabilityPage: React.FC = () => {
                     <Avatar name={emp.fullName} color={emp.avatarColor} size="md" />
                     <div className="min-w-0">
                       <p className="text-[14.5px] font-bold text-[#28243A] truncate">{emp.fullName}</p>
-                      <p className="text-[12px] text-[#77738A] truncate">{emp.position} · {thLabel(emp.department)}</p>
+                      <p className="text-[12px] text-[#5E5A72] truncate">{emp.position} · {thLabel(emp.department)}</p>
                     </div>
                   </div>
                   <Badge tone={stateBadgeTone(info.state)}>{info.label}</Badge>
                 </div>
 
-                <p className="text-[12.5px] text-[#77738A] bg-[#F8F6FD] p-2.5 rounded-[10px] line-clamp-2">
+                <p className="text-[12.5px] text-[#5E5A72] bg-[#F8F6FD] p-2.5 rounded-[10px] line-clamp-2">
                   {info.detail}
                 </p>
 
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11.5px]">
-                    <span className="text-[#77738A]">ภาระงานเปิดอยู่</span>
+                    <span className="text-[#5E5A72]">ภาระงานเปิดอยู่</span>
                     <span className="font-semibold text-[#28243A]">{info.openTasks} งาน</span>
                   </div>
                   <ProgressBar value={loadPct} color={loadPct >= 66 ? '#E87586' : '#402D7F'} />
@@ -240,7 +240,7 @@ export const TeamAvailabilityPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[900px]">
               <thead>
-                <tr className="bg-[#F8F6FD]/60 border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                <tr className="bg-[#F8F6FD]/60 border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                   <th className="py-3 px-4 w-56">พนักงาน</th>
                   {weekDates.map((d) => (
                     <th key={d} className="py-3 px-2.5 text-center">{formatDate(d)}</th>
@@ -255,7 +255,7 @@ export const TeamAvailabilityPage: React.FC = () => {
                         <Avatar name={emp.fullName} color={emp.avatarColor} size="xs" />
                         <div className="min-w-0">
                           <p className="font-semibold text-[#28243A] truncate">{emp.nickname}</p>
-                          <p className="text-[10.5px] text-[#A5A1B2] truncate">{thLabel(emp.department)}</p>
+                          <p className="text-[10.5px] text-[#706C84] truncate">{thLabel(emp.department)}</p>
                         </div>
                       </div>
                     </td>

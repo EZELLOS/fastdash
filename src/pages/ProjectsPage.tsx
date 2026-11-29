@@ -330,7 +330,7 @@ export const ProjectsPage: React.FC = () => {
                   className={`px-3 py-1 rounded-full text-[11.5px] font-medium border inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                     quickFilter === qf.id
                       ? 'bg-[#402D7F] text-white border-[#402D7F]'
-                      : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3] hover:border-[#C7B7F5]'
+                      : 'bg-[#F8F6FD] text-[#5E5A72] border-[#ECE9F3] hover:border-[#C7B7F5]'
                   }`}
                 >
                   {qf.icon}
@@ -340,11 +340,11 @@ export const ProjectsPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
-              <Tag className="w-3.5 h-3.5 text-[#A5A1B2]" />
+              <Tag className="w-3.5 h-3.5 text-[#706C84]" />
               <select
                 value={labelFilter}
                 onChange={(e) => setLabelFilter(e.target.value)}
-                className="h-7 px-2.5 rounded-full text-[11.5px] bg-[#F8F6FD] border border-[#ECE9F3] text-[#28243A] focus:outline-none cursor-pointer"
+                className="h-8 sm:h-7 px-2.5 rounded-full text-[11.5px] bg-[#F8F6FD] border border-[#ECE9F3] text-[#28243A] focus:outline-none focus:ring-2 focus:ring-[#402D7F]/30 cursor-pointer"
               >
                 <option value="All">ทุกป้ายสี (Labels)</option>
                 {TRELLO_LABELS.map((lb) => (
@@ -359,7 +359,7 @@ export const ProjectsPage: React.FC = () => {
       {/* TRELLO DRAG & DROP KANBAN BOARD */}
       {tab === 'kanban' && (
         <div className="space-y-2 min-w-0 max-w-full">
-          <p className="sm:hidden text-[11px] text-[#77738A] text-center">
+          <p className="sm:hidden text-[11px] text-[#5E5A72] text-center">
             ← ปัดซ้าย–ขวาเพื่อเลื่อนดูคอลัมน์ทั้งหมด →
           </p>
           <div
@@ -431,7 +431,7 @@ export const ProjectsPage: React.FC = () => {
                                   <span
                                     key={lbName}
                                     style={{ backgroundColor: meta?.bg ?? '#F2EDFC', color: meta?.text ?? '#312166' }}
-                                    className="px-2 py-0.5 rounded-md text-[10px] font-semibold"
+                                    className="px-2 py-0.5 rounded-md text-[11px] font-semibold"
                                   >
                                     {lbName}
                                   </span>
@@ -459,7 +459,7 @@ export const ProjectsPage: React.FC = () => {
                           {/* Checklist Progress Bar on Card Face */}
                           {task.subtasks.length > 0 && (
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[10.5px] text-[#77738A]">
+                              <div className="flex items-center justify-between text-[10.5px] text-[#5E5A72]">
                                 <span className="flex items-center gap-1">
                                   <ListChecks className="w-3 h-3 text-[#402D7F]" /> เช็กลิสต์ {doneSubs}/{task.subtasks.length}
                                 </span>
@@ -472,10 +472,10 @@ export const ProjectsPage: React.FC = () => {
                           <div className="flex items-center justify-between pt-2 border-t border-[#F1EEF7]">
                             <div className="flex items-center gap-1.5">
                               {assignee && <Avatar name={assignee.fullName} color={assignee.avatarColor} size="xs" />}
-                              <span className="text-[11px] text-[#77738A]">{formatDate(task.deadline)}</span>
+                              <span className="text-[11px] text-[#5E5A72]">{formatDate(task.deadline)}</span>
                             </div>
                             {task.comments.length > 0 && (
-                              <span className="flex items-center gap-1 text-[11px] text-[#A5A1B2]">
+                              <span className="flex items-center gap-1 text-[11px] text-[#706C84]">
                                 <MessageSquare className="w-3 h-3" /> {task.comments.length}
                               </span>
                             )}
@@ -505,14 +505,14 @@ export const ProjectsPage: React.FC = () => {
                         }
                       }}
                       placeholder="พิมพ์ชื่องาน แล้วกด Enter..."
-                      className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none resize-none"
+                      className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#706C84] rounded-md px-1 -mx-1 focus:outline-none focus:ring-2 focus:ring-[#402D7F]/25 resize-none"
                     />
                     <div className="flex items-center gap-1.5">
                       <Button size="sm" onClick={() => handleQuickAddCard(st)}>เพิ่มการ์ด</Button>
                       <button
                         type="button"
                         onClick={() => { setAddingInCol(null); setQuickCardTitle(''); }}
-                        className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#F3F0FA] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#5E5A72] hover:bg-[#F3F0FA] cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -522,7 +522,7 @@ export const ProjectsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setAddingInCol(st); setQuickCardTitle(''); }}
-                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#77738A] hover:bg-white hover:text-[#312166] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#5E5A72] hover:bg-white hover:text-[#312166] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> เพิ่มการ์ด
                   </button>
@@ -550,10 +550,10 @@ export const ProjectsPage: React.FC = () => {
                   </div>
                   <Badge tone={statusTone(p.status)}>{thLabel(p.status)}</Badge>
                 </div>
-                <p className="text-[12.5px] text-[#77738A]">{p.description}</p>
+                <p className="text-[12.5px] text-[#5E5A72]">{p.description}</p>
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[12px]">
-                    <span className="text-[#77738A]">ความคืบหน้า ({pTasks.filter((t) => t.status === 'Completed').length}/{pTasks.length} งาน)</span>
+                    <span className="text-[#5E5A72]">ความคืบหน้า ({pTasks.filter((t) => t.status === 'Completed').length}/{pTasks.length} งาน)</span>
                     <span className="font-semibold text-[#312166]">{p.progress}%</span>
                   </div>
                   <ProgressBar value={p.progress} />
@@ -561,10 +561,10 @@ export const ProjectsPage: React.FC = () => {
                 <div className="flex items-center justify-between pt-3 border-t border-[#F1EEF7] text-[12px]">
                   <div className="flex items-center gap-2">
                     {mgr && <Avatar name={mgr.fullName} color={mgr.avatarColor} size="xs" />}
-                    <span className="text-[#77738A]">ผู้ดูแล: <strong className="text-[#28243A]">{mgr?.nickname}</strong></span>
+                    <span className="text-[#5E5A72]">ผู้ดูแล: <strong className="text-[#28243A]">{mgr?.nickname}</strong></span>
                   </div>
                   <span className="font-semibold text-[#28243A]">{formatCurrency(p.budget)}</span>
-                  <span className="text-[#A5A1B2]">{formatDate(p.startDate)} → {formatDate(p.endDate)}</span>
+                  <span className="text-[#706C84]">{formatDate(p.startDate)} → {formatDate(p.endDate)}</span>
                 </div>
               </Card>
             );
@@ -577,7 +577,7 @@ export const ProjectsPage: React.FC = () => {
         <Card className="p-5 space-y-4">
           <div>
             <h2 className="text-[16px] font-semibold">ไทม์ไลน์โปรเจกต์และงาน (Gantt Timeline)</h2>
-            <p className="text-[12px] text-[#77738A]">แสดงกำหนดส่งงานและความเชื่อมโยงของงานแต่ละขั้นตอน</p>
+            <p className="text-[12px] text-[#5E5A72]">แสดงกำหนดส่งงานและความเชื่อมโยงของงานแต่ละขั้นตอน</p>
           </div>
           <div className="space-y-3">
             {filteredTasks.map((task, idx) => {
@@ -593,7 +593,7 @@ export const ProjectsPage: React.FC = () => {
                 >
                   <div className="lg:col-span-4 min-w-0">
                     <p className="text-[13px] font-semibold text-[#28243A] truncate">{task.title}</p>
-                    <p className="text-[11px] text-[#77738A]">
+                    <p className="text-[11px] text-[#5E5A72]">
                       {assignee?.nickname} · {thLabel(task.department)} {dep ? `· ต่อจาก "${dep.title.slice(0, 18)}…"` : ''}
                     </p>
                   </div>
@@ -688,7 +688,7 @@ export const ProjectsPage: React.FC = () => {
                           isSel ? 'ring-2 ring-offset-2 ring-[#402D7F] scale-110' : 'border-[#DCD6EB]'
                         }`}
                       >
-                        {!cc.value && <X className="w-3.5 h-3.5 text-[#A5A1B2] mx-auto" />}
+                        {!cc.value && <X className="w-3.5 h-3.5 text-[#706C84] mx-auto" />}
                       </button>
                     );
                   })}
@@ -697,7 +697,7 @@ export const ProjectsPage: React.FC = () => {
             </div>
 
             {activeTask.description && (
-              <p className="text-[13px] text-[#77738A] leading-relaxed">{activeTask.description}</p>
+              <p className="text-[13px] text-[#5E5A72] leading-relaxed">{activeTask.description}</p>
             )}
 
             {/* Approval Workflow */}
@@ -726,11 +726,11 @@ export const ProjectsPage: React.FC = () => {
               {activeTask.approvalHistory.length > 0 && (
                 <div className="pt-2 space-y-1.5 border-t border-[#E7DFFC]">
                   {activeTask.approvalHistory.map((ap) => (
-                    <div key={ap.id} className="text-[11.5px] flex items-center justify-between text-[#77738A]">
+                    <div key={ap.id} className="text-[11.5px] flex items-center justify-between text-[#5E5A72]">
                       <span>
                         <strong className="text-[#28243A]">{ap.actor}</strong> — {ap.action}: "{ap.note}"
                       </span>
-                      <span className="text-[#A5A1B2]">{ap.createdAt}</span>
+                      <span className="text-[#706C84]">{ap.createdAt}</span>
                     </div>
                   ))}
                 </div>
@@ -764,7 +764,7 @@ export const ProjectsPage: React.FC = () => {
                         }}
                         className="accent-[#402D7F]"
                       />
-                      <span className={st.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A]'}>{st.title}</span>
+                      <span className={st.done ? 'line-through text-[#706C84]' : 'text-[#28243A]'}>{st.title}</span>
                     </label>
                   ))}
                 </div>
@@ -791,11 +791,11 @@ export const ProjectsPage: React.FC = () => {
                 <div className="space-y-2 max-h-44 overflow-y-auto">
                   {activeTask.comments.map((cm) => (
                     <div key={cm.id} className="p-2.5 rounded-lg border border-[#ECE9F3] text-[12.5px]">
-                      <div className="flex justify-between text-[11px] text-[#A5A1B2]">
+                      <div className="flex justify-between text-[11px] text-[#706C84]">
                         <span className="font-semibold text-[#28243A]">{cm.author}</span>
                         <span>{cm.createdAt}</span>
                       </div>
-                      <p className="text-[#77738A] mt-1">{cm.text}</p>
+                      <p className="text-[#5E5A72] mt-1">{cm.text}</p>
                     </div>
                   ))}
                 </div>

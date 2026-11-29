@@ -38,6 +38,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   FieldLabel,
   Input,
   Modal,
@@ -182,6 +183,7 @@ export const CreativePage: React.FC = () => {
   const [pendingMyReviewOnly, setPendingMyReviewOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const [deleteVersionTarget, setDeleteVersionTarget] = useState<{ art: Artwork; versionId: string; versionLabel: string } | null>(null);
   const [selectedArtworkId, setSelectedArtworkId] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [pinFullscreenOpen, setPinFullscreenOpen] = useState(false);
@@ -845,7 +847,7 @@ export const CreativePage: React.FC = () => {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {clientFilter === 'All' && client && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#77738A] bg-[#F8F6FD] px-1.5 py-0.5 rounded">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5E5A72] bg-[#F8F6FD] px-1.5 py-0.5 rounded">
                         <span
                           style={{ backgroundColor: brandColor }}
                           className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -884,7 +886,7 @@ export const CreativePage: React.FC = () => {
               </div>
 
               {art.textDesign?.trim() && (
-                <p className="text-[10.5px] text-[#77738A] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-1 border border-[#F1EEF7]">
+                <p className="text-[10.5px] text-[#5E5A72] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-1 border border-[#F1EEF7]">
                   {art.textDesign}
                 </p>
               )}
@@ -897,10 +899,10 @@ export const CreativePage: React.FC = () => {
               <div className="relative h-36 bg-[#1A1626] overflow-hidden">
                 <img src={latestCardImg} alt={art.name} className="w-full h-full object-cover" />
                 <div className="absolute inset-x-0 top-0 p-2 flex items-center justify-between bg-gradient-to-b from-black/55 to-transparent">
-                  <span className="text-[10px] font-semibold bg-black/45 text-white backdrop-blur-xs px-2 py-0.5 rounded-full">
+                  <span className="text-[11px] font-semibold bg-black/45 text-white backdrop-blur-xs px-2 py-0.5 rounded-full">
                     {client?.brandName}
                   </span>
-                  <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
+                  <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[11px]">
                     {thLabel(art.status)}
                   </Badge>
                 </div>
@@ -913,7 +915,7 @@ export const CreativePage: React.FC = () => {
                 <span className="text-[10.5px] font-semibold bg-black/20 backdrop-blur-xs px-2 py-0.5 rounded-full truncate max-w-[130px]">
                   {client?.brandName}
                 </span>
-                <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[10px]">
+                <Badge tone={statusTone(art.status)} className="bg-white/95 border-none text-[11px]">
                   {thLabel(art.status)}
                 </Badge>
               </div>
@@ -921,7 +923,7 @@ export const CreativePage: React.FC = () => {
             <div className="p-3 pb-2 space-y-2">
               <p className="text-[13px] font-semibold text-[#28243A] leading-snug line-clamp-2">{art.name}</p>
               {art.textDesign?.trim() && (
-                <p className="text-[11px] text-[#77738A] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-2 border border-[#F1EEF7]">
+                <p className="text-[11px] text-[#5E5A72] bg-[#F8F6FD] rounded-md px-2 py-1 line-clamp-2 border border-[#F1EEF7]">
                   {art.textDesign}
                 </p>
               )}
@@ -931,7 +933,7 @@ export const CreativePage: React.FC = () => {
 
         {/* Shared Trello-style Footer Indicators */}
         <div className="px-2.5 pb-2.5 pt-1.5 border-t border-[#F1EEF7] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-wrap text-[11px] text-[#77738A]">
+          <div className="flex items-center gap-2 flex-wrap text-[11px] text-[#5E5A72]">
             {hasBrief && (
               <span title="มีข้อความบรีฟ / Text Design" className="text-[#402D7F]">
                 <AlignLeft className="w-3.5 h-3.5" />
@@ -969,7 +971,7 @@ export const CreativePage: React.FC = () => {
               return (
                 <span
                   title={tooltipText}
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
                     hasChanges
                       ? 'bg-[#FEF2F4] text-[#D44F64]'
                       : allOk
@@ -999,26 +1001,26 @@ export const CreativePage: React.FC = () => {
               );
             })()}
             {attachmentCount > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[#77738A]">
+              <span className="inline-flex items-center gap-0.5 text-[#5E5A72]">
                 <Paperclip className="w-3 h-3" /> {attachmentCount}
               </span>
             )}
             {art.feedbacks.length > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[#77738A]">
+              <span className="inline-flex items-center gap-0.5 text-[#5E5A72]">
                 <MessageSquare className="w-3 h-3" /> {art.feedbacks.length}
               </span>
             )}
             {(art.pinComments ?? []).filter((p) => !p.resolved).length > 0 && (
               <span
                 title="จำนวนหมุดจุดแก้ที่ยังเปิดอยู่"
-                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#FEF2F4] text-[#D44F64] text-[10px] font-semibold"
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#FEF2F4] text-[#D44F64] text-[11px] font-semibold"
               >
                 <MapPin className="w-3 h-3" />
                 {(art.pinComments ?? []).filter((p) => !p.resolved).length}
               </span>
             )}
             {showMonth && (
-              <span className="text-[10.5px] text-[#A5A1B2]">{formatMonthLabel(getArtworkMonthKey(art))}</span>
+              <span className="text-[10.5px] text-[#706C84]">{formatMonthLabel(getArtworkMonthKey(art))}</span>
             )}
           </div>
           {designer && <Avatar name={designer.fullName} color={designer.avatarColor} size="xs" />}
@@ -1127,7 +1129,7 @@ export const CreativePage: React.FC = () => {
                   className={`px-2.5 py-1 rounded-[8px] text-[11.5px] font-medium flex items-center gap-1 cursor-pointer transition-all ${
                     cardLayout === 'compact'
                       ? 'bg-white text-[#312166] shadow-2xs'
-                      : 'text-[#77738A] hover:text-[#28243A]'
+                      : 'text-[#5E5A72] hover:text-[#28243A]'
                   }`}
                   title="แสดงรูปย่อข้างชื่อ + ชี้เมาส์เพื่อขยายดู"
                 >
@@ -1139,7 +1141,7 @@ export const CreativePage: React.FC = () => {
                   className={`px-2.5 py-1 rounded-[8px] text-[11.5px] font-medium flex items-center gap-1 cursor-pointer transition-all ${
                     cardLayout === 'cover'
                       ? 'bg-white text-[#312166] shadow-2xs'
-                      : 'text-[#77738A] hover:text-[#28243A]'
+                      : 'text-[#5E5A72] hover:text-[#28243A]'
                   }`}
                   title="แสดงภาพปกใหญ่เต็มการ์ด"
                 >
@@ -1148,8 +1150,9 @@ export const CreativePage: React.FC = () => {
               </div>
             )}
             <div className="relative w-full sm:w-56">
-              <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-3.5 sm:top-2.5" aria-hidden="true" />
               <Input
+                aria-label="ค้นหางานกราฟิกหรือข้อความบนภาพ"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="ค้นหางานหรือข้อความบนภาพ..."
@@ -1158,13 +1161,14 @@ export const CreativePage: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 overflow-x-auto pt-1">
+        <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-1 scroll-fade-x">
           <button
+            type="button"
             onClick={() => setClientFilter('All')}
-            className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
+            className={`min-h-[38px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
               clientFilter === 'All'
                 ? 'bg-[#402D7F] text-white border-[#402D7F]'
-                : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
+                : 'bg-[#F8F6FD] text-[#5E5A72] border-[#ECE9F3]'
             }`}
           >
             ลูกค้าทั้งหมด ({db.artworks.filter((a) => canAccessClient(a.clientId)).length})
@@ -1259,11 +1263,11 @@ export const CreativePage: React.FC = () => {
               >
                 <div className="flex items-center justify-between px-1">
                   <div>
-                    <h3 className="text-[13.5px] font-bold text-[#28243A] flex items-center gap-1.5">
+                    <h2 className="text-[13.5px] font-bold text-[#28243A] flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-[#402D7F]" />
                       {formatMonthLabel(mk, true)}
-                    </h3>
-                    <p className="text-[11px] text-[#77738A]">
+                    </h2>
+                    <p className="text-[11px] text-[#5E5A72]">
                       เสร็จแล้ว {doneCount}/{items.length} ชิ้น
                     </p>
                   </div>
@@ -1275,7 +1279,7 @@ export const CreativePage: React.FC = () => {
                 <div className="space-y-2.5 max-h-[68vh] overflow-y-auto pr-0.5">
                   {items.map((art) => renderTrelloCard(art, false))}
                   {items.length === 0 && (
-                    <div className="py-8 px-3 text-center text-[12px] text-[#A5A1B2] border border-dashed border-[#DDD6F3] rounded-[11px] bg-white/50">
+                    <div className="py-8 px-3 text-center text-[12px] text-[#706C84] border border-dashed border-[#DDD6F3] rounded-[11px] bg-white/50">
                       ยังไม่มีการ์ดในเดือนนี้ ลากมาวางหรือกดเพิ่มการ์ดด้านล่าง
                     </div>
                   )}
@@ -1299,7 +1303,7 @@ export const CreativePage: React.FC = () => {
                         }
                       }}
                       placeholder="พิมพ์ชื่องานกราฟิก แล้วกด Enter..."
-                      className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none resize-none"
+                      className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#706C84] focus:outline-none resize-none"
                     />
                     <div className="flex items-center gap-1.5">
                       <Button
@@ -1314,7 +1318,7 @@ export const CreativePage: React.FC = () => {
                           setAddingMonthCol(null);
                           setQuickArtTitle('');
                         }}
-                        className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#F3F0FA] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#5E5A72] hover:bg-[#F3F0FA] cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -1327,7 +1331,7 @@ export const CreativePage: React.FC = () => {
                       setAddingMonthCol(mk);
                       setQuickArtTitle('');
                     }}
-                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#77738A] hover:bg-white hover:text-[#312166] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#5E5A72] hover:bg-white hover:text-[#312166] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> เพิ่มการ์ดในเดือนนี้
                   </button>
@@ -1383,7 +1387,7 @@ export const CreativePage: React.FC = () => {
                         <p className="text-[11px] text-white/80">
                           {art.artworkType} · {formatMonthLabel(getArtworkMonthKey(art))}
                         </p>
-                        <h3 className="text-[16px] font-bold leading-snug line-clamp-2">{art.name}</h3>
+                        <h2 className="text-[16px] font-bold leading-snug line-clamp-2">{art.name}</h2>
                       </div>
                     </div>
                   </div>
@@ -1404,17 +1408,17 @@ export const CreativePage: React.FC = () => {
                       <p className="text-[11px] text-white/80">
                         {art.artworkType} · {formatMonthLabel(getArtworkMonthKey(art))}
                       </p>
-                      <h3 className="text-[16px] font-bold leading-snug line-clamp-2">{art.name}</h3>
+                      <h2 className="text-[16px] font-bold leading-snug line-clamp-2">{art.name}</h2>
                     </div>
                   </div>
                 )}
 
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
-                    <p className="text-[12.5px] text-[#77738A] line-clamp-2">
+                    <p className="text-[12.5px] text-[#5E5A72] line-clamp-2">
                       {art.textDesign?.trim() || art.description || 'คลิกเพื่อเพิ่มข้อความบนภาพ (Text Design) หรืออัปโหลดรูป'}
                     </p>
-                    <div className="flex items-center justify-between text-[11.5px] text-[#77738A]">
+                    <div className="flex items-center justify-between text-[11.5px] text-[#5E5A72]">
                       <span>{art.dimensions}</span>
                       <span>ส่งงาน {formatDate(art.deadline)}</span>
                     </div>
@@ -1422,7 +1426,7 @@ export const CreativePage: React.FC = () => {
 
                   <div className="space-y-1 pt-2 border-t border-[#F1EEF7]">
                     <div className="flex items-center justify-between text-[11.5px]">
-                      <span className="text-[#77738A] flex items-center gap-1">
+                      <span className="text-[#5E5A72] flex items-center gap-1">
                         <History className="w-3 h-3" /> ใช้สิทธิ์แก้ไขแล้ว
                       </span>
                       <span className="font-semibold text-[#28243A]">
@@ -1437,7 +1441,7 @@ export const CreativePage: React.FC = () => {
                       {designer && <Avatar name={designer.fullName} color={designer.avatarColor} size="xs" />}
                       <span className="text-[12px] text-[#28243A] font-medium">{designer?.nickname ?? 'ยังไม่ระบุ'}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-[11.5px] text-[#77738A]">
+                    <div className="flex items-center gap-2 text-[11.5px] text-[#5E5A72]">
                       {checklist.length > 0 && (
                         <span className="flex items-center gap-1 text-[#177A4D]">
                           <CheckSquare className="w-3.5 h-3.5" /> {doneChecks}/{checklist.length}
@@ -1527,7 +1531,7 @@ export const CreativePage: React.FC = () => {
                         }
                       }}
                       placeholder="พิมพ์ชื่องานกราฟิก แล้วกด Enter..."
-                      className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none resize-none"
+                      className="w-full text-[12.5px] text-[#28243A] placeholder:text-[#706C84] focus:outline-none resize-none"
                     />
                     <div className="flex items-center gap-1.5">
                       <Button
@@ -1547,7 +1551,7 @@ export const CreativePage: React.FC = () => {
                           setAddingStage(null);
                           setQuickArtTitle('');
                         }}
-                        className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#F3F0FA] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#5E5A72] hover:bg-[#F3F0FA] cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -1560,7 +1564,7 @@ export const CreativePage: React.FC = () => {
                       setAddingStage(st);
                       setQuickArtTitle('');
                     }}
-                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#77738A] hover:bg-white hover:text-[#312166] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 px-2.5 rounded-[10px] text-left text-[12.5px] font-medium text-[#5E5A72] hover:bg-white hover:text-[#312166] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> เพิ่มการ์ด
                   </button>
@@ -1577,7 +1581,7 @@ export const CreativePage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                   <th className="py-3 px-4">ชื่องานกราฟิก</th>
                   <th className="py-3 px-4">ลูกค้า</th>
                   <th className="py-3 px-4">เดือน</th>
@@ -1594,8 +1598,8 @@ export const CreativePage: React.FC = () => {
                   return (
                     <tr key={art.id} className="hover:bg-[#F8F6FD]/60">
                       <td className="py-3.5 px-4 font-semibold text-[#28243A]">{art.name}</td>
-                      <td className="py-3.5 px-4 text-[#77738A]">{client?.brandName}</td>
-                      <td className="py-3.5 px-4 text-[#77738A]">{formatMonthLabel(getArtworkMonthKey(art))}</td>
+                      <td className="py-3.5 px-4 text-[#5E5A72]">{client?.brandName}</td>
+                      <td className="py-3.5 px-4 text-[#5E5A72]">{formatMonthLabel(getArtworkMonthKey(art))}</td>
                       <td className="py-3.5 px-4">
                         <Badge tone={statusTone(art.status)}>{thLabel(art.status)}</Badge>
                       </td>
@@ -1652,12 +1656,13 @@ export const CreativePage: React.FC = () => {
               onChange={(e) => handleUploadVersionImage(selectedArtwork, 'previous', e)}
             />
 
-            {/* Top control bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3]">
-              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                <div className="flex items-center gap-2 flex-1 sm:flex-none">
-                  <span className="text-[12.5px] font-medium text-[#77738A] shrink-0">สถานะงาน:</span>
+            {/* Top control bar (C-04: Stacked cleanly on mobile so Select & Month never crush or overlap) */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-[12px] bg-[#F8F6FD] border border-[#ECE9F3]">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 w-full lg:w-auto">
+                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+                  <span className="text-[12px] font-medium text-[#5E5A72] shrink-0">สถานะงาน:</span>
                   <Select
+                    aria-label="สถานะงานกราฟิก"
                     value={selectedArtwork.status}
                     onChange={(e) => {
                       updateArtwork(selectedArtwork.id, { status: e.target.value as ArtworkStatus });
@@ -1671,10 +1676,11 @@ export const CreativePage: React.FC = () => {
                       </option>
                     ))}
                   </Select>
-                </div>
-                <div className="flex items-center gap-2 flex-1 sm:flex-none">
-                  <span className="text-[12.5px] font-medium text-[#77738A] shrink-0">เดือน:</span>
+                </label>
+                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+                  <span className="text-[12px] font-medium text-[#5E5A72] shrink-0">เดือน:</span>
                   <Input
+                    aria-label="เดือนของงานกราฟิก"
                     type="month"
                     value={getArtworkMonthKey(selectedArtwork)}
                     onChange={(e) => {
@@ -1684,7 +1690,7 @@ export const CreativePage: React.FC = () => {
                     }}
                     className="w-full sm:w-40 bg-white"
                   />
-                </div>
+                </label>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="purple">
@@ -1751,7 +1757,7 @@ export const CreativePage: React.FC = () => {
                     {/* Previous version */}
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2 min-h-[36px]">
-                        <p className="text-[12.5px] font-semibold text-[#77738A] flex items-center gap-1.5">
+                        <p className="text-[12.5px] font-semibold text-[#5E5A72] flex items-center gap-1.5">
                           <GitCompare className="w-3.5 h-3.5 text-[#402D7F] shrink-0" />
                           <span>
                             เวอร์ชันก่อนหน้า {activePrev ? `(${activePrev.version})` : '(ยังไม่มี)'}
@@ -1891,7 +1897,7 @@ export const CreativePage: React.FC = () => {
                       <p className="text-[12px] font-semibold text-[#28243A] flex items-center gap-1.5">
                         <History className="w-3.5 h-3.5 text-[#402D7F]" />
                         แกลเลอรีเวอร์ชันก่อนหน้า ({prevVersions.length} เวอร์ชัน)
-                        <span className="text-[11px] font-normal text-[#77738A]">
+                        <span className="text-[11px] font-normal text-[#5E5A72]">
                           · คลิกเลือกเพื่อเปรียบเทียบกับเวอร์ชันล่าสุด
                         </span>
                       </p>
@@ -1923,12 +1929,12 @@ export const CreativePage: React.FC = () => {
                                 alt={ver.version}
                                 className="w-full h-full object-cover"
                               />
-                              <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-semibold">
+                              <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[11px] font-semibold">
                                 {ver.version}
                               </span>
                             </div>
                             <div className="px-2 py-1.5 flex items-center justify-between gap-1">
-                              <span className="text-[10px] text-[#77738A] truncate">
+                              <span className="text-[11px] text-[#5E5A72] truncate">
                                 {formatDate(ver.uploadedAt)}
                               </span>
                               <div className="flex items-center gap-0.5">
@@ -1942,21 +1948,27 @@ export const CreativePage: React.FC = () => {
                                       'ไม่พบไฟล์'
                                     );
                                   }}
-                                  className="p-1 rounded text-[#77738A] hover:text-[#402D7F] hover:bg-[#F3F0FA] cursor-pointer"
+                                  aria-label={`ดาวน์โหลด ${ver.version}`}
+                                  className="p-1.5 rounded text-[#5E5A72] hover:text-[#402D7F] hover:bg-[#F3F0FA] cursor-pointer"
                                   title={`ดาวน์โหลด ${ver.version}`}
                                 >
-                                  <Download className="w-3 h-3" />
+                                  <Download className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    handleDeletePreviousVersion(selectedArtwork, ver.id);
+                                    setDeleteVersionTarget({
+                                      art: selectedArtwork,
+                                      versionId: ver.id,
+                                      versionLabel: ver.version,
+                                    });
                                   }}
-                                  className="p-1 rounded text-[#A5A1B2] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
+                                  aria-label={`ลบ ${ver.version}`}
+                                  className="p-1.5 rounded text-[#706C84] hover:text-[#B83249] hover:bg-[#FEF2F4] cursor-pointer"
                                   title={`ลบ ${ver.version}`}
                                 >
-                                  <Trash2 className="w-3 h-3" />
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
@@ -1993,7 +2005,7 @@ export const CreativePage: React.FC = () => {
                         <UserCheck className="w-4 h-4 text-[#402D7F]" />
                         การตรวจงานหลายคน (Sign-off · คอนเทนต์ &amp; หัวหน้า)
                       </h4>
-                      <p className="text-[11.5px] text-[#77738A]">
+                      <p className="text-[11.5px] text-[#5E5A72]">
                         กด &quot;ขอแก้&quot; ระบบจะย้ายไป <strong>แก้ไขงาน</strong> · กด &quot;ผ่าน&quot; ครบทุกคนจะย้ายไป{' '}
                         <strong>รอลูกค้าตรวจ</strong> อัตโนมัติ
                       </p>
@@ -2033,7 +2045,7 @@ export const CreativePage: React.FC = () => {
 
                   {revs.length === 0 ? (
                     <div className="p-4 rounded-[10px] bg-[#F8F6FD] border border-dashed border-[#D8CFF3] flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-[12.5px] text-[#77738A]">
+                      <p className="text-[12.5px] text-[#5E5A72]">
                         ยังไม่ได้กำหนดผู้ตรวจสำหรับงานนี้ กดตั้งชุดมาตรฐาน (คอนเทนต์ + หัวหน้า 2 คน) ได้ในคลิกเดียว
                       </p>
                       <Button
@@ -2070,7 +2082,7 @@ export const CreativePage: React.FC = () => {
                                   {r.name}
                                 </span>
                                 {isMe && (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#402D7F] text-white">
+                                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#402D7F] text-white">
                                     คุณ
                                   </span>
                                 )}
@@ -2129,7 +2141,7 @@ export const CreativePage: React.FC = () => {
                                       handleSetReviewerStatus(selectedArtwork, r.id, 'Pending')
                                     }
                                     title="รีเซ็ตเป็นรอตรวจ"
-                                    className="p-1.5 rounded-lg text-[#77738A] hover:bg-white cursor-pointer"
+                                    className="p-1.5 rounded-lg text-[#5E5A72] hover:bg-white cursor-pointer"
                                   >
                                     <RotateCcw className="w-3.5 h-3.5" />
                                   </button>
@@ -2138,7 +2150,7 @@ export const CreativePage: React.FC = () => {
                                   type="button"
                                   onClick={() => handleRemoveReviewer(selectedArtwork, r.id)}
                                   title="ลบผู้ตรวจคนนี้"
-                                  className="p-1.5 rounded-lg text-[#A5A1B2] hover:text-[#E87586] cursor-pointer"
+                                  className="p-1.5 rounded-lg text-[#706C84] hover:text-[#E87586] cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -2159,7 +2171,7 @@ export const CreativePage: React.FC = () => {
                                 className="bg-white h-8 text-[12px]"
                               />
                               {r.reviewedAt && (
-                                <span className="text-[10.5px] text-[#A5A1B2] shrink-0">
+                                <span className="text-[10.5px] text-[#706C84] shrink-0">
                                   อัปเดต {r.reviewedAt}
                                 </span>
                               )}
@@ -2295,7 +2307,7 @@ export const CreativePage: React.FC = () => {
                               />
                               <span
                                 className={
-                                  item.done ? 'line-through text-[#A5A1B2]' : 'text-[#28243A] font-medium'
+                                  item.done ? 'line-through text-[#706C84]' : 'text-[#28243A] font-medium'
                                 }
                               >
                                 {item.title}
@@ -2304,7 +2316,7 @@ export const CreativePage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteChecklistItem(selectedArtwork, item.id)}
-                              className="p-1 text-[#A5A1B2] hover:text-[#E87586] cursor-pointer"
+                              className="p-1 text-[#706C84] hover:text-[#E87586] cursor-pointer"
                               title="ลบรายการ"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2312,7 +2324,7 @@ export const CreativePage: React.FC = () => {
                           </div>
                         ))}
                         {list.length === 0 && (
-                          <p className="text-[12px] text-[#A5A1B2] py-2">ยังไม่มีเช็กลิสต์ เพิ่มรายการด้านล่างได้เลย</p>
+                          <p className="text-[12px] text-[#706C84] py-2">ยังไม่มีเช็กลิสต์ เพิ่มรายการด้านล่างได้เลย</p>
                         )}
                       </div>
 
@@ -2389,7 +2401,7 @@ export const CreativePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleCopyTextDesign(link.url)}
-                            className="p-1 rounded text-[#77738A] hover:text-[#402D7F] hover:bg-[#F3F0FA] cursor-pointer"
+                            className="p-1 rounded text-[#5E5A72] hover:text-[#402D7F] hover:bg-[#F3F0FA] cursor-pointer"
                             title="คัดลอกลิงก์"
                           >
                             <Copy className="w-3.5 h-3.5" />
@@ -2397,7 +2409,7 @@ export const CreativePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDeleteSourceLink(selectedArtwork, link.id)}
-                            className="p-1 rounded text-[#A5A1B2] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
+                            className="p-1 rounded text-[#706C84] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
                             title="ลบลิงก์"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2408,7 +2420,7 @@ export const CreativePage: React.FC = () => {
                   })}
                 </div>
               ) : (
-                <p className="text-[12px] text-[#A5A1B2]">
+                <p className="text-[12px] text-[#706C84]">
                   ยังไม่มีลิงก์ไฟล์ต้นฉบับ — วางลิงก์ Google Drive, Canva, Figma หรือไฟล์ PSD/AI ด้านล่างเพื่อให้ทีมกดเปิดแก้ต่อได้ทันที
                 </p>
               )}
@@ -2468,7 +2480,7 @@ export const CreativePage: React.FC = () => {
                   >
                     <div className="flex items-center justify-between">
                       <Badge tone="purple">{r.version}</Badge>
-                      <span className="text-[11px] text-[#A5A1B2]">
+                      <span className="text-[11px] text-[#706C84]">
                         {formatDate(r.date)} · {r.designerName}
                       </span>
                     </div>
@@ -2594,7 +2606,7 @@ export const CreativePage: React.FC = () => {
                   <p className="text-[12.5px] font-semibold text-[#28243A]">
                     {createImageUrl ? 'แนบรูปภาพแล้ว' : 'แนบรูปภาพงานหรือภาพตัวอย่าง (ไม่บังคับ)'}
                   </p>
-                  <p className="text-[11px] text-[#77738A]">รองรับ JPG, PNG, WebP (ย่อขนาดอัตโนมัติ)</p>
+                  <p className="text-[11px] text-[#5E5A72]">รองรับ JPG, PNG, WebP (ย่อขนาดอัตโนมัติ)</p>
                 </div>
               </div>
               <Button type="button" size="sm" variant="outline" onClick={() => createUploadRef.current?.click()}>
@@ -2686,7 +2698,7 @@ export const CreativePage: React.FC = () => {
 
               <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
                 {clientArts.length === 0 ? (
-                  <p className="py-8 text-center text-[13px] text-[#A5A1B2]">
+                  <p className="py-8 text-center text-[13px] text-[#706C84]">
                     ยังไม่มีงานกราฟิกของแบรนด์นี้
                   </p>
                 ) : (
@@ -2729,7 +2741,7 @@ export const CreativePage: React.FC = () => {
                             <p className="text-[13px] font-semibold text-[#28243A] truncate">
                               {art.name}
                             </p>
-                            <p className="text-[11px] text-[#77738A]">
+                            <p className="text-[11px] text-[#5E5A72]">
                               {formatMonthLabel(getArtworkMonthKey(art))} · {art.artworkType}
                             </p>
                           </div>
@@ -2803,7 +2815,7 @@ export const CreativePage: React.FC = () => {
                   ? `linear-gradient(135deg, ${activeBrand.logoColor}28 0%, #F8F7FC 55%, ${activeBrand.logoColor}18 100%)`
                   : '#F8F7FC',
               }}
-              className="h-32 rounded-[12px] border border-dashed border-[#D8CFF3] flex flex-col items-center justify-center gap-1 text-[#77738A] text-[12.5px]"
+              className="h-32 rounded-[12px] border border-dashed border-[#D8CFF3] flex flex-col items-center justify-center gap-1 text-[#5E5A72] text-[12.5px]"
             >
               <ImagePlus className="w-5 h-5 text-[#402D7F]" />
               <span>กำลังใช้ธีมสีประจำแบรนด์อัตโนมัติ</span>
@@ -2864,14 +2876,14 @@ export const CreativePage: React.FC = () => {
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F1EEF7]">
               <div>
                 <h3 className="text-[15px] font-bold text-[#28243A]">{selectedArtwork.name}</h3>
-                <p className="text-[11.5px] text-[#77738A]">
+                <p className="text-[11.5px] text-[#5E5A72]">
                   คลิกจิ้มตรงจุดที่อยากแก้บนรูปเพื่อปักหมุดได้ทันที · ลากหมุดเพื่อย้ายตำแหน่งได้
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPinFullscreenOpen(false)}
-                className="p-2 rounded-lg text-[#77738A] hover:bg-[#F3F0FA] cursor-pointer"
+                className="p-2 rounded-lg text-[#5E5A72] hover:bg-[#F3F0FA] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2890,16 +2902,39 @@ export const CreativePage: React.FC = () => {
         </div>
       )}
 
+      {/* CONFIRM DELETE ARTWORK VERSION */}
+      <ConfirmDialog
+        open={!!deleteVersionTarget}
+        onClose={() => setDeleteVersionTarget(null)}
+        onConfirm={() => {
+          if (deleteVersionTarget) {
+            handleDeletePreviousVersion(deleteVersionTarget.art, deleteVersionTarget.versionId);
+          }
+        }}
+        title="ยืนยันการลบเวอร์ชันงานกราฟิก"
+        description={
+          deleteVersionTarget
+            ? `ต้องการลบเวอร์ชันเก่า ${deleteVersionTarget.versionLabel} ออกจากแกลเลอรีใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`
+            : ''
+        }
+        confirmLabel="ลบเวอร์ชันนี้"
+        variant="danger"
+      />
+
       {/* FULLSCREEN IMAGE LIGHTBOX */}
       {lightboxUrl && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ดูภาพขนาดเต็ม"
           onClick={() => setLightboxUrl(null)}
           className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-xs flex items-center justify-center p-6 cursor-zoom-out"
         >
           <button
             type="button"
+            aria-label="ปิดภาพขนาดเต็ม"
             onClick={() => setLightboxUrl(null)}
-            className="absolute top-5 right-5 p-2 rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+            className="absolute top-5 right-5 h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/25 flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

@@ -122,7 +122,7 @@ export const ClientPortalPage: React.FC = () => {
       <div className="min-h-screen bg-ambient-mesh flex items-center justify-center p-6">
         <Card className="max-w-md w-full p-8 text-center space-y-4">
           <h1 className="text-[18px] font-bold text-[#28243A]">ไม่พบพอร์ทัลลูกค้านี้</h1>
-          <p className="text-[13px] text-[#77738A]">ลิงก์อาจไม่ถูกต้องหรือลูกค้ารายนี้ถูกเก็บถาวรแล้ว</p>
+          <p className="text-[13px] text-[#5E5A72]">ลิงก์อาจไม่ถูกต้องหรือลูกค้ารายนี้ถูกเก็บถาวรแล้ว</p>
           <Button variant="outline" onClick={() => navigate('/clients')}>
             <ArrowLeft className="w-4 h-4" /> กลับหน้าหลัก Fastflow
           </Button>
@@ -171,7 +171,7 @@ export const ClientPortalPage: React.FC = () => {
                 <p className="text-[13.5px] font-bold text-[#28243A] truncate">
                   {client.brandName} {siteObj ? `· ${siteObj.domain.domainName}` : ''}
                 </p>
-                <p className="text-[10.5px] text-[#77738A]">ตารางตรวจและอนุมัติบทความสำหรับลูกค้า</p>
+                <p className="text-[10.5px] text-[#5E5A72]">ตารางตรวจและอนุมัติบทความสำหรับลูกค้า</p>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -192,7 +192,7 @@ export const ClientPortalPage: React.FC = () => {
               <h1 className="text-[18px] sm:text-[20px] font-bold text-[#28243A]">
                 ตารางบทความ · {client.brandName}
               </h1>
-              <p className="text-[12.5px] text-[#77738A] mt-0.5">
+              <p className="text-[12.5px] text-[#5E5A72] mt-0.5">
                 คลิกที่ชื่อบทความเพื่อเปิดอ่านลิงก์เอกสาร (Google Docs) และสามารถเปลี่ยนสถานะหรือกดอนุมัติในตารางได้ทันที
               </p>
             </div>
@@ -203,7 +203,7 @@ export const ClientPortalPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[720px]">
                 <thead>
-                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                     <th className="py-3 px-4 w-10">#</th>
                     <th className="py-3 px-4">หัวข้อบทความ &amp; ลิงก์เอกสาร</th>
                     <th className="py-3 px-4 w-36">คีย์เวิร์ด</th>
@@ -218,7 +218,7 @@ export const ClientPortalPage: React.FC = () => {
                       item.status === 'Scheduled' || item.status === 'Published';
                     return (
                       <tr key={item.id} className="hover:bg-[#F8F6FD]/60">
-                        <td className="py-3 px-4 text-[#A5A1B2] font-medium">{idx + 1}</td>
+                        <td className="py-3 px-4 text-[#706C84] font-medium">{idx + 1}</td>
                         <td className="py-3 px-4 space-y-1">
                           <p className="font-semibold text-[#28243A] leading-snug">{item.topic}</p>
                           {item.articleUrl ? (
@@ -235,13 +235,13 @@ export const ClientPortalPage: React.FC = () => {
                               <ExternalLink className="w-3 h-3 shrink-0" />
                             </a>
                           ) : (
-                            <span className="text-[11px] text-[#A5A1B2]">ยังไม่มีลิงก์เอกสารแนบ</span>
+                            <span className="text-[11px] text-[#706C84]">ยังไม่มีลิงก์เอกสารแนบ</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-[12px] text-[#77738A]">
+                        <td className="py-3 px-4 text-[12px] text-[#5E5A72]">
                           {item.targetKeyword || '—'}
                         </td>
-                        <td className="py-3 px-4 text-[12px] text-[#77738A] whitespace-nowrap">
+                        <td className="py-3 px-4 text-[12px] text-[#5E5A72] whitespace-nowrap">
                           {item.publishDate ? formatDate(item.publishDate) : '—'}
                         </td>
                         <td className="py-3 px-4">
@@ -287,7 +287,7 @@ export const ClientPortalPage: React.FC = () => {
                   })}
                   {sheetRows.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-10 text-center text-[#A5A1B2]">
+                      <td colSpan={6} className="py-10 text-center text-[#706C84]">
                         ยังไม่มีบทความในตารางนี้
                       </td>
                     </tr>
@@ -297,7 +297,7 @@ export const ClientPortalPage: React.FC = () => {
             </div>
           </Card>
 
-          <footer className="text-center text-[11.5px] text-[#A5A1B2] py-2">
+          <footer className="text-center text-[11.5px] text-[#706C84] py-2">
             Fastflow Client Content Sheet · {client.brandName}
           </footer>
         </main>
@@ -341,7 +341,7 @@ export const ClientPortalPage: React.FC = () => {
               )}
               <div className="min-w-0">
                 <p className="text-[13.5px] font-bold text-[#28243A] truncate">{client.brandName}</p>
-                <p className="text-[10.5px] text-[#77738A]">
+                <p className="text-[10.5px] text-[#5E5A72]">
                   ตรวจและอนุมัติงานกราฟิก ({selectedArtworks.length} ชิ้นงาน)
                 </p>
               </div>
@@ -371,7 +371,7 @@ export const ClientPortalPage: React.FC = () => {
                     <h1 className="text-[17px] sm:text-[19px] font-bold text-[#28243A] leading-snug">
                       {focusedArtwork.name}
                     </h1>
-                    <p className="text-[12px] text-[#77738A] mt-0.5">
+                    <p className="text-[12px] text-[#5E5A72] mt-0.5">
                       {focusedArtwork.artworkType} · {focusedArtwork.dimensions} · กำหนดส่ง{' '}
                       {formatDate(focusedArtwork.deadline)}
                     </p>
@@ -421,7 +421,7 @@ export const ClientPortalPage: React.FC = () => {
                   )}
 
                   {focusedArtwork.description?.trim() && (
-                    <p className="text-[13px] text-[#77738A] leading-relaxed">
+                    <p className="text-[13px] text-[#5E5A72] leading-relaxed">
                       {focusedArtwork.description}
                     </p>
                   )}
@@ -436,7 +436,7 @@ export const ClientPortalPage: React.FC = () => {
                     </div>
                   ) : (
                     <div className="space-y-3 pt-2 border-t border-[#F1EEF7]">
-                      <p className="text-[12px] text-[#77738A]">
+                      <p className="text-[12px] text-[#5E5A72]">
                         แตะบนรูปด้านบนเพื่อปักหมุดจุดแก้ หรือพิมพ์ความคิดเห็นเพิ่มเติมด้านล่างได้เลยครับ
                       </p>
                       <Input
@@ -503,7 +503,7 @@ export const ClientPortalPage: React.FC = () => {
             );
           })}
 
-          <footer className="text-center text-[11.5px] text-[#A5A1B2] py-2">
+          <footer className="text-center text-[11.5px] text-[#706C84] py-2">
             Fastflow Client Review · {client.brandName}
           </footer>
         </main>
@@ -523,7 +523,7 @@ export const ClientPortalPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F1EEF7]">
                   <div className="min-w-0">
                     <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{fsArt.name}</h3>
-                    <p className="text-[11px] text-[#77738A]">
+                    <p className="text-[11px] text-[#5E5A72]">
                       แตะบนรูปเพื่อปักหมุดจุดแก้ · ถ่าง 2 นิ้วหรือหมุนลูกกลิ้งเพื่อซูม
                     </p>
                   </div>
@@ -576,16 +576,26 @@ export const ClientPortalPage: React.FC = () => {
                   <Sparkles className="w-3 h-3" /> Client Portal
                 </Badge>
               </div>
-              <p className="text-[11.5px] text-[#77738A] truncate">{client.companyName}</p>
+              <p className="text-[11.5px] text-[#5E5A72] truncate">{client.companyName}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Button size="sm" variant="outline" onClick={handleCopyLink}>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={copied ? 'คัดลอกลิงก์พอร์ทัลแล้ว' : 'คัดลอกลิงก์แชร์พอร์ทัล'}
+              onClick={handleCopyLink}
+            >
               {copied ? <Check className="w-3.5 h-3.5 text-[#39B982]" /> : <Copy className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์แชร์'}</span>
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => navigate(`/clients/${client.id}`)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="กลับหน้าข้อมูลลูกค้า Fastflow"
+              onClick={() => navigate(`/clients/${client.id}`)}
+            >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span className="hidden md:inline">กลับหลังบ้าน</span>
             </Button>
@@ -602,24 +612,24 @@ export const ClientPortalPage: React.FC = () => {
             <h2 className="text-[22px] font-bold text-[#28243A]">
               พื้นที่ติดตามงานและอนุมัติผลงาน — {client.brandName}
             </h2>
-            <p className="text-[13px] text-[#77738A]">
+            <p className="text-[13px] text-[#5E5A72]">
               ตรวจสอบและกดอนุมัติงานกราฟิก อ่านบทความ Google Docs และติดตามความคืบหน้าโปรเจกต์ได้แบบเรียลไทม์
             </p>
           </div>
           <div className="flex items-center gap-3 bg-white/85 px-4 py-3 rounded-[14px] border border-white shrink-0">
             <div className="text-center px-2">
               <p className="text-[20px] font-bold text-[#402D7F] leading-none">{totalPending}</p>
-              <p className="text-[11px] text-[#77738A] mt-1">รอตรวจอนุมัติ</p>
+              <p className="text-[11px] text-[#5E5A72] mt-1">รอตรวจอนุมัติ</p>
             </div>
             <div className="h-8 w-px bg-[#ECE9F3]" />
             <div className="text-center px-2">
               <p className="text-[20px] font-bold text-[#39B982] leading-none">{pieSummary.publishedCount}</p>
-              <p className="text-[11px] text-[#77738A] mt-1">บทความลงแล้ว</p>
+              <p className="text-[11px] text-[#5E5A72] mt-1">บทความลงแล้ว</p>
             </div>
             <div className="h-8 w-px bg-[#ECE9F3]" />
             <div className="text-center px-2">
               <p className="text-[20px] font-bold text-[#28243A] leading-none">{clientProjects.length}</p>
-              <p className="text-[11px] text-[#77738A] mt-1">โปรเจกต์</p>
+              <p className="text-[11px] text-[#5E5A72] mt-1">โปรเจกต์</p>
             </div>
           </div>
         </div>
@@ -643,7 +653,7 @@ export const ClientPortalPage: React.FC = () => {
               <Card className="p-12 text-center space-y-2">
                 <CheckCircle2 className="w-11 h-11 text-[#39B982] mx-auto" />
                 <h3 className="text-[16px] font-bold text-[#28243A]">ไม่มีงานค้างรอตรวจสอบ</h3>
-                <p className="text-[13px] text-[#77738A]">
+                <p className="text-[13px] text-[#5E5A72]">
                   ขอบคุณครับ! ผลงานทุกรายการของ {client.brandName} ได้รับการตรวจสอบครบถ้วนแล้ว
                 </p>
               </Card>
@@ -693,13 +703,13 @@ export const ClientPortalPage: React.FC = () => {
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <Badge tone="purple">{thLabel(art.status)}</Badge>
-                              <span className="text-[12px] text-[#77738A] flex items-center gap-1">
+                              <span className="text-[12px] text-[#5E5A72] flex items-center gap-1">
                                 <Clock className="w-3.5 h-3.5" /> กำหนดส่ง {formatDate(art.deadline)}
                               </span>
                             </div>
                             <p className="text-[13.5px] text-[#28243A] leading-relaxed">{art.description}</p>
                             {art.revisions.length > 0 && (
-                              <p className="text-[12px] text-[#77738A] bg-[#F8F6FD] p-2.5 rounded-lg">
+                              <p className="text-[12px] text-[#5E5A72] bg-[#F8F6FD] p-2.5 rounded-lg">
                                 <strong>อัปเดตล่าสุด ({art.revisions[art.revisions.length - 1].version}):</strong>{' '}
                                 {art.revisions[art.revisions.length - 1].notes}
                               </p>
@@ -761,9 +771,9 @@ export const ClientPortalPage: React.FC = () => {
                             <Badge tone="purple">{thLabel(task.department)}</Badge>
                           </div>
                           <h3 className="text-[16px] font-bold text-[#28243A] mt-1.5">{task.title}</h3>
-                          <p className="text-[13px] text-[#77738A] mt-1">{task.description}</p>
+                          <p className="text-[13px] text-[#5E5A72] mt-1">{task.description}</p>
                         </div>
-                        <span className="text-[12px] text-[#77738A]">กำหนดส่ง {formatDate(task.deadline)}</span>
+                        <span className="text-[12px] text-[#5E5A72]">กำหนดส่ง {formatDate(task.deadline)}</span>
                       </div>
 
                       <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-[#F1EEF7]">
@@ -833,14 +843,14 @@ export const ClientPortalPage: React.FC = () => {
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <span className="text-[20px] font-bold text-[#28243A] leading-none">{pieSummary.pct}%</span>
-                  <span className="text-[10px] text-[#77738A] mt-1">เป้ารายปี</span>
+                  <span className="text-[11px] text-[#5E5A72] mt-1">เป้ารายปี</span>
                 </div>
               </div>
 
               <div className="flex-1 w-full space-y-3">
                 <div>
                   <h3 className="text-[16px] font-bold text-[#28243A]">ความคืบหน้าบทความรายปี</h3>
-                  <p className="text-[12.5px] text-[#77738A]">
+                  <p className="text-[12.5px] text-[#5E5A72]">
                     ดำเนินการแล้ว <strong>{pieSummary.plannedCount}</strong> จากเป้าหมาย{' '}
                     <strong>{pieSummary.annualTarget} เรื่อง/ปี</strong> (เผยแพร่แล้ว {pieSummary.publishedCount} เรื่อง)
                   </p>
@@ -874,7 +884,7 @@ export const ClientPortalPage: React.FC = () => {
                   <tbody className="divide-y divide-[#ECE9F3] text-[13px] bg-white">
                     {clientContent.map((item, idx) => (
                       <tr key={item.id} className="hover:bg-[#FAF8FF]">
-                        <td className="py-3 px-3 text-center text-[#77738A]">{idx + 1}</td>
+                        <td className="py-3 px-3 text-center text-[#5E5A72]">{idx + 1}</td>
                         <td className="py-3 px-4 font-medium text-[#28243A]">{item.topic}</td>
                         <td className="py-3 px-4">
                           {item.articleUrl || item.docTitle ? (
@@ -890,13 +900,13 @@ export const ClientPortalPage: React.FC = () => {
                               <span className="truncate font-medium">{item.docTitle || item.articleUrl}</span>
                             </a>
                           ) : (
-                            <span className="text-[12px] text-[#A5A1B2]">อยู่ระหว่างจัดทำ</span>
+                            <span className="text-[12px] text-[#706C84]">อยู่ระหว่างจัดทำ</span>
                           )}
                         </td>
                         <td className="py-3 px-4">
                           <Badge tone={statusTone(item.status)}>{thLabel(item.status)}</Badge>
                         </td>
-                        <td className="py-3 px-4 text-[#77738A]">{formatDate(item.publishDate)}</td>
+                        <td className="py-3 px-4 text-[#5E5A72]">{formatDate(item.publishDate)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -920,15 +930,15 @@ export const ClientPortalPage: React.FC = () => {
                   </div>
                   <Badge tone={statusTone(p.status)}>{thLabel(p.status)}</Badge>
                 </div>
-                <p className="text-[13px] text-[#77738A]">{p.description}</p>
+                <p className="text-[13px] text-[#5E5A72]">{p.description}</p>
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[12px]">
-                    <span className="text-[#77738A]">ความคืบหน้าโดยรวม</span>
+                    <span className="text-[#5E5A72]">ความคืบหน้าโดยรวม</span>
                     <strong className="text-[#312166]">{p.progress}%</strong>
                   </div>
                   <ProgressBar value={p.progress} />
                 </div>
-                <p className="text-[11.5px] text-[#A5A1B2] pt-2 border-t border-[#F1EEF7]">
+                <p className="text-[11.5px] text-[#706C84] pt-2 border-t border-[#F1EEF7]">
                   ระยะเวลาโครงการ: {formatDate(p.startDate)} → {formatDate(p.endDate)}
                 </p>
               </Card>
@@ -954,19 +964,19 @@ export const ClientPortalPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-3 gap-2.5 text-center">
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
-                    <p className="text-[11px] text-[#77738A]">Uptime</p>
+                    <p className="text-[11px] text-[#5E5A72]">Uptime</p>
                     <p className="text-[16px] font-bold text-[#39B982]">{w.monitor.uptimePercent}%</p>
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
-                    <p className="text-[11px] text-[#77738A]">ความปลอดภัย</p>
+                    <p className="text-[11px] text-[#5E5A72]">ความปลอดภัย</p>
                     <p className="text-[16px] font-bold text-[#28243A]">{w.maintenance.securityScore}/100</p>
                   </div>
                   <div className="p-3 rounded-[11px] bg-[#F8F6FD]">
-                    <p className="text-[11px] text-[#77738A]">ความเร็ว</p>
+                    <p className="text-[11px] text-[#5E5A72]">ความเร็ว</p>
                     <p className="text-[16px] font-bold text-[#312166]">{w.maintenance.performanceScore}/100</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between text-[12px] text-[#77738A] pt-2 border-t border-[#F1EEF7]">
+                <div className="flex items-center justify-between text-[12px] text-[#5E5A72] pt-2 border-t border-[#F1EEF7]">
                   <span className="flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#39B982]" /> ตรวจเช็กล่าสุด: {formatDate(w.maintenance.lastInspection)}
                   </span>
@@ -979,7 +989,7 @@ export const ClientPortalPage: React.FC = () => {
       </main>
 
       {/* Subtle Branded Footer */}
-      <footer className="py-5 text-center text-[11.5px] text-[#A5A1B2] flex items-center justify-center gap-2">
+      <footer className="py-5 text-center text-[11.5px] text-[#706C84] flex items-center justify-center gap-2">
         <span>Powered by</span>
         <img src="/logo.png" alt="Fastclick" className="h-4 w-auto object-contain opacity-80" />
         <span>· Fastflow</span>
@@ -1001,7 +1011,7 @@ export const ClientPortalPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F1EEF7]">
                 <div className="min-w-0">
                   <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{fsArt.name}</h3>
-                  <p className="text-[11px] text-[#77738A]">
+                  <p className="text-[11px] text-[#5E5A72]">
                     แตะบนรูปเพื่อปักหมุดจุดแก้ · ถ่าง 2 นิ้วหรือหมุนลูกกลิ้งเพื่อซูม
                   </p>
                 </div>

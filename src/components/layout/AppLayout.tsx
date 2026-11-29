@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -32,6 +32,7 @@ import {
   Square,
   X,
   LogOut,
+  BookOpen,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import { Avatar, Badge, Button, Modal, ToastContainer } from '@/components/ui';
@@ -65,6 +66,7 @@ const NAV_GROUPS = [
   {
     label: 'บริหารจัดการและอัตโนมัติ',
     items: [
+      { to: '/time-tracking', label: 'บันทึกเวลาและภาระงาน', icon: Timer },
       { to: '/automations', label: 'งานประจำและอัตโนมัติ', icon: Repeat },
       { to: '/availability', label: 'ตารางความพร้อมทีม', icon: UserCheck },
       { to: '/employees', label: 'พนักงานและการลา', icon: Users },
@@ -72,6 +74,7 @@ const NAV_GROUPS = [
       { to: '/subscriptions', label: 'จัดการแพ็กเกจรายเดือน', icon: CreditCard },
       { to: '/credentials', label: 'บัญชีและรหัสผ่าน', icon: KeyRound },
       { to: '/notifications', label: 'ศูนย์แจ้งเตือน', icon: Bell },
+      { to: '/guide', label: 'คู่มือการใช้งานระบบ', icon: BookOpen },
       { to: '/settings', label: 'ตั้งค่าระบบ', icon: Settings },
     ],
   },
@@ -136,8 +139,33 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
   const [profileOpen, setProfileOpen] = useState(false);
   const [timerTick, setTimerTick] = useState(0);
 
+  const headerActionsRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const closeAllDropdowns = () => {
+    setNotifOpen(false);
+    setQuickOpen(false);
+    setProfileOpen(false);
+  };
+
+  // Close all dropdowns and mobile drawer whenever route changes (C-03)
+  useEffect(() => {
+    closeAllDropdowns();
+    setMobileOpen(false);
+  }, [location.pathname, location.search]);
+
+  // Click-outside listener for Header dropdowns (C-03)
+  useEffect(() => {
+    if (!notifOpen && !quickOpen && !profileOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (headerActionsRef.current && !headerActionsRef.current.contains(e.target as Node)) {
+        closeAllDropdowns();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [notifOpen, quickOpen, profileOpen]);
 
   // Live 1-second tick for top bar timer pill
   useEffect(() => {
@@ -169,17 +197,16 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
     return t + a + c + l;
   }, [db.tasks, db.artworks, db.contentItems, db.leaveRequests, canAccessClient]);
 
-  // Ctrl+K / Cmd+K to open search, Escape to close
+  // Ctrl+K / Cmd+K to open search, Escape to close dropdowns / drawer
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        closeAllDropdowns();
         setSearchOpen((v) => !v);
       } else if (e.key === 'Escape') {
-        setSearchOpen(false);
-        setNotifOpen(false);
-        setQuickOpen(false);
-        setProfileOpen(false);
+        closeAllDropdowns();
+        setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -233,6 +260,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
       : [{ label: 'Fastflow', to: '/' }, { label: current, to: location.pathname }];
   }, [location.pathname, db.clients, db.websites]);
 
+  const currentPageLabel = breadcrumbs[breadcrumbs.length - 1]?.label ?? 'Fastflow';
+
   // Permission-aware categorized Global Search
   const groupedSearchResults = useMemo(() => {
     const flat = runGlobalSearch(db, {
@@ -251,87 +280,129 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
     return Array.from(groups.entries());
   }, [db, searchQuery, canAccessClient, canSeeAllClients, currentUser.id]);
 
-  const SidebarBody = (
-    <div className="flex flex-col h-full liquid-glass border-r border-white/75">
-      <div className={cn('h-16 flex items-center justify-between px-4 border-b border-[#F1EEF7]', collapsed && 'justify-center px-2')}>
+  const renderSidebarBody = (isMobileDrawer: boolean) => (
+    <div
+      className={cn(
+        'flex flex-col h-full border-r border-[#ECE9F3]',
+        isMobileDrawer ? 'liquid-glass-drawer' : 'liquid-glass'
+      )}
+    >
+      <div
+        className={cn(
+          'h-16 flex items-center justify-between px-4 border-b border-[#F1EEF7] shrink-0 pt-safe',
+          !isMobileDrawer && collapsed && 'justify-center px-2'
+        )}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
-          <FastflowLogo compact={collapsed} />
+          <FastflowLogo compact={!isMobileDrawer && collapsed} />
         </div>
-        <button
-          onClick={() => setCollapsed((v) => !v)}
-          className="hidden lg:flex h-7 w-7 rounded-lg items-center justify-center text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#402D7F] transition-colors cursor-pointer"
-          title={collapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
-        >
-          {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
+        {isMobileDrawer ? (
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="ปิดเมนูนำทาง"
+            className="h-10 w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#5E5A72] hover:bg-[#F2EDFC] hover:text-[#402D7F] transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            aria-label={collapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
+            title={collapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
+            className="hidden lg:flex h-8 w-8 rounded-lg items-center justify-center text-[#706C84] hover:bg-[#F2EDFC] hover:text-[#402D7F] transition-colors cursor-pointer"
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-4">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.label}>
-            {!collapsed && (
-              <p className="px-3 mb-1 text-[10.5px] font-semibold tracking-wide text-[#A5A1B2]">
-                {group.label}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isNotif = item.to === '/notifications';
-                const isApproval = item.to === '/approvals';
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === '/'}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-[13px] font-medium transition-all duration-150',
-                        collapsed && 'justify-center px-2',
-                        isActive
-                          ? 'bg-gradient-primary text-white shadow-sm'
-                          : 'text-[#77738A] hover:bg-[#F8F6FD] hover:text-[#28243A]'
-                      )
-                    }
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                    {!collapsed && isNotif && unreadCount > 0 && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#E87586] text-white leading-none">
-                        {unreadCount}
-                      </span>
-                    )}
-                    {!collapsed && isApproval && pendingApprovalCount > 0 && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#E9AC50] text-white leading-none">
-                        {pendingApprovalCount}
-                      </span>
-                    )}
-                  </NavLink>
-                );
-              })}
+      {/* Scrollable Navigation with bottom gradient fade indicator (M-05) */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        <nav
+          aria-label="เมนูหลัก"
+          className="flex-1 overflow-y-auto overscroll-contain py-2.5 px-2.5 pb-6 space-y-3"
+        >
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label}>
+              {(isMobileDrawer || !collapsed) && (
+                <p className="px-3 mb-1 text-[11.5px] font-semibold tracking-wide text-[#706C84]">
+                  {group.label}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isNotif = item.to === '/notifications';
+                  const isApproval = item.to === '/approvals';
+                  const isCompactDesktop = !isMobileDrawer && collapsed;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === '/'}
+                      onClick={() => setMobileOpen(false)}
+                      title={isCompactDesktop ? item.label : undefined}
+                      aria-label={isCompactDesktop ? item.label : undefined}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-2.5 px-3 rounded-[10px] text-[13px] font-medium transition-all duration-150',
+                          isMobileDrawer ? 'min-h-[44px] py-2.5' : 'py-1.5',
+                          isCompactDesktop && 'justify-center px-2 py-2',
+                          isActive
+                            ? 'bg-gradient-primary text-white shadow-sm'
+                            : 'text-[#5E5A72] hover:bg-[#F8F6FD] hover:text-[#28243A]'
+                        )
+                      }
+                    >
+                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      {!isCompactDesktop && <span className="flex-1 truncate">{item.label}</span>}
+                      {!isCompactDesktop && isNotif && unreadCount > 0 && (
+                        <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#C93B52] text-white leading-none">
+                          {unreadCount}
+                        </span>
+                      )}
+                      {!isCompactDesktop && isApproval && pendingApprovalCount > 0 && (
+                        <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#B57212] text-white leading-none">
+                          {pendingApprovalCount}
+                        </span>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </nav>
+          ))}
+        </nav>
+        {/* Subtle bottom fade hint showing there are more items below */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white/95 via-white/60 to-transparent"
+        />
+      </div>
 
-      <div className="p-3 border-t border-[#F1EEF7] bg-[#F8F6FD]/60">
-        <div className={cn('flex items-center gap-2.5', collapsed && 'justify-center')}>
+      <div className="p-3 border-t border-[#F1EEF7] bg-[#F8F6FD]/85 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className={cn('flex items-center gap-2.5', !isMobileDrawer && collapsed && 'justify-center')}>
           <Avatar name={currentUser.fullName} color={currentUser.avatarColor} size="sm" />
-          {!collapsed && (
+          {(isMobileDrawer || !collapsed) && (
             <div className="flex-1 min-w-0">
               <p className="text-[12.5px] font-semibold text-[#28243A] truncate">{currentUser.fullName}</p>
-              <p className="text-[11px] text-[#77738A] truncate">{thLabel(currentUser.role)}</p>
+              <p className="text-[11.5px] text-[#5E5A72] truncate">{thLabel(currentUser.role)}</p>
             </div>
           )}
-          {!collapsed && (
+          {(isMobileDrawer || !collapsed) && (
             <button
-              onClick={() => navigate('/settings')}
-              className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#E7DFFC]/60 hover:text-[#312166] cursor-pointer"
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                navigate('/settings');
+              }}
+              aria-label="ตั้งค่าระบบ"
               title="ตั้งค่าระบบ"
+              className="h-9 w-9 rounded-lg flex items-center justify-center text-[#5E5A72] hover:bg-[#E7DFFC]/60 hover:text-[#312166] cursor-pointer shrink-0"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -339,75 +410,146 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
     </div>
   );
 
+  // Mobile Bottom Navigation items (5.1)
+  const mobileBottomNav = [
+    { to: '/', label: 'หน้าหลัก', icon: LayoutDashboard, end: true },
+    { to: '/projects', label: 'โปรเจกต์', icon: FolderKanban, end: false },
+    { to: '/creative', label: 'กราฟิก', icon: Palette, end: false },
+    { to: '/approvals', label: 'อนุมัติ', icon: ClipboardCheck, end: false, badge: pendingApprovalCount },
+  ];
+
   return (
     <div className="min-h-screen flex bg-ambient-mesh text-[#28243A]">
+      {/* Desktop Collapsible Sidebar (lg+) */}
       <aside
         className={cn(
           'hidden lg:block sticky top-0 h-screen shrink-0 transition-all duration-200 z-30',
           collapsed ? 'w-[72px]' : 'w-[248px]'
         )}
       >
-        {SidebarBody}
+        {renderSidebarBody(false)}
       </aside>
 
+      {/* Mobile & Tablet Navigation Drawer (< lg) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-[260px] h-full shadow-xl">{SidebarBody}</div>
-          <div className="flex-1 bg-[#28243A]/35 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="เมนูนำทางทั้งหมด"
+          className="fixed inset-0 z-50 lg:hidden flex"
+        >
+          <div className="w-[280px] max-w-[85vw] h-full shadow-2xl">{renderSidebarBody(true)}</div>
+          <div
+            className="flex-1 bg-[#28243A]/45 backdrop-blur-[2px] animate-backdrop-fade"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
         </div>
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 liquid-glass border-b border-white/75 px-4 lg:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 h-16 liquid-glass border-b border-white/80 px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3 pt-safe">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            {/* Tablet Hamburger Button (md to < lg). On < md phones, "เพิ่มเติม" in Bottom Nav opens the Drawer */}
             <button
+              type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
+              aria-label="เปิดเมนูนำทาง"
+              className="hidden md:flex lg:hidden h-10 w-10 rounded-lg items-center justify-center text-[#5E5A72] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-1.5 text-[12.5px] min-w-0 truncate">
+
+            {/* Mobile (< sm): Compact Brand Mark + Clear Full Current Page Title (M-01) */}
+            <div className="flex sm:hidden items-center gap-2 min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                aria-label="กลับหน้าแดชบอร์ด Fastflow"
+                className="shrink-0 rounded-lg p-0.5 cursor-pointer"
+              >
+                <FastflowLogo compact />
+              </button>
+              <span className="text-[14.5px] font-bold text-[#28243A] truncate">
+                {currentPageLabel}
+              </span>
+            </div>
+
+            {/* Tablet & Desktop (sm+): Full Clickable Breadcrumbs */}
+            <nav aria-label="ตำแหน่งหน้าปัจจุบัน" className="hidden sm:flex items-center gap-1.5 text-[13px] min-w-0 truncate">
               {breadcrumbs.map((b, i) => (
                 <React.Fragment key={b.to + i}>
-                  {i > 0 && <span className="text-[#C7B7F5]">/</span>}
+                  {i > 0 && <span className="text-[#C7B7F5]" aria-hidden="true">/</span>}
                   <button
+                    type="button"
                     onClick={() => navigate(b.to)}
                     className={cn(
-                      'truncate cursor-pointer transition-colors',
+                      'truncate cursor-pointer transition-colors py-1 rounded',
                       i === breadcrumbs.length - 1
                         ? 'font-semibold text-[#28243A]'
-                        : 'text-[#77738A] hover:text-[#402D7F]'
+                        : 'text-[#5E5A72] hover:text-[#402D7F]'
                     )}
                   >
                     {b.label}
                   </button>
                 </React.Fragment>
               ))}
-            </div>
+            </nav>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Live Active Timer Pill */}
+          <div ref={headerActionsRef} className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Active Timer Mini Pill on Mobile (< md) (5.3) */}
+            {activeTimer && (
+              <button
+                type="button"
+                onClick={() => navigate('/time-tracking')}
+                aria-label={`กำลังจับเวลา ${formatSecondsClock(activeTimerSeconds)} กดเพื่อจัดการ`}
+                className="flex md:hidden items-center gap-1.5 h-10 px-2.5 rounded-[10px] liquid-glass-pill text-[12px] cursor-pointer"
+              >
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full shrink-0',
+                    activeTimer.isPaused ? 'bg-[#E9AC50]' : 'bg-[#39B982] animate-pulse'
+                  )}
+                />
+                <span className="font-mono font-bold text-[#312166]">
+                  {formatSecondsClock(activeTimerSeconds)}
+                </span>
+              </button>
+            )}
+
+            {/* Live Active Timer Pill (md+) */}
             {activeTimer && (
               <div className="hidden md:flex items-center gap-2 h-9 px-3 rounded-[10px] liquid-glass-pill text-[12px]">
-                <span className={cn('h-2 w-2 rounded-full', activeTimer.isPaused ? 'bg-[#E9AC50]' : 'bg-[#39B982] animate-pulse')} />
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full',
+                    activeTimer.isPaused ? 'bg-[#E9AC50]' : 'bg-[#39B982] animate-pulse'
+                  )}
+                />
                 <button
+                  type="button"
                   onClick={() => navigate('/time-tracking')}
                   className="font-mono font-bold text-[#312166] cursor-pointer"
                   title={activeTimer.description}
+                  aria-label={`เปิดหน้าบันทึกเวลา กำลังจับเวลา ${formatSecondsClock(activeTimerSeconds)}`}
                 >
                   {formatSecondsClock(activeTimerSeconds)}
                 </button>
                 <button
+                  type="button"
                   onClick={() => (activeTimer.isPaused ? resumeTimer() : pauseTimer())}
                   className="p-1 rounded hover:bg-white text-[#312166] cursor-pointer"
+                  aria-label={activeTimer.isPaused ? 'จับเวลาต่อ' : 'พักชั่วคราว'}
                   title={activeTimer.isPaused ? 'จับเวลาต่อ' : 'พักชั่วคราว'}
                 >
                   {activeTimer.isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
                 </button>
                 <button
+                  type="button"
                   onClick={() => stopTimer()}
-                  className="p-1 rounded hover:bg-white text-[#E87586] cursor-pointer"
+                  className="p-1 rounded hover:bg-white text-[#C93B52] cursor-pointer"
+                  aria-label="หยุดและบันทึกเวลา"
                   title="หยุดและบันทึกเวลา"
                 >
                   <Square className="w-3 h-3 fill-current" />
@@ -417,30 +559,55 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
 
             {/* Global Search Trigger */}
             <button
-              onClick={() => setSearchOpen(true)}
-              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-[9px] bg-[#F8F6FD] border border-[#ECE9F3] text-[#77738A] hover:border-[#C7B7F5] text-[12.5px] transition-colors cursor-pointer w-48 lg:w-60"
+              type="button"
+              onClick={() => {
+                closeAllDropdowns();
+                setSearchOpen(true);
+              }}
+              aria-label="ค้นหาข้อมูลทั้งระบบ (Ctrl+K)"
+              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-[9px] bg-[#F8F6FD] border border-[#ECE9F3] text-[#5E5A72] hover:border-[#C7B7F5] text-[12.5px] transition-colors cursor-pointer w-44 lg:w-60"
             >
-              <Search className="w-3.5 h-3.5 text-[#A5A1B2]" />
+              <Search className="w-3.5 h-3.5 text-[#706C84] shrink-0" aria-hidden="true" />
               <span className="flex-1 text-left truncate">ค้นหาทั้งระบบ...</span>
-              <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#ECE9F3] text-[#A5A1B2]">
+              <kbd className="text-[10.5px] px-1.5 py-0.5 rounded bg-white border border-[#ECE9F3] text-[#706C84]">
                 Ctrl K
               </kbd>
             </button>
             <button
-              onClick={() => setSearchOpen(true)}
-              className="sm:hidden h-9 w-9 rounded-[9px] bg-[#F8F6FD] border border-[#ECE9F3] flex items-center justify-center text-[#77738A]"
+              type="button"
+              onClick={() => {
+                closeAllDropdowns();
+                setSearchOpen(true);
+              }}
+              aria-label="ค้นหาข้อมูลทั้งระบบ"
+              className="sm:hidden h-10 w-10 rounded-[10px] bg-[#F8F6FD] border border-[#ECE9F3] flex items-center justify-center text-[#5E5A72] hover:text-[#402D7F] cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
 
             {/* Quick Create */}
             <div className="relative">
-              <Button size="sm" onClick={() => { setQuickOpen((v) => !v); setNotifOpen(false); setProfileOpen(false); }}>
-                <Plus className="w-3.5 h-3.5" />
+              <Button
+                size="sm"
+                aria-label="สร้างรายการด่วน"
+                aria-expanded={quickOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  setQuickOpen((v) => !v);
+                  setNotifOpen(false);
+                  setProfileOpen(false);
+                }}
+                className="h-10 w-10 px-0 justify-center sm:w-auto sm:px-3 sm:h-8"
+              >
+                <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 <span className="hidden md:inline">สร้างด่วน</span>
               </Button>
               {quickOpen && (
-                <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-1.5rem)] liquid-glass-popover rounded-[14px] py-1.5 z-40 animate-popover-in">
+                <div
+                  role="menu"
+                  aria-label="เมนูสร้างรายการด่วน"
+                  className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-56 liquid-glass-popover rounded-[14px] py-1.5 z-40 animate-popover-in"
+                >
                   {[
                     { label: 'เพิ่มลูกค้าใหม่', to: '/clients?new=1' },
                     { label: 'สร้างโปรเจกต์', to: '/projects?new=project' },
@@ -452,11 +619,13 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                   ].map((item) => (
                     <button
                       key={item.label}
+                      type="button"
+                      role="menuitem"
                       onClick={() => {
                         setQuickOpen(false);
                         navigate(item.to);
                       }}
-                      className="w-full text-left px-3.5 py-2 text-[12.5px] text-[#28243A] hover:bg-[#F8F6FD] hover:text-[#312166] transition-colors cursor-pointer"
+                      className="w-full text-left px-4 py-2.5 sm:py-2 text-[13.5px] sm:text-[12.5px] text-[#28243A] hover:bg-[#F8F6FD] hover:text-[#312166] transition-colors cursor-pointer"
                     >
                       {item.label}
                     </button>
@@ -465,37 +634,57 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
               )}
             </div>
 
-            {/* Smart Notification Bell */}
+            {/* Smart Notification Bell (C-02 Fixed Viewport Positioning on Mobile) */}
             <div className="relative">
               <button
-                onClick={() => { setNotifOpen((v) => !v); setQuickOpen(false); setProfileOpen(false); }}
-                className="relative h-9 w-9 rounded-[9px] border border-[#ECE9F3] bg-white hover:bg-[#F8F6FD] flex items-center justify-center text-[#77738A] hover:text-[#402D7F] transition-colors cursor-pointer"
+                type="button"
+                aria-label={`การแจ้งเตือน ${unreadCount > 0 ? `(${unreadCount} รายการที่ยังไม่อ่าน)` : ''}`}
+                aria-expanded={notifOpen}
+                aria-haspopup="true"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  setQuickOpen(false);
+                  setProfileOpen(false);
+                }}
+                className="relative h-10 w-10 sm:h-9 sm:w-9 rounded-[10px] sm:rounded-[9px] border border-[#ECE9F3] bg-white hover:bg-[#F8F6FD] flex items-center justify-center text-[#5E5A72] hover:text-[#402D7F] transition-colors cursor-pointer"
               >
-                <Bell className="w-4 h-4" />
+                <Bell className="w-4 h-4" aria-hidden="true" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#E87586] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#C93B52] text-white text-[10.5px] font-bold flex items-center justify-center"
+                  >
                     {unreadCount}
                   </span>
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] liquid-glass-popover rounded-[16px] overflow-hidden z-40 animate-popover-in">
-                  <div className="px-4 py-3 border-b border-[#F1EEF7] flex items-center justify-between bg-[#F8F6FD]/60">
+                <div
+                  role="region"
+                  aria-label="รายการแจ้งเตือนล่าสุด"
+                  className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 liquid-glass-popover rounded-[16px] overflow-hidden z-40 animate-popover-in"
+                >
+                  <div className="px-4 py-3 border-b border-[#F1EEF7] flex items-center justify-between bg-[#F8F6FD]">
                     <span className="text-[13px] font-semibold text-[#28243A]">การแจ้งเตือน ({unreadCount})</span>
                     <button
-                      onClick={() => { setNotifOpen(false); navigate('/notifications'); }}
-                      className="text-[11.5px] font-medium text-[#402D7F] hover:underline cursor-pointer"
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        navigate('/notifications');
+                      }}
+                      className="text-[12px] font-medium text-[#402D7F] hover:underline cursor-pointer"
                     >
                       ดูทั้งหมด
                     </button>
                   </div>
-                  <div className="max-h-80 overflow-y-auto divide-y divide-[#F1EEF7]">
+                  <div className="max-h-80 overflow-y-auto divide-y divide-[#F1EEF7] bg-white/95">
                     {activeNotifs.length === 0 ? (
-                      <p className="text-[12.5px] text-[#A5A1B2] text-center py-6">ไม่มีการแจ้งเตือนใหม่</p>
+                      <p className="text-[12.5px] text-[#706C84] text-center py-6">ไม่มีการแจ้งเตือนใหม่</p>
                     ) : (
                       activeNotifs.slice(0, 6).map((n) => (
                         <button
                           key={n.id}
+                          type="button"
                           onClick={() => {
                             markNotificationRead(n.id, true);
                             setNotifOpen(false);
@@ -503,15 +692,15 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                           }}
                           className={cn(
                             'w-full text-left px-4 py-3 hover:bg-[#F8F6FD] transition-colors cursor-pointer block',
-                            !n.isRead && 'bg-[#F2EDFC]/45'
+                            !n.isRead && 'bg-[#F2EDFC]/55'
                           )}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-[#402D7F]">{n.type}</span>
-                            <span className="text-[10px] text-[#A5A1B2]">{n.createdAt}</span>
+                            <span className="text-[11.5px] font-medium text-[#402D7F]">{n.type}</span>
+                            <span className="text-[11px] text-[#706C84]">{n.createdAt}</span>
                           </div>
-                          <p className="text-[12.5px] font-semibold text-[#28243A] mt-0.5 line-clamp-1">{n.title}</p>
-                          <p className="text-[11.5px] text-[#77738A] mt-0.5 line-clamp-2">{n.message}</p>
+                          <p className="text-[13px] font-semibold text-[#28243A] mt-0.5 line-clamp-1">{n.title}</p>
+                          <p className="text-[12px] text-[#5E5A72] mt-0.5 line-clamp-2">{n.message}</p>
                         </button>
                       ))
                     )}
@@ -523,57 +712,76 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
             {/* Profile Dropdown */}
             <div className="relative">
               <button
-                onClick={() => { setProfileOpen((v) => !v); setNotifOpen(false); setQuickOpen(false); }}
-                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-[10px] border border-[#ECE9F3] hover:bg-[#F8F6FD] transition-colors cursor-pointer"
+                type="button"
+                aria-label={`บัญชีผู้ใช้ ${currentUser.fullName}`}
+                aria-expanded={profileOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  setProfileOpen((v) => !v);
+                  setNotifOpen(false);
+                  setQuickOpen(false);
+                }}
+                className="flex items-center gap-1.5 sm:gap-2 h-10 sm:h-9 pl-1.5 pr-2 sm:pr-2.5 rounded-[10px] border border-[#ECE9F3] bg-white hover:bg-[#F8F6FD] transition-colors cursor-pointer"
               >
                 <Avatar name={currentUser.fullName} color={currentUser.avatarColor} size="xs" />
                 <span className="hidden md:block text-[12.5px] font-medium text-[#28243A] max-w-[110px] truncate">
                   {currentUser.nickname}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#A5A1B2]" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#706C84]" aria-hidden="true" />
               </button>
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] liquid-glass-popover rounded-[16px] py-2 z-40 animate-popover-in">
+                <div
+                  role="menu"
+                  aria-label="เมนูบัญชีผู้ใช้และสลับสิทธิ์"
+                  className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-64 liquid-glass-popover rounded-[16px] py-2 z-40 animate-popover-in"
+                >
                   <div className="px-4 py-2 border-b border-[#F1EEF7]">
-                    <p className="text-[13px] font-semibold text-[#28243A]">{currentUser.fullName}</p>
-                    <p className="text-[11.5px] text-[#77738A]">{currentUser.position}</p>
+                    <p className="text-[13.5px] font-semibold text-[#28243A]">{currentUser.fullName}</p>
+                    <p className="text-[12px] text-[#5E5A72]">{currentUser.position}</p>
                     <Badge tone="purple" className="mt-1.5">{thLabel(currentUser.role)}</Badge>
                   </div>
                   <div className="px-3 py-2">
-                    <p className="px-1.5 pb-1 text-[10.5px] font-semibold text-[#A5A1B2]">
+                    <p className="px-1.5 pb-1 text-[11.5px] font-semibold text-[#706C84]">
                       สลับบัญชีผู้ใช้งาน / สิทธิ์
                     </p>
-                    <div className="max-h-44 overflow-y-auto space-y-0.5">
-                      {db.employees.filter((e) => e.isActive).map((emp) => (
-                        <button
-                          key={emp.id}
-                          onClick={() => {
-                            switchUser(emp.id);
-                            setProfileOpen(false);
-                          }}
-                          className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] hover:bg-[#F8F6FD] cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <Avatar name={emp.fullName} color={emp.avatarColor} size="xs" />
-                            <div className="text-left min-w-0">
-                              <p className="font-medium text-[#28243A] truncate">{emp.nickname}</p>
-                              <p className="text-[10px] text-[#A5A1B2] truncate">{thLabel(emp.role)}</p>
+                    <div className="max-h-48 overflow-y-auto space-y-0.5">
+                      {db.employees
+                        .filter((e) => e.isActive)
+                        .map((emp) => (
+                          <button
+                            key={emp.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              switchUser(emp.id);
+                              setProfileOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between px-2 py-2 sm:py-1.5 rounded-lg text-[12.5px] hover:bg-[#F8F6FD] cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Avatar name={emp.fullName} color={emp.avatarColor} size="xs" />
+                              <div className="text-left min-w-0">
+                                <p className="font-medium text-[#28243A] truncate">{emp.nickname}</p>
+                                <p className="text-[11px] text-[#706C84] truncate">{thLabel(emp.role)}</p>
+                              </div>
                             </div>
-                          </div>
-                          {emp.id === currentUser.id && <Check className="w-3.5 h-3.5 text-[#402D7F]" />}
-                        </button>
-                      ))}
+                            {emp.id === currentUser.id && (
+                              <Check className="w-4 h-4 text-[#402D7F] shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+                        ))}
                     </div>
                   </div>
                   {onLogout && (
                     <div className="px-3 pt-2 mt-1 border-t border-[#F1EEF7]">
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           setProfileOpen(false);
                           onLogout();
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12.5px] font-semibold text-[#D44F64] hover:bg-[#FEF2F4] transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2 px-2.5 py-2.5 sm:py-2 rounded-lg text-[13px] font-semibold text-[#B83249] hover:bg-[#FEF2F4] transition-colors cursor-pointer"
                       >
                         <LogOut className="w-4 h-4" /> ออกจากระบบ
                       </button>
@@ -585,14 +793,79 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 max-w-full p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
+        {/* Main Content — pb-24 on Mobile (< md) so Bottom Nav never overlaps content */}
+        <main className="flex-1 min-w-0 max-w-full p-4 pb-24 md:pb-6 lg:p-6 max-w-[1600px] w-full mx-auto">
           <div key={location.pathname} className="animate-page-enter min-w-0 max-w-full">
             {children}
           </div>
         </main>
       </div>
 
-      {/* FEATURE 1: PERMISSION-AWARE CATEGORIZED GLOBAL SEARCH MODAL */}
+      {/* 5.1 Mobile Bottom Navigation Bar (< md, one-handed thumb access + iPhone Safe Area) */}
+      <nav
+        aria-label="แถบนำทางมือถือ"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 liquid-glass-drawer border-t border-[#ECE9F3] pb-safe"
+      >
+        <div className="grid grid-cols-5 h-16 px-1">
+          {mobileBottomNav.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'relative flex flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors',
+                    isActive ? 'text-[#402D7F] font-semibold' : 'text-[#5E5A72]'
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <div
+                      className={cn(
+                        'relative flex items-center justify-center h-7 w-11 rounded-full transition-colors',
+                        isActive && 'bg-[#F2EDFC]'
+                      )}
+                    >
+                      <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                      {item.badge !== undefined && item.badge > 0 && (
+                        <span className="absolute -top-1 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B57212] text-white text-[11px] font-bold flex items-center justify-center leading-none">
+                          {item.badge > 99 ? '99+' : item.badge}
+                        </span>
+                      )}
+                    </div>
+                    <span className="leading-none truncate max-w-full px-0.5">{item.label}</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="เปิดเมนูทั้งหมด"
+            aria-expanded={mobileOpen}
+            className={cn(
+              'flex flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors cursor-pointer',
+              mobileOpen ? 'text-[#402D7F] font-semibold' : 'text-[#5E5A72]'
+            )}
+          >
+            <div
+              className={cn(
+                'flex items-center justify-center h-7 w-11 rounded-full transition-colors',
+                mobileOpen && 'bg-[#F2EDFC]'
+              )}
+            >
+              <Menu className="w-[18px] h-[18px]" aria-hidden="true" />
+            </div>
+            <span className="leading-none">เพิ่มเติม</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* PERMISSION-AWARE CATEGORIZED GLOBAL SEARCH MODAL */}
       <Modal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
@@ -602,18 +875,21 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
       >
         <div className="space-y-4">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#A5A1B2] absolute left-3 top-3" />
+            <Search className="w-4 h-4 text-[#706C84] absolute left-3 top-3.5 sm:top-3" aria-hidden="true" />
             <input
               autoFocus
+              aria-label="คำค้นหาข้อมูลทั้งระบบ"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="พิมพ์ชื่อลูกค้า, โปรเจกต์, งาน, บทความ, กราฟิก, เว็บไซต์, ประชุม, ไฟล์ หรือพนักงาน..."
-              className="w-full h-10 pl-9 pr-9 rounded-[10px] border border-[#ECE9F3] bg-[#F8F6FD] text-[13.5px] focus:outline-none focus:border-[#402D7F] focus:bg-white"
+              className="w-full h-11 sm:h-10 pl-9 pr-10 rounded-[10px] border border-[#ECE9F3] bg-[#F8F6FD] text-[14px] sm:text-[13.5px] text-[#28243A] placeholder:text-[#706C84] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/20 focus:bg-white"
             />
             {searchQuery && (
               <button
+                type="button"
+                aria-label="ล้างคำค้นหา"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-3 text-[#A5A1B2] hover:text-[#28243A] cursor-pointer"
+                className="absolute right-2 top-1.5 sm:top-1 h-8 w-8 rounded-md flex items-center justify-center text-[#706C84] hover:text-[#28243A] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -624,16 +900,17 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
             <div className="space-y-3 py-2">
               {recentSearches.length > 0 && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between text-[11.5px] text-[#77738A]">
+                  <div className="flex items-center justify-between text-[12px] text-[#5E5A72]">
                     <span className="font-semibold flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#402D7F]" /> คำค้นหาล่าสุด
+                      <Clock className="w-3.5 h-3.5 text-[#402D7F]" aria-hidden="true" /> คำค้นหาล่าสุด
                     </span>
                     <button
+                      type="button"
                       onClick={() => {
                         setRecentSearches([]);
                         localStorage.removeItem(RECENT_SEARCH_KEY);
                       }}
-                      className="text-[11px] text-[#A5A1B2] hover:text-[#E87586] cursor-pointer"
+                      className="text-[12px] text-[#706C84] hover:text-[#B83249] cursor-pointer"
                     >
                       ล้างประวัติ
                     </button>
@@ -642,8 +919,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                     {recentSearches.map((term) => (
                       <button
                         key={term}
+                        type="button"
                         onClick={() => setSearchQuery(term)}
-                        className="px-3 py-1 rounded-full bg-[#F2EDFC] text-[#312166] text-[12px] font-medium hover:bg-[#E7DFFC] cursor-pointer"
+                        className="px-3 py-1.5 rounded-full bg-[#F2EDFC] text-[#312166] text-[12px] font-medium hover:bg-[#E7DFFC] cursor-pointer"
                       >
                         {term}
                       </button>
@@ -651,7 +929,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
                   </div>
                 </div>
               )}
-              <p className="text-[12px] text-[#A5A1B2] text-center py-4">
+              <p className="text-[12.5px] text-[#706C84] text-center py-4">
                 ลองค้นหาคำว่า <span className="text-[#402D7F] font-medium">Aura</span>,{' '}
                 <span className="text-[#402D7F] font-medium">Velox</span>,{' '}
                 <span className="text-[#402D7F] font-medium">เซรั่ม</span>,{' '}
@@ -661,31 +939,32 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           ) : groupedSearchResults.length === 0 ? (
             <div className="text-center py-8 space-y-1">
               <p className="text-[13.5px] font-semibold text-[#28243A]">ไม่พบข้อมูลที่ตรงกับ "{searchQuery}"</p>
-              <p className="text-[12px] text-[#A5A1B2]">ลองใช้คำค้นหาสั้นลง หรือตรวจสอบสิทธิ์การเข้าถึงลูกค้าของคุณ</p>
+              <p className="text-[12.5px] text-[#706C84]">ลองใช้คำค้นหาสั้นลง หรือตรวจสอบสิทธิ์การเข้าถึงลูกค้าของคุณ</p>
             </div>
           ) : (
             <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-1">
               {groupedSearchResults.map(([category, items]) => (
                 <div key={category} className="space-y-1.5">
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-[11.5px] font-bold text-[#312166]">{category}</span>
-                    <span className="text-[11px] text-[#A5A1B2]">{items.length} รายการ</span>
+                    <span className="text-[12px] font-bold text-[#312166]">{category}</span>
+                    <span className="text-[11.5px] text-[#706C84]">{items.length} รายการ</span>
                   </div>
                   <div className="divide-y divide-[#F1EEF7] border border-[#ECE9F3] rounded-[12px] overflow-hidden bg-white">
                     {items.map((res) => (
                       <button
                         key={res.id}
+                        type="button"
                         onClick={() => {
                           saveRecentSearch(searchQuery);
                           setSearchOpen(false);
                           setSearchQuery('');
                           navigate(res.to);
                         }}
-                        className="w-full flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#F8F6FD] text-left cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 px-4 py-3 sm:py-2.5 hover:bg-[#F8F6FD] text-left cursor-pointer"
                       >
                         <div className="min-w-0">
                           <p className="text-[13px] font-semibold text-[#28243A] truncate">{res.title}</p>
-                          <p className="text-[11.5px] text-[#77738A] truncate">{res.subtitle}</p>
+                          <p className="text-[12px] text-[#5E5A72] truncate">{res.subtitle}</p>
                         </div>
                         {res.badge && <Badge tone="purple">{res.badge}</Badge>}
                       </button>

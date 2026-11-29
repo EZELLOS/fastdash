@@ -280,7 +280,7 @@ export const SettingsPage: React.FC = () => {
                   {isSupabaseConfigured ? 'เชื่อมต่อแล้ว' : 'โหมด Local Storage'}
                 </Badge>
               </div>
-              <p className="text-[11.5px] text-[#77738A]">
+              <p className="text-[11.5px] text-[#5E5A72]">
                 ไฟล์โครงสร้างฐานข้อมูลพร้อม RLS อยู่ที่ <code>supabase/schema.sql</code> สามารถใส่ค่า <code>VITE_SUPABASE_URL</code> ใน <code>.env</code> เพื่อเชื่อมต่อระบบคลาวด์ได้ทันที
               </p>
             </div>
@@ -315,7 +315,7 @@ export const SettingsPage: React.FC = () => {
                 <h2 className="text-[16px] font-semibold flex items-center gap-2">
                   <FileSpreadsheet className="w-4.5 h-4.5 text-[#402D7F]" /> ส่งออกข้อมูลเป็น Excel (CSV ภาษาไทย)
                 </h2>
-                <p className="text-[12px] text-[#77738A] mt-0.5">
+                <p className="text-[12px] text-[#5E5A72] mt-0.5">
                   เปิดใน Microsoft Excel หรือ Google Sheets ได้ทันทีโดยภาษาไทยไม่เพี้ยน (UTF-8 BOM)
                 </p>
               </div>
@@ -352,7 +352,7 @@ export const SettingsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                     <th className="py-3 px-4">ผู้ใช้งาน</th>
                     <th className="py-3 px-4">แผนก</th>
                     <th className="py-3 px-4">สถานะ</th>
@@ -366,10 +366,10 @@ export const SettingsPage: React.FC = () => {
                         <Avatar name={emp.fullName} color={emp.avatarColor} size="sm" />
                         <div>
                           <p className="font-semibold text-[#28243A]">{emp.fullName}</p>
-                          <p className="text-[11.5px] text-[#77738A]">{emp.email}</p>
+                          <p className="text-[11.5px] text-[#5E5A72]">{emp.email}</p>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-[#77738A]">{thLabel(emp.department)}</td>
+                      <td className="py-3 px-4 text-[#5E5A72]">{thLabel(emp.department)}</td>
                       <td className="py-3 px-4"><Badge tone={statusTone(emp.status)}>{thLabel(emp.status)}</Badge></td>
                       <td className="py-3 px-4">
                         <Select
@@ -394,7 +394,7 @@ export const SettingsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-[12.5px]">
                 <thead>
-                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11px] font-semibold text-[#77738A]">
+                  <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11px] font-semibold text-[#5E5A72]">
                     <th className="py-3 px-4">สิทธิ์การทำงาน</th>
                     {ROLES.map((r) => <th key={r} className="py-3 px-3 text-center">{thLabel(r)}</th>)}
                   </tr>
@@ -428,12 +428,12 @@ export const SettingsPage: React.FC = () => {
               <div key={log.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]">
                 <div>
                   <span className="font-semibold text-[#28243A]">{log.actor}</span>{' '}
-                  <span className="text-[#77738A]">{log.action}</span>{' '}
+                  <span className="text-[#5E5A72]">{log.action}</span>{' '}
                   <span className="font-medium text-[#312166]">{log.target}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge tone="purple">{log.module}</Badge>
-                  <span className="text-[11.5px] text-[#A5A1B2]">{log.createdAt}</span>
+                  <span className="text-[11.5px] text-[#706C84]">{log.createdAt}</span>
                 </div>
               </div>
             ))}

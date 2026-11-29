@@ -31,7 +31,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div className="flex items-center justify-center mb-1">
             <FastflowLogo size="lg" />
           </div>
-          <p className="text-[12.5px] text-[#77738A]">
+          <p className="text-[12.5px] text-[#5E5A72]">
             แพลตฟอร์มบริหารจัดการงานดิจิทัลเอเจนซี่
           </p>
         </div>
@@ -43,7 +43,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               ชื่อผู้ใช้ (Username)
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-[#A5A1B2] absolute left-3.5 top-2.5" />
+              <User className="w-4 h-4 text-[#706C84] absolute left-3.5 top-2.5" />
               <Input
                 value={username}
                 onChange={(e) => {
@@ -63,7 +63,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               รหัสผ่าน (Password)
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#A5A1B2] absolute left-3.5 top-2.5" />
+              <Lock className="w-4 h-4 text-[#706C84] absolute left-3.5 top-2.5" />
               <Input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
@@ -78,7 +78,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-2.5 text-[#A5A1B2] hover:text-[#402D7F] cursor-pointer"
+                className="absolute right-3 top-2.5 text-[#706C84] hover:text-[#402D7F] cursor-pointer"
                 title={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

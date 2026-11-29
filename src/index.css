@@ -20,10 +20,10 @@
   --color-bg-sidebar: #FFFFFF;
   --color-bg-secondary: #F3F0FA;
 
-  /* Text */
+  /* Text (WCAG 2.2 AA Contrast Verified on #FFFFFF & #F8F6FD) */
   --color-text-primary: #28243A;
-  --color-text-secondary: #77738A;
-  --color-text-muted: #A5A1B2;
+  --color-text-secondary: #5E5A72;
+  --color-text-muted: #706C84;
 
   /* Borders */
   --color-border-default: #ECE9F3;
@@ -63,11 +63,11 @@ body {
 
 /* Selective Liquid Glass — Chrome / Sidebar / Top Bar */
 .liquid-glass {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(20px) saturate(165%);
   -webkit-backdrop-filter: blur(20px) saturate(165%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 4px 24px -6px rgba(49, 33, 102, 0.08);
 }
 
@@ -90,16 +90,54 @@ body {
     0 12px 28px -8px rgba(64, 45, 127, 0.13);
 }
 
-/* Selective Liquid Glass — Modals, Dropdowns & Toasts */
+/* Selective Liquid Glass — Modals, Dropdowns & Toasts (High opacity 96% to prevent text bleed-through) */
 .liquid-glass-popover {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(236, 233, 243, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 18px 42px -10px rgba(40, 36, 58, 0.16),
+    0 4px 14px -4px rgba(64, 45, 127, 0.12);
+}
+
+/* Selective Liquid Glass — Mobile Drawer & Bottom Navigation */
+.liquid-glass-drawer {
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    0 16px 40px -10px rgba(40, 36, 58, 0.14),
-    0 4px 14px -4px rgba(64, 45, 127, 0.12);
+    0 -4px 24px -6px rgba(49, 33, 102, 0.1);
+}
+
+/* Global Accessible Focus Visible (WCAG 2.2 SC 2.4.7) */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #402D7F;
+  outline-offset: 2px;
+}
+
+/* iPhone Safe Area Utilities */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Horizontal Scroll Affordance Mask (subtle right-edge fade when scrollable) */
+.scroll-fade-x {
+  mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
+}
+
+@media (min-width: 1024px) {
+  .scroll-fade-x {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
 }
 
 /* Selective Liquid Glass — Pills & Tabs */

@@ -206,7 +206,7 @@ export const AutomationsPage: React.FC = () => {
                       <Badge tone={rule.isActive ? 'success' : 'neutral'}>{rule.isActive ? 'กำลังทำงาน' : 'หยุดชั่วคราว'}</Badge>
                       {client && <span className="text-[11.5px] font-medium text-[#402D7F]">{client.brandName}</span>}
                     </div>
-                    <h3 className="text-[15px] font-bold text-[#28243A] mt-1.5">{rule.title}</h3>
+                    <h2 className="text-[15px] font-bold text-[#28243A] mt-1.5">{rule.title}</h2>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <Button
@@ -217,25 +217,31 @@ export const AutomationsPage: React.FC = () => {
                     >
                       {rule.isActive ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 text-[#39B982]" />}
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => deleteRecurringRule(rule.id)}>
-                      <Trash2 className="w-3.5 h-3.5 text-[#E87586]" />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`ลบงานประจำ ${rule.title}`}
+                      title="ลบงานประจำ"
+                      onClick={() => deleteRecurringRule(rule.id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-[#B83249]" />
                     </Button>
                   </div>
                 </div>
 
-                {rule.description && <p className="text-[12.5px] text-[#77738A]">{rule.description}</p>}
+                {rule.description && <p className="text-[12.5px] text-[#5E5A72]">{rule.description}</p>}
 
                 <div className="grid grid-cols-3 gap-2 p-3 rounded-[11px] bg-[#F8F6FD] text-[11.5px]">
                   <div>
-                    <p className="text-[#A5A1B2]">ผู้รับผิดชอบ</p>
+                    <p className="text-[#706C84]">ผู้รับผิดชอบ</p>
                     <p className="font-semibold text-[#28243A] truncate">{assignee?.nickname ?? '—'}</p>
                   </div>
                   <div>
-                    <p className="text-[#A5A1B2]">รอบถัดไป</p>
+                    <p className="text-[#706C84]">รอบถัดไป</p>
                     <p className="font-semibold text-[#312166]">{formatDate(rule.nextRunDate)}</p>
                   </div>
                   <div>
-                    <p className="text-[#A5A1B2]">สร้างไปแล้ว</p>
+                    <p className="text-[#706C84]">สร้างไปแล้ว</p>
                     <p className="font-semibold text-[#28243A]">
                       {rule.occurrencesGenerated}{rule.maxOccurrences ? ` / ${rule.maxOccurrences}` : ''} ครั้ง
                     </p>
@@ -256,9 +262,9 @@ export const AutomationsPage: React.FC = () => {
                   <Badge tone="purple">Trigger: {TRIGGER_LABELS[rule.triggerType]}</Badge>
                   <Badge tone="info">Action: {ACTION_LABELS[rule.actionType]}</Badge>
                 </div>
-                <h3 className="text-[15px] font-bold text-[#28243A]">{rule.name}</h3>
-                <p className="text-[12.5px] text-[#77738A]">{rule.description}</p>
-                <p className="text-[11.5px] text-[#A5A1B2]">
+                <h2 className="text-[15px] font-bold text-[#28243A]">{rule.name}</h2>
+                <p className="text-[12.5px] text-[#5E5A72]">{rule.description}</p>
+                <p className="text-[11.5px] text-[#706C84]">
                   เงื่อนไข: {rule.conditionLabel} · รันแล้ว {rule.runCount} ครั้ง {rule.lastRunAt ? `· ล่าสุด ${rule.lastRunAt}` : ''}
                 </p>
               </div>
@@ -272,8 +278,14 @@ export const AutomationsPage: React.FC = () => {
                   />
                   <span>{rule.isEnabled ? 'เปิดใช้งาน' : 'ปิดอยู่'}</span>
                 </label>
-                <Button size="sm" variant="ghost" onClick={() => deleteAutomationRule(rule.id)}>
-                  <Trash2 className="w-3.5 h-3.5 text-[#E87586]" />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`ลบกฎอัตโนมัติ ${rule.name}`}
+                  title="ลบกฎอัตโนมัติ"
+                  onClick={() => deleteAutomationRule(rule.id)}
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-[#B83249]" />
                 </Button>
               </div>
             </Card>
@@ -297,9 +309,9 @@ export const AutomationsPage: React.FC = () => {
                     </Badge>
                     <span className="font-semibold text-[#28243A]">{log.ruleName}</span>
                   </div>
-                  <p className="text-[12px] text-[#77738A] mt-1">{log.summary}</p>
+                  <p className="text-[12px] text-[#5E5A72] mt-1">{log.summary}</p>
                 </div>
-                <span className="text-[11.5px] text-[#A5A1B2] shrink-0">{log.executedAt}</span>
+                <span className="text-[11.5px] text-[#706C84] shrink-0">{log.executedAt}</span>
               </div>
             ))}
           </div>
@@ -380,7 +392,7 @@ export const AutomationsPage: React.FC = () => {
                         )
                       }
                       className={`h-8 w-8 rounded-full text-[12px] font-semibold border cursor-pointer ${
-                        sel ? 'bg-[#402D7F] text-white border-[#402D7F]' : 'bg-[#F8F6FD] text-[#77738A] border-[#ECE9F3]'
+                        sel ? 'bg-[#402D7F] text-white border-[#402D7F]' : 'bg-[#F8F6FD] text-[#5E5A72] border-[#ECE9F3]'
                       }`}
                     >
                       {d.label}

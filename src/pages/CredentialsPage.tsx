@@ -336,7 +336,7 @@ export const CredentialsPage: React.FC = () => {
           />
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div className="relative w-full sm:w-60">
-              <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-2.5" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -384,11 +384,11 @@ export const CredentialsPage: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{item.title}</h3>
+                      <h2 className="text-[14.5px] font-bold text-[#28243A] truncate">{item.title}</h2>
                       {item.adminOnly && (
                         <span
                           title="เห็นได้เฉพาะผู้ดูแลระบบและผู้จัดการ"
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#FEF2F4] text-[#D44F64] text-[10px] font-semibold"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#FEF2F4] text-[#D44F64] text-[11px] font-semibold"
                         >
                           <Lock className="w-2.5 h-2.5" /> เฉพาะ Admin
                         </span>
@@ -420,7 +420,7 @@ export const CredentialsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openEditModal(item)}
-                    className="p-1.5 rounded-lg text-[#77738A] hover:text-[#402D7F] hover:bg-[#F3F0FA] cursor-pointer"
+                    className="p-1.5 rounded-lg text-[#5E5A72] hover:text-[#402D7F] hover:bg-[#F3F0FA] cursor-pointer"
                     title="แก้ไข"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -428,7 +428,7 @@ export const CredentialsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleDelete(item)}
-                    className="p-1.5 rounded-lg text-[#A5A1B2] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
+                    className="p-1.5 rounded-lg text-[#706C84] hover:text-[#E87586] hover:bg-[#FEF2F4] cursor-pointer"
                     title="ลบ"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -439,7 +439,7 @@ export const CredentialsPage: React.FC = () => {
               {/* Username & Password Box */}
               <div className="space-y-2 p-3 rounded-[11px] bg-[#F8F6FD] border border-[#ECE9F3]">
                 <div className="flex items-center justify-between gap-2 text-[12.5px]">
-                  <span className="text-[#77738A] w-20 shrink-0">บัญชีผู้ใช้</span>
+                  <span className="text-[#5E5A72] w-20 shrink-0">บัญชีผู้ใช้</span>
                   <span className="font-mono font-medium text-[#28243A] truncate flex-1">
                     {item.username}
                   </span>
@@ -453,7 +453,7 @@ export const CredentialsPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 text-[12.5px] pt-2 border-t border-[#ECE9F3]">
-                  <span className="text-[#77738A] w-20 shrink-0">รหัสผ่าน</span>
+                  <span className="text-[#5E5A72] w-20 shrink-0">รหัสผ่าน</span>
                   <span className="font-mono font-medium text-[#28243A] truncate flex-1">
                     {isRevealed ? item.password : '••••••••••••'}
                   </span>
@@ -461,7 +461,7 @@ export const CredentialsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => toggleReveal(item.id)}
-                      className="p-1.5 rounded-md bg-white border border-[#ECE9F3] text-[#77738A] hover:text-[#402D7F] cursor-pointer"
+                      className="p-1.5 rounded-md bg-white border border-[#ECE9F3] text-[#5E5A72] hover:text-[#402D7F] cursor-pointer"
                       title={isRevealed ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                     >
                       {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -478,7 +478,7 @@ export const CredentialsPage: React.FC = () => {
               </div>
 
               {item.note && (
-                <p className="text-[12px] text-[#77738A] leading-relaxed">{item.note}</p>
+                <p className="text-[12px] text-[#5E5A72] leading-relaxed">{item.note}</p>
               )}
             </Card>
           );
@@ -489,12 +489,12 @@ export const CredentialsPage: React.FC = () => {
         <Card className="p-10 text-center space-y-2">
           <KeyRound className="w-8 h-8 text-[#C7B7F5] mx-auto" />
           <p className="text-[13.5px] font-semibold text-[#28243A]">ยังไม่มีรายการบัญชีรหัสผ่านในหมวดนี้</p>
-          <p className="text-[12px] text-[#77738A]">กดปุ่ม &quot;+ เพิ่มบัญชีรหัสผ่าน&quot; ด้านบนเพื่อบันทึกบัญชีแรก</p>
+          <p className="text-[12px] text-[#5E5A72]">กดปุ่ม &quot;+ เพิ่มบัญชีรหัสผ่าน&quot; ด้านบนเพื่อบันทึกบัญชีแรก</p>
         </Card>
       )}
 
       {/* Security Notice */}
-      <div className="flex items-center gap-2 text-[11.5px] text-[#77738A] px-1">
+      <div className="flex items-center gap-2 text-[11.5px] text-[#5E5A72] px-1">
         <ShieldCheck className="w-4 h-4 text-[#402D7F] shrink-0" />
         <span>
           บัญชีที่ผูกกับแบรนด์ลูกค้าจะแสดงเฉพาะพนักงานที่มีสิทธิ์เข้าถึงแบรนด์นั้น และสามารถติ๊ก &quot;เฉพาะ Admin/Manager&quot; สำหรับบัญชีสำคัญได้

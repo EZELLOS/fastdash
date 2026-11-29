@@ -53,7 +53,7 @@ import type { ContentItem, ContentWorkflowStatus } from '@/types/agency';
 import { formatDate } from '@/lib/utils';
 
 const WORKFLOW_STAGES: { value: ContentWorkflowStatus; label: string; color: string; pillClass: string }[] = [
-  { value: 'Idea', label: 'ไอเดีย', color: '#A5A1B2', pillClass: 'bg-[#F3F0FA] text-[#77738A] border-[#DCD6EB]' },
+  { value: 'Idea', label: 'ไอเดีย', color: '#A5A1B2', pillClass: 'bg-[#F3F0FA] text-[#5E5A72] border-[#DCD6EB]' },
   { value: 'Planning', label: 'วางแผน', color: '#B39DF2', pillClass: 'bg-[#F2EDFC] text-[#312166] border-[#D8CBF8]' },
   { value: 'Writing', label: 'กำลังเขียน', color: '#402D7F', pillClass: 'bg-[#402D7F]/12 text-[#312166] border-[#402D7F]/30' },
   { value: 'Reviewing', label: 'รอตรวจทาน', color: '#E9AC50', pillClass: 'bg-[#E9AC50]/15 text-[#B57B1F] border-[#E9AC50]/35' },
@@ -620,21 +620,21 @@ export const ContentPage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-[11px] font-semibold text-[#402D7F]">ภาพรวมทุกแบรนด์</span>
-                  <h3 className="text-[16px] font-bold text-[#28243A]">ทุกเว็บไซต์ ({db.websites.length} แบรนด์)</h3>
+                  <h2 className="text-[16px] font-bold text-[#28243A]">ทุกเว็บไซต์ ({db.websites.length} แบรนด์)</h2>
                 </div>
               </div>
               <ArrowUpRight className="w-4 h-4 text-[#402D7F]" />
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[12px] text-[#77738A]">
+              <div className="flex items-center justify-between text-[12px] text-[#5E5A72]">
                 <span>รวมรายปี: <strong className="text-[#28243A]">{totalWritten}/{totalAnnualTarget} เรื่อง</strong></span>
                 <span className="font-semibold text-[#312166]">{totalPct}%</span>
               </div>
               <ProgressBar value={totalPct} className="h-2" />
             </div>
 
-            <div className="flex items-center justify-between text-[12px] text-[#77738A] pt-2 border-t border-[#E7DFFC]">
+            <div className="flex items-center justify-between text-[12px] text-[#5E5A72] pt-2 border-t border-[#E7DFFC]">
               <span>บทความทั้งหมด {db.contentItems.length} เรื่อง</span>
               <span className="font-medium text-[#312166]">เปิดดูทั้งหมด →</span>
             </div>
@@ -664,7 +664,7 @@ export const ContentPage: React.FC = () => {
                     </span>
                   )}
                   <div className="min-w-0">
-                    <h3 className="text-[16px] font-bold text-[#28243A] truncate">{bs.brandName}</h3>
+                    <h2 className="text-[16px] font-bold text-[#28243A] truncate">{bs.brandName}</h2>
                     <p className="text-[12.5px] font-medium text-[#312166] truncate">{bs.domain}</p>
                   </div>
                 </div>
@@ -674,7 +674,7 @@ export const ContentPage: React.FC = () => {
                     e.stopPropagation();
                     openBrandSettings(bs.websiteId);
                   }}
-                  className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#77738A] hover:bg-[#F2EDFC] hover:text-[#312166] transition-colors cursor-pointer shrink-0"
+                  className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#5E5A72] hover:bg-[#F2EDFC] hover:text-[#312166] transition-colors cursor-pointer shrink-0"
                   title="ตั้งค่าแบรนด์ / โลโก้ / เป้ารายปี"
                 >
                   <MoreHorizontal className="w-4 h-4" />
@@ -682,14 +682,14 @@ export const ContentPage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[12px] text-[#77738A]">
+                <div className="flex items-center justify-between text-[12px] text-[#5E5A72]">
                   <span>รายปี: <strong className="text-[#28243A]">{bs.written}/{bs.annualTarget} เรื่อง</strong></span>
                   <span className="font-semibold text-[#312166]">{bs.annualPct}%</span>
                 </div>
                 <ProgressBar value={bs.annualPct} color={bs.brandColor} className="h-2" />
               </div>
 
-              <div className="flex items-center justify-between text-[12px] text-[#77738A] pt-2 border-t border-[#F1EEF7]">
+              <div className="flex items-center justify-between text-[12px] text-[#5E5A72] pt-2 border-t border-[#F1EEF7]">
                 <span>วางแผนไว้ {bs.total} เรื่อง</span>
                 <span>คงเหลือ {Math.max(0, bs.annualTarget - bs.written)} เรื่อง/ปี</span>
               </div>
@@ -737,7 +737,7 @@ export const ContentPage: React.FC = () => {
           ) : (
             <div>
               <h1 className="text-[20px] font-bold text-[#28243A]">ภาพรวมบทความทุกแบรนด์</h1>
-              <p className="text-[12.5px] text-[#77738A]">รวมทุกเว็บไซต์ ({db.websites.length} แบรนด์)</p>
+              <p className="text-[12.5px] text-[#5E5A72]">รวมทุกเว็บไซต์ ({db.websites.length} แบรนด์)</p>
             </div>
           )}
         </div>
@@ -819,7 +819,7 @@ export const ContentPage: React.FC = () => {
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="text-[22px] font-bold text-[#28243A] leading-none">{pieSummary.pct}%</span>
-              <span className="text-[10.5px] text-[#77738A] mt-1">ของเป้ารายปี</span>
+              <span className="text-[10.5px] text-[#5E5A72] mt-1">ของเป้ารายปี</span>
             </div>
           </div>
 
@@ -828,7 +828,7 @@ export const ContentPage: React.FC = () => {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h2 className="text-[16px] font-bold text-[#28243A]">สถานะบทความและเป้ารายปี</h2>
-                <p className="text-[12.5px] text-[#77738A]">
+                <p className="text-[12.5px] text-[#5E5A72]">
                   วางแผน/ดำเนินการแล้ว <strong className="text-[#312166]">{pieSummary.plannedCount}</strong> จากเป้าหมาย{' '}
                   <strong className="text-[#28243A]">{pieSummary.annualTarget} เรื่อง/ปี</strong> · เผยแพร่แล้ว{' '}
                   <strong className="text-[#39B982]">{pieSummary.publishedCount} เรื่อง</strong> · คงเหลือ{' '}
@@ -867,7 +867,7 @@ export const ContentPage: React.FC = () => {
               <div className="p-2.5 rounded-[11px] bg-white/70 border border-dashed border-[#D8D2E8] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#ECE9F3] border border-[#D4CFE2] shrink-0" />
-                  <span className="text-[12px] text-[#77738A] truncate">คงเหลือ</span>
+                  <span className="text-[12px] text-[#5E5A72] truncate">คงเหลือ</span>
                 </div>
                 <span className="text-[13.5px] font-bold text-[#312166] shrink-0">{pieSummary.remaining}</span>
               </div>
@@ -889,7 +889,7 @@ export const ContentPage: React.FC = () => {
         />
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
           <div className="relative w-full sm:w-52">
-            <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-2.5" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาหัวข้อ / คีย์เวิร์ด..." className="pl-8" />
           </div>
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full sm:w-36">
@@ -908,7 +908,7 @@ export const ContentPage: React.FC = () => {
               <span className="font-semibold text-[#28243A]">
                 {activeClient ? `${activeClient.brandName} — ${activeWebsite?.domain.domainName}` : 'รวมบทความทุกเว็บไซต์'}
               </span>
-              <span className="text-[11.5px] text-[#77738A] hidden sm:inline">
+              <span className="text-[11.5px] text-[#5E5A72] hidden sm:inline">
                 · คลิกพิมพ์แก้ไขได้ทุกช่อง บันทึกอัตโนมัติ
               </span>
             </div>
@@ -924,7 +924,148 @@ export const ContentPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Stacked Card View (< md) for Article Sheet (5.2) */}
+          <div className="md:hidden divide-y divide-[#ECE9F3] bg-white">
+            {filtered.map((item, idx) => {
+              const dup = isDuplicateTopic(item.id, item.websiteId, item.topic);
+              const stageMeta = WORKFLOW_STAGES.find((st) => st.value === item.status);
+              const hasDoc = Boolean(item.docTitle || item.articleUrl);
+              return (
+                <div key={item.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="inline-flex items-center justify-center h-6 min-w-[24px] px-1.5 rounded-md bg-[#F2EDFC] text-[#402D7F] text-[11.5px] font-bold shrink-0">
+                      #{idx + 1}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`ทำซ้ำบทความ ${item.topic}`}
+                        onClick={() =>
+                          addContentItem({
+                            ...item,
+                            topic: `${item.topic} (สำเนา)`,
+                            status: 'Planning',
+                          })
+                        }
+                      >
+                        <CopyPlus className="w-4 h-4 text-[#5E5A72]" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`ลบบทความ ${item.topic}`}
+                        onClick={() => deleteContentItem(item.id)}
+                      >
+                        <Trash2 className="w-4 h-4 text-[#B83249]" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        aria-label={`หัวข้อบทความแถวที่ ${idx + 1}`}
+                        value={item.topic}
+                        onChange={(e) => updateContentItem(item.id, { topic: e.target.value })}
+                        placeholder="พิมพ์หัวข้อบทความ..."
+                      />
+                      {dup && (
+                        <span title="หัวข้อนี้ซ้ำกับบทความอื่นในเว็บเดียวกัน" className="text-[#9C6615] shrink-0">
+                          <AlertTriangle className="w-4 h-4" />
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <select
+                      aria-label={`สถานะบทความแถวที่ ${idx + 1}`}
+                      value={item.status}
+                      onChange={(e) => updateContentItem(item.id, { status: e.target.value as ContentWorkflowStatus })}
+                      className={`w-full h-11 px-3 rounded-[9px] text-[13px] font-semibold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#402D7F]/25 ${
+                        stageMeta?.pillClass ?? 'bg-[#F3F0FA] text-[#5E5A72] border-[#ECE9F3]'
+                      }`}
+                    >
+                      {WORKFLOW_STAGES.map((st) => (
+                        <option key={st.value} value={st.value}>{st.label}</option>
+                      ))}
+                    </select>
+                    <Input
+                      aria-label={`วันที่เผยแพร่แถวที่ ${idx + 1}`}
+                      type="date"
+                      value={item.publishDate}
+                      onChange={(e) => updateContentItem(item.id, { publishDate: e.target.value })}
+                    />
+                  </div>
+
+                  <Input
+                    aria-label={`คีย์เวิร์ดแถวที่ ${idx + 1}`}
+                    value={item.targetKeyword}
+                    onChange={(e) => updateContentItem(item.id, { targetKeyword: e.target.value })}
+                    placeholder="คีย์เวิร์ดเป้าหมาย..."
+                  />
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    {hasDoc ? (
+                      <a
+                        href={item.articleUrl || '#'}
+                        target={item.articleUrl ? '_blank' : undefined}
+                        rel="noreferrer"
+                        onClick={(e) => {
+                          if (!item.articleUrl) {
+                            e.preventDefault();
+                            openEditDoc(item);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F1F3F9] hover:bg-[#E7DFFC] border border-[#DFE3EE] text-[12.5px] text-[#28243A] max-w-[75%] transition-colors"
+                      >
+                        <span className="h-4 w-4 rounded-[4px] bg-[#4285F4] text-white inline-flex items-center justify-center shrink-0">
+                          <FileText className="w-2.5 h-2.5" />
+                        </span>
+                        <span className="truncate font-medium">{item.docTitle || item.articleUrl}</span>
+                      </a>
+                    ) : (
+                      <Button variant="outline" size="sm" onClick={() => openEditDoc(item)}>
+                        <Link2 className="w-3.5 h-3.5" /> เพิ่มลิงก์เอกสาร
+                      </Button>
+                    )}
+                    {hasDoc && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEditDoc(item)}
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> แก้ลิงก์
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Quick Add Row on Mobile */}
+            <div className="p-4 bg-[#F8F6FD] space-y-2.5">
+              <p className="text-[12.5px] font-semibold text-[#312166]">เพิ่มบทความใหม่ด่วน</p>
+              <Input
+                aria-label="หัวข้อบทความใหม่"
+                value={quickTitle}
+                onChange={(e) => setQuickTitle(e.target.value)}
+                placeholder="พิมพ์หัวข้อบทความใหม่..."
+              />
+              <Input
+                aria-label="ลิงก์ Google Docs บทความใหม่"
+                value={quickDocUrl}
+                onChange={(e) => setQuickDocUrl(e.target.value)}
+                placeholder="วางลิงก์ Google Docs (ถ้ามี)..."
+              />
+              <Button onClick={() => handleQuickAddRow()} className="w-full justify-center">
+                <Plus className="w-4 h-4" /> เพิ่มแถวใหม่
+              </Button>
+            </div>
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[960px]">
               <thead>
                 <tr className="bg-[#312166] text-white text-[12px] font-semibold">
@@ -971,7 +1112,7 @@ export const ContentPage: React.FC = () => {
                   const hasDoc = Boolean(item.docTitle || item.articleUrl);
                   return (
                     <tr key={item.id} className="hover:bg-[#FAF8FF] group">
-                      <td className="py-1.5 px-2 text-center text-[11.5px] font-medium text-[#77738A] bg-[#F8F6FD]/80 border-r border-[#E6E1F2]">
+                      <td className="py-1.5 px-2 text-center text-[11.5px] font-medium text-[#5E5A72] bg-[#F8F6FD]/80 border-r border-[#E6E1F2]">
                         {idx + 1}
                       </td>
                       {selectedWebsiteId === 'All' && (
@@ -982,6 +1123,7 @@ export const ContentPage: React.FC = () => {
                       <td className="p-0 border-r border-[#E6E1F2]">
                         <div className="flex items-center">
                           <input
+                            aria-label={`หัวข้อบทความแถวที่ ${idx + 1}`}
                             value={item.topic}
                             onChange={(e) => updateContentItem(item.id, { topic: e.target.value })}
                             placeholder="พิมพ์หัวข้อบทความ..."
@@ -1017,7 +1159,7 @@ export const ContentPage: React.FC = () => {
                             </a>
                             <button
                               onClick={() => openEditDoc(item)}
-                              className="p-1 rounded text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer shrink-0"
+                              className="p-1 rounded text-[#706C84] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer shrink-0"
                               title="แก้ไขลิงก์เอกสาร"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -1026,7 +1168,7 @@ export const ContentPage: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => openEditDoc(item)}
-                            className="w-full text-left px-2 py-1 rounded text-[12px] text-[#A5A1B2] hover:text-[#402D7F] hover:bg-[#F8F6FD] inline-flex items-center gap-1.5 cursor-pointer"
+                            className="w-full text-left px-2 py-1 rounded text-[12px] text-[#706C84] hover:text-[#402D7F] hover:bg-[#F8F6FD] inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Link2 className="w-3.5 h-3.5" /> เพิ่มลิงก์ Google Docs / บทความ
                           </button>
@@ -1038,10 +1180,11 @@ export const ContentPage: React.FC = () => {
                           return (
                             <td key={col.id} className="p-0 border-r border-[#E6E1F2]">
                               <input
+                                aria-label={`คีย์เวิร์ดแถวที่ ${idx + 1}`}
                                 value={item.targetKeyword}
                                 onChange={(e) => updateContentItem(item.id, { targetKeyword: e.target.value })}
                                 placeholder="คีย์เวิร์ด..."
-                                className="w-full h-9 px-2.5 bg-transparent text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none"
+                                className="w-full h-9 px-2.5 bg-transparent text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#402D7F]"
                               />
                             </td>
                           );
@@ -1051,10 +1194,11 @@ export const ContentPage: React.FC = () => {
                           return (
                             <td key={col.id} className="p-1 border-r border-[#E6E1F2]">
                               <select
+                                aria-label={`สถานะบทความแถวที่ ${idx + 1}`}
                                 value={item.status}
                                 onChange={(e) => updateContentItem(item.id, { status: e.target.value as ContentWorkflowStatus })}
-                                className={`w-full h-7 px-2 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none ${
-                                  stageMeta?.pillClass ?? 'bg-[#F3F0FA] text-[#77738A] border-[#ECE9F3]'
+                                className={`w-full h-7 px-2 rounded-full text-[11.5px] font-semibold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#402D7F]/40 ${
+                                  stageMeta?.pillClass ?? 'bg-[#F3F0FA] text-[#5E5A72] border-[#ECE9F3]'
                                 }`}
                               >
                                 {WORKFLOW_STAGES.map((st) => (
@@ -1068,10 +1212,11 @@ export const ContentPage: React.FC = () => {
                           return (
                             <td key={col.id} className="p-0 border-r border-[#E6E1F2]">
                               <input
+                                aria-label={`วันที่เผยแพร่แถวที่ ${idx + 1}`}
                                 type="date"
                                 value={item.publishDate}
                                 onChange={(e) => updateContentItem(item.id, { publishDate: e.target.value })}
-                                className="w-full h-9 px-2 bg-transparent text-[11.5px] text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none"
+                                className="w-full h-9 px-2 bg-transparent text-[12px] text-[#28243A] focus:bg-[#F2EDFC]/45 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#402D7F]"
                               />
                             </td>
                           );
@@ -1079,6 +1224,7 @@ export const ContentPage: React.FC = () => {
                         return (
                           <td key={col.id} className="p-0 border-r border-[#E6E1F2]">
                             <input
+                              aria-label={`${col.label} แถวที่ ${idx + 1}`}
                               value={item.customFields?.[col.id] ?? ''}
                               onChange={(e) =>
                                 updateContentItem(item.id, {
@@ -1104,14 +1250,14 @@ export const ContentPage: React.FC = () => {
                                 status: 'Planning',
                               })
                             }
-                            className="p-1 rounded text-[#A5A1B2] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
+                            className="p-1 rounded text-[#706C84] hover:bg-[#F2EDFC] hover:text-[#402D7F] cursor-pointer"
                             title="ทำซ้ำแถว"
                           >
                             <CopyPlus className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => deleteContentItem(item.id)}
-                            className="p-1 rounded text-[#A5A1B2] hover:bg-[#E87586]/15 hover:text-[#D44F64] cursor-pointer"
+                            className="p-1 rounded text-[#706C84] hover:bg-[#E87586]/15 hover:text-[#D44F64] cursor-pointer"
                             title="ลบแถว"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1131,24 +1277,26 @@ export const ContentPage: React.FC = () => {
                   )}
                   <td className="p-0 border-r border-[#E6E1F2]">
                     <input
+                      aria-label="เพิ่มหัวข้อบทความใหม่"
                       value={quickTitle}
                       onChange={(e) => setQuickTitle(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && quickTitle.trim()) handleQuickAddRow();
                       }}
                       placeholder="+ พิมพ์หัวข้อบทความใหม่ แล้วกด Enter..."
-                      className="w-full h-9 px-3 bg-transparent text-[#28243A] placeholder:text-[#9286B2] focus:bg-white focus:outline-none"
+                      className="w-full h-9 px-3 bg-transparent text-[#28243A] placeholder:text-[#706C84] focus:bg-white focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#402D7F]"
                     />
                   </td>
                   <td className="p-0 border-r border-[#E6E1F2]">
                     <input
+                      aria-label="วางลิงก์ Google Docs บทความใหม่"
                       value={quickDocUrl}
                       onChange={(e) => setQuickDocUrl(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && quickTitle.trim()) handleQuickAddRow();
                       }}
                       placeholder="วางลิงก์ Google Docs (ถ้ามี)..."
-                      className="w-full h-9 px-3 bg-transparent text-[#402D7F] placeholder:text-[#A5A1B2] focus:bg-white focus:outline-none"
+                      className="w-full h-9 px-3 bg-transparent text-[#402D7F] placeholder:text-[#706C84] focus:bg-white focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#402D7F]"
                     />
                   </td>
                   <td colSpan={currentColumns.length + (selectedWebsiteId !== 'All' ? 2 : 1)} className="px-3 py-1.5">
@@ -1197,7 +1345,7 @@ export const ContentPage: React.FC = () => {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                      <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                         <th className="py-3 px-4">แบรนด์ / เว็บไซต์</th>
                         <th className="py-3 px-4 text-center">เป้ารายปี (เขียน / เป้า)</th>
                         <th className="py-3 px-4 text-right">Organic Traffic</th>
@@ -1253,7 +1401,7 @@ export const ContentPage: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F8F6FD]/60 border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                    <tr className="bg-[#F8F6FD]/60 border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                       <th className="py-3 px-4">หัวข้อบทความ</th>
                       <th className="py-3 px-3 text-right w-28">Traffic</th>
                       <th className="py-3 px-3 text-right w-28">คลิก</th>
@@ -1335,7 +1483,7 @@ export const ContentPage: React.FC = () => {
               <h2 className="text-[16px] font-semibold">
                 ปฏิทินเผยแพร่บทความ {activeWebsite ? `— ${activeWebsite.domain.domainName}` : '(ทุกเว็บไซต์)'}
               </h2>
-              <p className="text-[12px] text-[#77738A]">แสดงกำหนดการลงบทความช่วง พ.ย. – ธ.ค. 2026</p>
+              <p className="text-[12px] text-[#5E5A72]">แสดงกำหนดการลงบทความช่วง พ.ย. – ธ.ค. 2026</p>
             </div>
             <CalendarIcon className="w-4.5 h-4.5 text-[#402D7F]" />
           </div>
@@ -1351,7 +1499,7 @@ export const ContentPage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className={`text-[11px] font-semibold ${isToday ? 'text-[#312166]' : 'text-[#77738A]'}`}>
+                    <span className={`text-[11px] font-semibold ${isToday ? 'text-[#312166]' : 'text-[#5E5A72]'}`}>
                       {formatDate(dateStr)}
                     </span>
                     {isToday && <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#402D7F] text-white font-semibold">วันนี้</span>}

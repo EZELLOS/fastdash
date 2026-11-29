@@ -191,19 +191,20 @@ export const TimeTrackingPage: React.FC = () => {
                 <Button size="sm" variant="secondary" onClick={pauseTimer}><Pause className="w-3.5 h-3.5" /> พักชั่วคราว</Button>
               )}
               <Button size="sm" onClick={() => stopTimer()}><Square className="w-3.5 h-3.5 fill-current" /> หยุดและบันทึก</Button>
-              <Button size="sm" variant="ghost" onClick={discardTimer} title="ยกเลิก"><X className="w-4 h-4 text-[#E87586]" /></Button>
+              <Button size="icon" variant="ghost" onClick={discardTimer} aria-label="ยกเลิกการจับเวลา" title="ยกเลิก"><X className="w-4 h-4 text-[#B83249]" /></Button>
             </div>
           </div>
         ) : (
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Select value={timerTaskId} onChange={(e) => setTimerTaskId(e.target.value)} className="bg-white">
+              <Select aria-label="เลือกงานที่กำลังทำ" value={timerTaskId} onChange={(e) => setTimerTaskId(e.target.value)} className="bg-white">
                 <option value="">— เลือกงานที่กำลังทำ —</option>
                 {visibleTasks.map((t) => (
                   <option key={t.id} value={t.id}>{t.title}</option>
                 ))}
               </Select>
               <Input
+                aria-label="รายละเอียดงานที่กำลังทำ"
                 value={timerDesc}
                 onChange={(e) => setTimerDesc(e.target.value)}
                 placeholder="รายละเอียดงานที่กำลังทำ (ไม่บังคับ)..."
@@ -253,16 +254,16 @@ export const TimeTrackingPage: React.FC = () => {
           ]}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-36" />
-          <span className="text-[#A5A1B2] text-xs">ถึง</span>
-          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-36" />
+          <Input aria-label="ตั้งแต่วันที่" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full sm:w-36" />
+          <span className="text-[#706C84] text-xs">ถึง</span>
+          <Input aria-label="ถึงวันที่" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full sm:w-36" />
           {canSeeAllClients && (
-            <Select value={empFilter} onChange={(e) => setEmpFilter(e.target.value)} className="w-36">
+            <Select aria-label="กรองตามพนักงาน" value={empFilter} onChange={(e) => setEmpFilter(e.target.value)} className="w-full sm:w-36">
               <option value="All">ทุกคน</option>
               {db.employees.filter((e) => e.isActive).map((e) => <option key={e.id} value={e.id}>{e.nickname}</option>)}
             </Select>
           )}
-          <Select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="w-40">
+          <Select aria-label="กรองตามลูกค้า" value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="w-full sm:w-40">
             <option value="All">ทุกลูกค้า</option>
             {db.clients.filter((c) => canAccessClient(c.id)).map((c) => <option key={c.id} value={c.id}>{c.brandName}</option>)}
           </Select>
@@ -274,7 +275,7 @@ export const TimeTrackingPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                   <th className="py-3 px-4">พนักงาน</th>
                   <th className="py-3 px-4">งาน / รายละเอียด</th>
                   <th className="py-3 px-4">ลูกค้า / โปรเจกต์</th>
@@ -302,18 +303,24 @@ export const TimeTrackingPage: React.FC = () => {
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {cli && <Badge tone="purple">{cli.brandName}</Badge>}
-                          {proj && <span className="text-[11.5px] text-[#77738A] truncate max-w-[160px]">{proj.name}</span>}
+                          {proj && <span className="text-[11.5px] text-[#5E5A72] truncate max-w-[160px]">{proj.name}</span>}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-[12px] text-[#77738A] whitespace-nowrap">
+                      <td className="py-3 px-4 text-[12px] text-[#5E5A72] whitespace-nowrap">
                         {entry.startTime.slice(0, 10)} · {entry.startTime.slice(11, 16)}–{entry.endTime.slice(11, 16)}
                       </td>
                       <td className="py-3 px-4 text-right font-bold text-[#312166]">
                         {formatMinutesToHours(entry.durationMinutes)}
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <Button size="sm" variant="ghost" onClick={() => deleteTimeEntry(entry.id)}>
-                          <Trash2 className="w-3.5 h-3.5 text-[#E87586]" />
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`ลบบันทึกเวลา ${entry.description}`}
+                          title="ลบบันทึกเวลา"
+                          onClick={() => deleteTimeEntry(entry.id)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-[#B83249]" />
                         </Button>
                       </td>
                     </tr>
@@ -327,7 +334,7 @@ export const TimeTrackingPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="p-5">
             <h3 className="text-[15.5px] font-semibold text-[#28243A]">การจัดสรรชั่วโมงทำงานแยกตามพนักงาน</h3>
-            <p className="text-[12px] text-[#77738A] mb-4">ใช้ดูความสมดุลภาระงานของทีม (ชั่วโมง)</p>
+            <p className="text-[12px] text-[#5E5A72] mb-4">ใช้ดูความสมดุลภาระงานของทีม (ชั่วโมง)</p>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={hoursByEmployee} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
@@ -343,7 +350,7 @@ export const TimeTrackingPage: React.FC = () => {
 
           <Card className="p-5">
             <h3 className="text-[15.5px] font-semibold text-[#28243A]">การจัดสรรชั่วโมงทำงานแยกตามแบรนด์ลูกค้า</h3>
-            <p className="text-[12px] text-[#77738A] mb-4">ดูสัดส่วนเวลาที่ทีมใช้ดูแลแต่ละแบรนด์ (ชั่วโมง)</p>
+            <p className="text-[12px] text-[#5E5A72] mb-4">ดูสัดส่วนเวลาที่ทีมใช้ดูแลแต่ละแบรนด์ (ชั่วโมง)</p>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={hoursByClient} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>

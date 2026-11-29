@@ -211,7 +211,7 @@ export const EmployeesPage: React.FC = () => {
         {tab === 'directory' && (
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <div className="relative w-full sm:w-56">
-              <Search className="w-3.5 h-3.5 text-[#A5A1B2] absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-2.5" />
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อหรือตำแหน่ง..." className="pl-8" />
             </div>
             <Select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="w-full sm:w-44">
@@ -237,7 +237,7 @@ export const EmployeesPage: React.FC = () => {
                       <Avatar name={emp.fullName} color={emp.avatarColor} size="lg" />
                       <div className="min-w-0">
                         <p className="text-[15px] font-semibold text-[#28243A] truncate">{emp.fullName}</p>
-                        <p className="text-[12.5px] text-[#77738A] truncate">{emp.position}</p>
+                        <p className="text-[12.5px] text-[#5E5A72] truncate">{emp.position}</p>
                         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                           <Badge tone="purple">{thLabel(emp.department)}</Badge>
                           <Badge tone={statusTone(emp.status)}>{thLabel(emp.status)}</Badge>
@@ -246,14 +246,14 @@ export const EmployeesPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-3.5 border-t border-[#F1EEF7] space-y-1.5 text-[12px] text-[#77738A]">
-                    <p className="flex items-center gap-2 truncate"><Mail className="w-3.5 h-3.5 text-[#A5A1B2]" /> {emp.email}</p>
-                    <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-[#A5A1B2]" /> {emp.phone || '—'}</p>
-                    <p className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5 text-[#A5A1B2]" /> เริ่มงาน {formatDate(emp.startDate)} · {thLabel(emp.role)}</p>
+                  <div className="mt-4 pt-3.5 border-t border-[#F1EEF7] space-y-1.5 text-[12px] text-[#5E5A72]">
+                    <p className="flex items-center gap-2 truncate"><Mail className="w-3.5 h-3.5 text-[#706C84]" /> {emp.email}</p>
+                    <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-[#706C84]" /> {emp.phone || '—'}</p>
+                    <p className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5 text-[#706C84]" /> เริ่มงาน {formatDate(emp.startDate)} · {thLabel(emp.role)}</p>
                   </div>
 
                   <div className="mt-3 p-2.5 rounded-[10px] bg-[#F8F6FD] flex items-center justify-between text-[11.5px]">
-                    <span className="text-[#77738A]">วันลาคงเหลือ</span>
+                    <span className="text-[#5E5A72]">วันลาคงเหลือ</span>
                     <span className="font-medium text-[#28243A]">
                       พักร้อน: <strong className="text-[#402D7F]">{remVacation} วัน</strong> · ลากิจ: <strong>{remPersonal} วัน</strong>
                     </span>
@@ -281,7 +281,7 @@ export const EmployeesPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                   <th className="py-3 px-4">พนักงาน</th>
                   <th className="py-3 px-4">ประเภทการลา</th>
                   <th className="py-3 px-4">ช่วงวันที่</th>
@@ -300,7 +300,7 @@ export const EmployeesPage: React.FC = () => {
                           {emp && <Avatar name={emp.fullName} color={emp.avatarColor} size="sm" />}
                           <div>
                             <p className="font-semibold text-[#28243A]">{emp?.fullName ?? 'ไม่ระบุ'}</p>
-                            <p className="text-[11.5px] text-[#77738A]">{emp ? thLabel(emp.department) : ''}</p>
+                            <p className="text-[11.5px] text-[#5E5A72]">{emp ? thLabel(emp.department) : ''}</p>
                           </div>
                         </div>
                       </td>
@@ -309,7 +309,7 @@ export const EmployeesPage: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4 text-[12.5px]">
                         <p className="font-medium text-[#28243A]">{formatDate(req.startDate)} → {formatDate(req.endDate)}</p>
-                        <p className="text-[11.5px] text-[#77738A]">{req.days} วัน</p>
+                        <p className="text-[11.5px] text-[#5E5A72]">{req.days} วัน</p>
                       </td>
                       <td className="py-3.5 px-4 max-w-xs">
                         <p className="text-[#28243A]">{req.reason}</p>
@@ -333,7 +333,7 @@ export const EmployeesPage: React.FC = () => {
                             </Button>
                           </div>
                         ) : (
-                          <span className="text-[12px] text-[#A5A1B2]">ดำเนินการแล้ว</span>
+                          <span className="text-[12px] text-[#706C84]">ดำเนินการแล้ว</span>
                         )}
                       </td>
                     </tr>
@@ -350,7 +350,7 @@ export const EmployeesPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#77738A]">
+                <tr className="bg-[#F8F6FD] border-b border-[#ECE9F3] text-[11.5px] font-semibold text-[#5E5A72]">
                   <th className="py-3 px-4">พนักงาน</th>
                   <th className="py-3 px-4">แผนก</th>
                   <th className="py-3 px-4 text-center">งานทั้งหมด</th>
@@ -374,7 +374,7 @@ export const EmployeesPage: React.FC = () => {
                         <Avatar name={emp.fullName} color={emp.avatarColor} size="sm" />
                         {emp.fullName}
                       </td>
-                      <td className="py-3.5 px-4 text-[#77738A]">{thLabel(emp.department)}</td>
+                      <td className="py-3.5 px-4 text-[#5E5A72]">{thLabel(emp.department)}</td>
                       <td className="py-3.5 px-4 text-center font-semibold">{tasks.length}</td>
                       <td className="py-3.5 px-4 text-center text-[#402D7F] font-semibold">{inProg}</td>
                       <td className="py-3.5 px-4 text-center text-[#39B982] font-semibold">{done}</td>
@@ -382,7 +382,7 @@ export const EmployeesPage: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
                           <ProgressBar value={capacity} color={capacity > 80 ? '#E87586' : '#402D7F'} />
-                          <span className="text-[11.5px] font-medium text-[#77738A] w-9">{capacity}%</span>
+                          <span className="text-[11.5px] font-medium text-[#5E5A72] w-9">{capacity}%</span>
                         </div>
                       </td>
                     </tr>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, AlertCircle, CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 import { cn, getInitials } from '@/lib/utils';
@@ -13,6 +13,7 @@ export const Button: React.FC<ButtonProps> = ({
   className,
   variant = 'primary',
   size = 'md',
+  type = 'button',
   ...props
 }) => {
   const variants = {
@@ -22,19 +23,21 @@ export const Button: React.FC<ButtonProps> = ({
       'bg-[#F2EDFC] text-[#312166] hover:bg-[#E7DFFC] border border-[#E7DFFC]',
     outline:
       'bg-white text-[#28243A] border border-[#ECE9F3] hover:bg-[#F8F6FD] hover:border-[#C7B7F5]',
-    ghost: 'bg-transparent text-[#77738A] hover:bg-[#F3F0FA] hover:text-[#28243A]',
-    danger: 'bg-[#E87586]/12 text-[#D44F64] border border-[#E87586]/25 hover:bg-[#E87586]/20',
+    ghost: 'bg-transparent text-[#5E5A72] hover:bg-[#F3F0FA] hover:text-[#28243A]',
+    danger: 'bg-[#E87586]/12 text-[#B83249] border border-[#E87586]/30 hover:bg-[#E87586]/20',
   };
+  // Mobile-first touch targets (40–44px on < sm, crisp compact SaaS sizing on sm+)
   const sizes = {
-    sm: 'h-8 px-3 text-xs rounded-[8px] gap-1.5',
-    md: 'h-9 px-4 text-[13px] rounded-[9px] gap-2',
-    lg: 'h-10 px-5 text-sm rounded-[10px] gap-2',
-    icon: 'h-9 w-9 rounded-[9px] justify-center',
+    sm: 'min-h-[38px] sm:min-h-0 h-9 sm:h-8 px-3 text-[12.5px] sm:text-xs rounded-[8px] gap-1.5',
+    md: 'min-h-[44px] sm:min-h-0 h-11 sm:h-9 px-4 text-[13.5px] sm:text-[13px] rounded-[9px] gap-2',
+    lg: 'min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-5 text-sm rounded-[10px] gap-2',
+    icon: 'h-10 w-10 sm:h-9 sm:w-9 rounded-[9px] justify-center p-0 shrink-0',
   };
   return (
     <button
+      type={type}
       className={cn(
-        'inline-flex items-center font-medium transition-all duration-150 cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap',
+        'inline-flex items-center font-medium transition-all duration-150 cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#402D7F]/40 focus-visible:ring-offset-1',
         variants[variant],
         sizes[size],
         className
@@ -65,16 +68,16 @@ export const Badge: React.FC<{
 }> = ({ children, tone = 'neutral', className }) => {
   const tones: Record<BadgeTone, string> = {
     purple: 'bg-[#F2EDFC] text-[#312166] border-[#E7DFFC]',
-    success: 'bg-[#39B982]/12 text-[#238E60] border-[#39B982]/25',
-    warning: 'bg-[#E9AC50]/15 text-[#B57B1F] border-[#E9AC50]/30',
-    danger: 'bg-[#E87586]/14 text-[#C94B5F] border-[#E87586]/25',
-    info: 'bg-[#6D9CEB]/14 text-[#3A6EC4] border-[#6D9CEB]/25',
-    neutral: 'bg-[#F3F0FA] text-[#77738A] border-[#ECE9F3]',
+    success: 'bg-[#39B982]/12 text-[#166D48] border-[#39B982]/25',
+    warning: 'bg-[#E9AC50]/15 text-[#8A5A0F] border-[#E9AC50]/30',
+    danger: 'bg-[#E87586]/14 text-[#B43449] border-[#E87586]/25',
+    info: 'bg-[#6D9CEB]/14 text-[#2856A8] border-[#6D9CEB]/25',
+    neutral: 'bg-[#F3F0FA] text-[#5E5A72] border-[#ECE9F3]',
   };
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap',
+        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border whitespace-nowrap',
         tones[tone],
         className
       )}
@@ -105,8 +108,8 @@ export const Avatar: React.FC<{
   className?: string;
 }> = ({ name, color = '#402D7F', size = 'md', className }) => {
   const sizes = {
-    xs: 'h-6 w-6 text-[10px]',
-    sm: 'h-8 w-8 text-[11px]',
+    xs: 'h-6 w-6 text-[10.5px]',
+    sm: 'h-8 w-8 text-[11.5px]',
     md: 'h-9 w-9 text-xs',
     lg: 'h-12 w-12 text-sm',
   };
@@ -119,17 +122,18 @@ export const Avatar: React.FC<{
         className
       )}
       title={name}
+      aria-hidden="true"
     >
       {getInitials(name)}
     </div>
   );
 };
 
-// INPUT / SELECT / TEXTAREA
+// INPUT / SELECT / TEXTAREA (44px touch target on mobile, 36px on sm+)
 export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ className, ...props }) => (
   <input
     className={cn(
-      'w-full h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/15 transition-all',
+      'w-full h-11 sm:h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[14px] sm:text-[13px] text-[#28243A] placeholder:text-[#706C84] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/20 transition-all',
       className
     )}
     {...props}
@@ -139,7 +143,7 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ c
 export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = ({ className, children, ...props }) => (
   <select
     className={cn(
-      'w-full h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/15 transition-all cursor-pointer',
+      'w-full h-11 sm:h-9 px-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[14px] sm:text-[13px] text-[#28243A] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/20 transition-all cursor-pointer',
       className
     )}
     {...props}
@@ -151,7 +155,7 @@ export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (
 export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement>> = ({ className, ...props }) => (
   <textarea
     className={cn(
-      'w-full p-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[13px] text-[#28243A] placeholder:text-[#A5A1B2] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/15 transition-all',
+      'w-full p-3 rounded-[9px] bg-white border border-[#ECE9F3] text-[14px] sm:text-[13px] text-[#28243A] placeholder:text-[#706C84] focus:outline-none focus:border-[#402D7F] focus:ring-2 focus:ring-[#402D7F]/20 transition-all',
       className
     )}
     {...props}
@@ -164,14 +168,17 @@ export const FieldLabel: React.FC<{ label: string; required?: boolean; children:
   children,
 }) => (
   <label className="block space-y-1.5">
-    <span className="text-[12px] font-medium text-[#28243A]">
-      {label} {required && <span className="text-[#E87586]">*</span>}
+    <span className="text-[12.5px] font-medium text-[#28243A]">
+      {label} {required && <span className="text-[#C93B52]" aria-hidden="true">*</span>}
     </span>
     {children}
   </label>
 );
 
-// MODAL
+// ACCESSIBLE MODAL (WCAG 2.2: role="dialog", aria-modal, Escape close, Focus Trap, Focus Restore, Safe Area)
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const Modal: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -180,38 +187,169 @@ export const Modal: React.FC<{
   size?: 'md' | 'lg' | 'xl';
   children: React.ReactNode;
 }> = ({ open, onClose, title, subtitle, size = 'md', children }) => {
+  const titleId = useId();
+  const subtitleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // Focus first focusable element inside modal (unless an input already has autoFocus)
+    const raf = requestAnimationFrame(() => {
+      const root = dialogRef.current;
+      if (!root) return;
+      if (root.contains(document.activeElement)) return;
+      const first = root.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      (first ?? root).focus();
+    });
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (prevFocused && typeof prevFocused.focus === 'function') {
+        prevFocused.focus();
+      }
+    };
+  }, [open]);
+
   if (!open) return null;
   const widths = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#28243A]/35 backdrop-blur-[6px] animate-backdrop-fade"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#28243A]/45 backdrop-blur-[6px] animate-backdrop-fade"
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={subtitle ? subtitleId : undefined}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          'w-full liquid-glass-popover rounded-[18px] max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop',
+          'w-full liquid-glass-popover rounded-[18px] max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop outline-none',
           widths[size]
         )}
       >
         <div className="flex items-start justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#ECE9F3] bg-white shrink-0">
           <div className="min-w-0">
-            <h3 className="text-[15px] sm:text-[16px] font-semibold text-[#28243A] truncate">{title}</h3>
-            {subtitle && <p className="text-[11.5px] sm:text-[12px] text-[#77738A] mt-0.5 line-clamp-2">{subtitle}</p>}
+            <h2 id={titleId} className="text-[15.5px] sm:text-[16.5px] font-semibold text-[#28243A] truncate">
+              {title}
+            </h2>
+            {subtitle && (
+              <p id={subtitleId} className="text-[12px] text-[#5E5A72] mt-0.5 line-clamp-2">
+                {subtitle}
+              </p>
+            )}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#77738A] hover:bg-[#E7DFFC]/60 hover:text-[#28243A] transition-colors cursor-pointer shrink-0"
+            aria-label="ปิดหน้าต่าง"
+            title="ปิดหน้าต่าง (Esc)"
+            className="h-10 w-10 sm:h-8 sm:w-8 -mr-1.5 -mt-1 sm:mr-0 sm:mt-0 rounded-lg flex items-center justify-center text-[#5E5A72] hover:bg-[#E7DFFC]/60 hover:text-[#28243A] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain">{children}</div>
+        <div className="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain">
+          {children}
+        </div>
       </div>
     </div>,
     document.body
   );
 };
+
+// DESTRUCTIVE ACTION CONFIRMATION DIALOG
+export const ConfirmDialog: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'danger' | 'primary';
+}> = ({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel = 'ยืนยันการดำเนินการ',
+  cancelLabel = 'ยกเลิก',
+  variant = 'danger',
+}) => (
+  <Modal open={open} onClose={onClose} title={title} size="md">
+    <div className="space-y-5">
+      <div className="flex items-start gap-3">
+        <div
+          className={cn(
+            'h-10 w-10 rounded-xl flex items-center justify-center shrink-0',
+            variant === 'danger' ? 'bg-[#E87586]/15 text-[#B83249]' : 'bg-[#F2EDFC] text-[#402D7F]'
+          )}
+        >
+          <AlertTriangle className="w-5 h-5" />
+        </div>
+        <p className="text-[13.5px] text-[#5E5A72] leading-relaxed pt-1">{description}</p>
+      </div>
+      <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-[#F1EEF7]">
+        <Button variant="outline" onClick={onClose} className="w-full sm:w-auto justify-center">
+          {cancelLabel}
+        </Button>
+        <Button
+          variant={variant}
+          onClick={() => {
+            onConfirm();
+            onClose();
+          }}
+          className="w-full sm:w-auto justify-center"
+        >
+          {confirmLabel}
+        </Button>
+      </div>
+    </div>
+  </Modal>
+);
 
 // PAGE HEADER
 export const PageHeader: React.FC<{
@@ -222,7 +360,7 @@ export const PageHeader: React.FC<{
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 min-w-0">
     <div className="min-w-0">
       <h1 className="text-[20px] sm:text-[24px] font-bold tracking-tight text-[#28243A] leading-tight break-words">{title}</h1>
-      {description && <p className="text-[12.5px] sm:text-[13px] text-[#77738A] mt-1 leading-relaxed">{description}</p>}
+      {description && <p className="text-[13px] text-[#5E5A72] mt-1 leading-relaxed">{description}</p>}
     </div>
     {actions && <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">{actions}</div>}
   </div>
@@ -239,10 +377,10 @@ export const StatCard: React.FC<{
 }> = ({ label, value, subtext, icon, accent = 'purple', highlight = false }) => {
   const iconColors = {
     purple: 'bg-[#F2EDFC] text-[#402D7F]',
-    success: 'bg-[#39B982]/12 text-[#39B982]',
-    warning: 'bg-[#E9AC50]/15 text-[#E9AC50]',
-    danger: 'bg-[#E87586]/15 text-[#E87586]',
-    info: 'bg-[#6D9CEB]/15 text-[#6D9CEB]',
+    success: 'bg-[#39B982]/12 text-[#166D48]',
+    warning: 'bg-[#E9AC50]/15 text-[#9C6615]',
+    danger: 'bg-[#E87586]/15 text-[#B83249]',
+    info: 'bg-[#6D9CEB]/15 text-[#2856A8]',
   };
   return (
     <Card
@@ -252,12 +390,12 @@ export const StatCard: React.FC<{
       )}
     >
       <div className="min-w-0">
-        <p className={cn('text-[12px] font-medium', highlight ? 'text-white/80' : 'text-[#77738A]')}>{label}</p>
+        <p className={cn('text-[12.5px] font-medium', highlight ? 'text-white/90' : 'text-[#5E5A72]')}>{label}</p>
         <p className={cn('text-[24px] font-bold mt-1 leading-none', highlight ? 'text-white' : 'text-[#28243A]')}>
           {value}
         </p>
         {subtext && (
-          <p className={cn('text-[11px] mt-2 truncate', highlight ? 'text-white/80' : 'text-[#A5A1B2]')}>
+          <p className={cn('text-[12px] mt-2 truncate', highlight ? 'text-white/85' : 'text-[#706C84]')}>
             {subtext}
           </p>
         )}
@@ -267,6 +405,7 @@ export const StatCard: React.FC<{
           'h-10 w-10 rounded-[11px] flex items-center justify-center shrink-0',
           highlight ? 'bg-white/20 text-white' : iconColors[accent]
         )}
+        aria-hidden="true"
       >
         {icon}
       </div>
@@ -274,38 +413,50 @@ export const StatCard: React.FC<{
   );
 };
 
-// TABS
+// TABS (with horizontal scroll affordance + accessible touch height on mobile)
 export const Tabs: React.FC<{
   tabs: { id: string; label: string; count?: number }[];
   active: string;
   onChange: (id: string) => void;
   className?: string;
 }> = ({ tabs, active, onChange, className }) => (
-  <div className={cn('inline-flex items-center gap-1 p-1 rounded-[12px] liquid-glass-pill overflow-x-auto max-w-full', className)}>
-    {tabs.map((tab) => (
-      <button
-        key={tab.id}
-        onClick={() => onChange(tab.id)}
-        className={cn(
-          'px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap',
-          active === tab.id
-            ? 'bg-white text-[#312166] shadow-xs'
-            : 'text-[#77738A] hover:text-[#28243A]'
-        )}
-      >
-        {tab.label}
-        {tab.count !== undefined && (
-          <span
-            className={cn(
-              'px-1.5 py-0.2 rounded-full text-[10px] font-semibold',
-              active === tab.id ? 'bg-[#F2EDFC] text-[#402D7F]' : 'bg-white/70 text-[#77738A]'
-            )}
-          >
-            {tab.count}
-          </span>
-        )}
-      </button>
-    ))}
+  <div
+    role="tablist"
+    className={cn(
+      'inline-flex items-center gap-1 p-1 rounded-[12px] liquid-glass-pill overflow-x-auto max-w-full scroll-fade-x',
+      className
+    )}
+  >
+    {tabs.map((tab) => {
+      const isSelected = active === tab.id;
+      return (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={isSelected}
+          onClick={() => onChange(tab.id)}
+          className={cn(
+            'min-h-[38px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-[8px] text-[12.5px] font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0',
+            isSelected
+              ? 'bg-white text-[#312166] shadow-xs'
+              : 'text-[#5E5A72] hover:text-[#28243A]'
+          )}
+        >
+          {tab.label}
+          {tab.count !== undefined && (
+            <span
+              className={cn(
+                'px-1.5 py-0.5 rounded-full text-[11px] font-semibold leading-none',
+                isSelected ? 'bg-[#F2EDFC] text-[#402D7F]' : 'bg-white/80 text-[#5E5A72]'
+              )}
+            >
+              {tab.count}
+            </span>
+          )}
+        </button>
+      );
+    })}
   </div>
 );
 
@@ -315,7 +466,13 @@ export const ProgressBar: React.FC<{ value: number; color?: string; className?: 
   color = '#402D7F',
   className,
 }) => (
-  <div className={cn('w-full h-2 rounded-full bg-[#F2EDFC] overflow-hidden', className)}>
+  <div
+    role="progressbar"
+    aria-valuenow={Math.round(Math.min(100, Math.max(0, value)))}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    className={cn('w-full h-2 rounded-full bg-[#F2EDFC] overflow-hidden', className)}
+  >
     <div
       className="h-full rounded-full transition-all duration-300"
       style={{ width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color }}
@@ -331,42 +488,49 @@ export const EmptyState: React.FC<{
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
   <div className="flex flex-col items-center justify-center text-center py-12 px-6 bg-white rounded-[14px] border border-dashed border-[#C7B7F5]">
-    <div className="h-12 w-12 rounded-2xl bg-[#F2EDFC] text-[#402D7F] flex items-center justify-center mb-3">
+    <div className="h-12 w-12 rounded-2xl bg-[#F2EDFC] text-[#402D7F] flex items-center justify-center mb-3" aria-hidden="true">
       {icon}
     </div>
-    <h3 className="text-[15px] font-semibold text-[#28243A]">{title}</h3>
-    <p className="text-[13px] text-[#77738A] mt-1 max-w-sm">{description}</p>
+    <h2 className="text-[15.5px] font-semibold text-[#28243A]">{title}</h2>
+    <p className="text-[13px] text-[#5E5A72] mt-1 max-w-sm">{description}</p>
     {action && <div className="mt-4">{action}</div>}
   </div>
 );
 
-// TOAST STACK
+// TOAST STACK (Positioned safely above Mobile Bottom Navigation + Safe Area)
 export const ToastContainer: React.FC<{
   toasts: { id: string; title: string; description?: string; variant?: 'success' | 'info' | 'warning' | 'danger' }[];
   onDismiss: (id: string) => void;
 }> = ({ toasts, onDismiss }) => {
   if (toasts.length === 0) return null;
   const icons = {
-    success: <CheckCircle2 className="w-4 h-4 text-[#39B982]" />,
+    success: <CheckCircle2 className="w-4 h-4 text-[#166D48]" />,
     info: <Info className="w-4 h-4 text-[#402D7F]" />,
-    warning: <AlertTriangle className="w-4 h-4 text-[#E9AC50]" />,
-    danger: <AlertCircle className="w-4 h-4 text-[#E87586]" />,
+    warning: <AlertTriangle className="w-4 h-4 text-[#9C6615]" />,
+    danger: <AlertCircle className="w-4 h-4 text-[#B83249]" />,
   };
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]">
+    <div
+      role="region"
+      aria-label="การแจ้งเตือนระบบ"
+      aria-live="polite"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 right-3 sm:right-5 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-1.5rem)]"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
           className="liquid-glass-popover rounded-[14px] p-3.5 flex items-start gap-3 animate-toast-in"
         >
-          <div className="mt-0.5">{icons[t.variant ?? 'success']}</div>
+          <div className="mt-0.5 shrink-0" aria-hidden="true">{icons[t.variant ?? 'success']}</div>
           <div className="flex-1 min-w-0">
             <p className="text-[13px] font-semibold text-[#28243A]">{t.title}</p>
-            {t.description && <p className="text-[12px] text-[#77738A] mt-0.5 truncate">{t.description}</p>}
+            {t.description && <p className="text-[12px] text-[#5E5A72] mt-0.5 truncate">{t.description}</p>}
           </div>
           <button
+            type="button"
             onClick={() => onDismiss(t.id)}
-            className="text-[#A5A1B2] hover:text-[#28243A] cursor-pointer"
+            aria-label="ปิดการแจ้งเตือน"
+            className="h-7 w-7 -mr-1 -mt-1 rounded-md flex items-center justify-center text-[#706C84] hover:text-[#28243A] hover:bg-[#F3F0FA] cursor-pointer shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>

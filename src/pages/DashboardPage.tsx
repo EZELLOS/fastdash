@@ -169,27 +169,37 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="rounded-[16px] bg-gradient-banner border border-[#E7DFFC] p-5 lg:p-6 shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-[#E7DFFC] text-[11px] font-medium text-[#312166]">
-            <Sparkles className="w-3 h-3" /> ศูนย์ควบคุมการทำงาน Fastflow
+      <div className="rounded-[16px] bg-gradient-banner border border-[#E7DFFC] p-5 lg:p-6 shadow-soft flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/85 border border-[#E7DFFC] text-[11.5px] font-medium text-[#312166]">
+            <Sparkles className="w-3 h-3" aria-hidden="true" /> ศูนย์ควบคุมการทำงาน Fastflow
           </div>
-          <h1 className="text-[24px] lg:text-[26px] font-bold text-[#28243A] tracking-tight">
+          <h1 className="text-[22px] lg:text-[26px] font-bold text-[#28243A] tracking-tight">
             สวัสดีครับ, คุณ {currentUser.nickname}
           </h1>
-          <p className="text-[13px] text-[#77738A] max-w-2xl">
+          <p className="text-[13px] text-[#5E5A72] max-w-2xl">
             วันนี้พนักงานเข้างาน {workingToday} จาก {activeEmployees.length} คน · โปรเจกต์ที่กำลังทำ {activeProjects} โปรเจกต์ จากลูกค้า {activeClients} ราย · งานเลยกำหนด {overdueTasks} รายการ
           </p>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={periodFilter} onChange={(e) => setPeriodFilter(e.target.value)} className="w-36 bg-white">
+        <div className="grid grid-cols-1 sm:grid-cols-3 xl:flex xl:items-center gap-2 shrink-0">
+          <Select
+            aria-label="ช่วงเวลาที่แสดง"
+            value={periodFilter}
+            onChange={(e) => setPeriodFilter(e.target.value)}
+            className="w-full xl:w-32 bg-white"
+          >
             <option>สัปดาห์นี้</option>
             <option>เดือนนี้</option>
             <option>ไตรมาสนี้</option>
           </Select>
-          <Select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="w-44 bg-white">
+          <Select
+            aria-label="กรองตามแผนก"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="w-full xl:w-40 bg-white"
+          >
             <option value="All">ทุกแผนก</option>
             <option value="Graphic Design">กราฟิกดีไซน์</option>
             <option value="Video Production">ผลิตวิดีโอ</option>
@@ -197,7 +207,12 @@ export const DashboardPage: React.FC = () => {
             <option value="SEO & Content">SEO & คอนเทนต์</option>
             <option value="Marketing">การตลาดดิจิทัล</option>
           </Select>
-          <Select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="w-44 bg-white">
+          <Select
+            aria-label="กรองตามลูกค้า"
+            value={clientFilter}
+            onChange={(e) => setClientFilter(e.target.value)}
+            className="w-full xl:w-40 bg-white"
+          >
             <option value="All">ลูกค้าทุกราย</option>
             {db.clients.map((c) => (
               <option key={c.id} value={c.id}>
@@ -208,8 +223,8 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick Actions Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Quick Actions Strip (2-col grid on Mobile so no buttons clip off-screen, inline flex on sm+) */}
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
         {[
           { label: 'เพิ่มลูกค้า', to: '/clients?new=1', icon: Building2 },
           { label: 'สร้างโปรเจกต์', to: '/projects?new=project', icon: FolderKanban },
@@ -220,9 +235,15 @@ export const DashboardPage: React.FC = () => {
         ].map((qa) => {
           const Icon = qa.icon;
           return (
-            <Button key={qa.label} variant="outline" size="sm" onClick={() => navigate(qa.to)} className="bg-white">
-              <Icon className="w-3.5 h-3.5 text-[#402D7F]" />
-              {qa.label}
+            <Button
+              key={qa.label}
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(qa.to)}
+              className="bg-white justify-center sm:justify-start"
+            >
+              <Icon className="w-3.5 h-3.5 text-[#402D7F] shrink-0" aria-hidden="true" />
+              <span className="truncate">{qa.label}</span>
             </Button>
           );
         })}
@@ -266,7 +287,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
               <h2 className="text-[16px] font-semibold text-[#28243A]">ภาพรวมงานทั้งหมด</h2>
-              <p className="text-[12px] text-[#77738A]">ติดตามงานใกล้ครบกำหนด งานรออนุมัติ และงานแก้ไข</p>
+              <p className="text-[12px] text-[#5E5A72]">ติดตามงานใกล้ครบกำหนด งานรออนุมัติ และงานแก้ไข</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => navigate('/projects')}>
               ดูงานทั้งหมด <ArrowUpRight className="w-3.5 h-3.5" />
@@ -288,7 +309,7 @@ export const DashboardPage: React.FC = () => {
 
           <div className="space-y-2.5 flex-1">
             {workTabTasks.length === 0 ? (
-              <div className="text-center py-10 text-[13px] text-[#A5A1B2] bg-[#F8F6FD] rounded-[12px]">
+              <div className="text-center py-10 text-[13px] text-[#706C84] bg-[#F8F6FD] rounded-[12px]">
                 ไม่มีรายการงานในหมวดหมู่นี้
               </div>
             ) : (
@@ -306,14 +327,14 @@ export const DashboardPage: React.FC = () => {
                         <span className="text-[13.5px] font-semibold text-[#28243A] truncate">{task.title}</span>
                         <Badge tone={statusTone(task.priority)}>{thLabel(task.priority)}</Badge>
                       </div>
-                      <p className="text-[12px] text-[#77738A] mt-0.5">
+                      <p className="text-[12px] text-[#5E5A72] mt-0.5">
                         {client?.brandName ?? 'งานภายใน'} · {thLabel(task.department)}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
                         <Badge tone={statusTone(task.status)}>{thLabel(task.status)}</Badge>
-                        <p className="text-[11px] text-[#A5A1B2] mt-1 flex items-center justify-end gap-1">
+                        <p className="text-[11px] text-[#706C84] mt-1 flex items-center justify-end gap-1">
                           <Clock className="w-3 h-3" /> {formatDate(task.deadline)}
                         </p>
                       </div>
@@ -331,7 +352,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-[16px] font-semibold text-[#28243A]">ตารางนัดหมายและกำหนดการ</h2>
-              <p className="text-[12px] text-[#77738A]">ประชุม บทความ และวันต่ออายุบริการ</p>
+              <p className="text-[12px] text-[#5E5A72]">ประชุม บทความ และวันต่ออายุบริการ</p>
             </div>
             <CalendarDays className="w-4.5 h-4.5 text-[#402D7F]" />
           </div>
@@ -343,7 +364,7 @@ export const DashboardPage: React.FC = () => {
                 className="w-full text-left p-3 rounded-[11px] bg-[#F8F6FD] hover:bg-[#F2EDFC] border border-[#F1EEF7] transition-colors cursor-pointer flex items-start gap-3"
               >
                 <div className="px-2 py-1 rounded-lg bg-white border border-[#ECE9F3] text-center shrink-0 min-w-[50px]">
-                  <p className="text-[10px] font-semibold text-[#402D7F]">
+                  <p className="text-[11px] font-semibold text-[#402D7F]">
                     {new Date(ev.date).toLocaleDateString('th-TH', { month: 'short' })}
                   </p>
                   <p className="text-[14px] font-bold text-[#28243A] leading-tight">
@@ -364,7 +385,7 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Card className="p-5">
           <h2 className="text-[16px] font-semibold text-[#28243A]">ปริมาณงานแต่ละแผนก</h2>
-          <p className="text-[12px] text-[#77738A] mb-4">เปรียบเทียบงานที่กำลังทำกับงานที่เสร็จแล้ว</p>
+          <p className="text-[12px] text-[#5E5A72] mb-4">เปรียบเทียบงานที่กำลังทำกับงานที่เสร็จแล้ว</p>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={departmentWorkload} margin={{ top: 5, right: 5, left: -24, bottom: 0 }}>
@@ -383,7 +404,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-[16px] font-semibold text-[#28243A]">สถานะทีมและภาระงาน</h2>
-              <p className="text-[12px] text-[#77738A]">ความพร้อมในการทำงานวันนี้</p>
+              <p className="text-[12px] text-[#5E5A72]">ความพร้อมในการทำงานวันนี้</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => navigate('/employees')}>
               ดูทั้งหมด
@@ -403,7 +424,7 @@ export const DashboardPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 mt-1">
                       <ProgressBar value={loadPct} color={loadPct > 80 ? '#E87586' : '#402D7F'} />
-                      <span className="text-[11px] text-[#77738A] shrink-0">{assigned} งาน</span>
+                      <span className="text-[11px] text-[#5E5A72] shrink-0">{assigned} งาน</span>
                     </div>
                   </div>
                 </div>
@@ -416,7 +437,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-[16px] font-semibold text-[#28243A]">กิจกรรมล่าสุด</h2>
-              <p className="text-[12px] text-[#77738A]">ความเคลื่อนไหวภายในระบบแบบเรียลไทม์</p>
+              <p className="text-[12px] text-[#5E5A72]">ความเคลื่อนไหวภายในระบบแบบเรียลไทม์</p>
             </div>
             <Activity className="w-4 h-4 text-[#402D7F]" />
           </div>
@@ -427,10 +448,10 @@ export const DashboardPage: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <p className="text-[#28243A] leading-snug">
                     <span className="font-semibold">{log.actor}</span>{' '}
-                    <span className="text-[#77738A]">{log.action}</span>{' '}
+                    <span className="text-[#5E5A72]">{log.action}</span>{' '}
                     <span className="font-medium text-[#312166]">{log.target}</span>
                   </p>
-                  <p className="text-[11px] text-[#A5A1B2] mt-0.5">
+                  <p className="text-[11px] text-[#706C84] mt-0.5">
                     {log.module} · {log.createdAt}
                   </p>
                 </div>

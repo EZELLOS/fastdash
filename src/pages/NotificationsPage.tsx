@@ -107,7 +107,7 @@ export const NotificationsPage: React.FC = () => {
 
         {tab !== 'settings' && (
           <div className="flex flex-wrap items-center gap-2">
-            <Filter className="w-4 h-4 text-[#A5A1B2] hidden sm:block" />
+            <Filter className="w-4 h-4 text-[#706C84] hidden sm:block" />
             <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-full sm:w-48">
               <option value="All">ทุกประเภทการแจ้งเตือน</option>
               {typesAvailable.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -126,7 +126,7 @@ export const NotificationsPage: React.FC = () => {
       {tab !== 'settings' ? (
         <Card className="divide-y divide-[#F1EEF7] overflow-hidden">
           {filtered.length === 0 ? (
-            <div className="py-12 text-center text-[13px] text-[#A5A1B2]">ไม่มีการแจ้งเตือนในหมวดหมู่นี้</div>
+            <div className="py-12 text-center text-[13px] text-[#706C84]">ไม่มีการแจ้งเตือนในหมวดหมู่นี้</div>
           ) : (
             filtered.map((n) => {
               const prio = n.priority ?? 'Normal';
@@ -147,10 +147,10 @@ export const NotificationsPage: React.FC = () => {
                         <Badge tone="purple">{n.type}</Badge>
                         <Badge tone={PRIORITY_TONE[prio]}>{thLabel(prio)}</Badge>
                         <Badge tone="neutral">{n.channel}</Badge>
-                        <span className="text-[11px] text-[#A5A1B2]">{n.createdAt}</span>
+                        <span className="text-[11px] text-[#706C84]">{n.createdAt}</span>
                       </div>
                       <p className="text-[14px] font-semibold text-[#28243A] mt-1">{n.title}</p>
-                      <p className="text-[12.5px] text-[#77738A] mt-0.5">{n.message}</p>
+                      <p className="text-[12.5px] text-[#5E5A72] mt-0.5">{n.message}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -190,7 +190,7 @@ export const NotificationsPage: React.FC = () => {
                   {channelIcons[pref.channel]}
                   <h3 className="text-[15px] font-semibold text-[#28243A]">แจ้งเตือนผ่าน {pref.channel}</h3>
                 </div>
-                <p className="text-[12.5px] text-[#77738A]">รอบการส่ง: {pref.schedule}</p>
+                <p className="text-[12.5px] text-[#5E5A72]">รอบการส่ง: {pref.schedule}</p>
                 {pref.configValue && (
                   <p className="text-[11.5px] text-[#312166] font-medium">{pref.configValue}</p>
                 )}
