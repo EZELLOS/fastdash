@@ -3,6 +3,7 @@ import { initialSeedData, type AgencyDatabase } from '@/data/seedData';
 import { daysUntil, generateId } from '@/lib/utils';
 import { advanceRuleAfterGeneration, isRecurringRuleDue } from '@/lib/automationEngine';
 import { calculateDurationMinutes, validateTimeEntry } from '@/lib/timeEngine';
+import { buildMissingExpiryNotifications } from '@/lib/expiryAlerts';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import {
   SYNCED_COLLECTION_KEYS,
@@ -361,6 +362,24 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setSyncStatus(res.ok ? 'synced' : 'error');
     }, 250);
   }, [db]);
+
+  // Automatic 30 / 15 / 7-day expiry alerts across Domains, Hostings, SSLs, Subscriptions & Licenses
+  useEffect(() => {
+    if (isSupabaseConfigured && !remoteReadyRef.current) return;
+    const d = new Date();
+    const stamp = `${d.toISOString().slice(0, 10)} ${d.toTimeString().slice(0, 5)}`;
+    const missing = buildMissingExpiryNotifications(db, stamp);
+    if (missing.length === 0) return;
+    setDb((prev) => {
+      const existingKeys = new Set(prev.notifications.map((n) => n.dedupeKey).filter(Boolean));
+      const fresh = missing.filter((n) => !n.dedupeKey || !existingKeys.has(n.dedupeKey));
+      if (fresh.length === 0) return prev;
+      return {
+        ...prev,
+        notifications: [...fresh, ...prev.notifications],
+      };
+    });
+  }, [db.websites, db.subscriptions, db.licenses, syncStatus]);
 
   const currentUser = db.employees.find((e) => e.id === db.currentUserId) ?? db.employees[0];
 

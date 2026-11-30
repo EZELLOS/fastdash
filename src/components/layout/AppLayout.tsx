@@ -33,6 +33,7 @@ import {
   X,
   LogOut,
   BookOpen,
+  FlaskConical,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import { Avatar, Badge, Button, Modal, ToastContainer } from '@/components/ui';
@@ -48,17 +49,14 @@ const NAV_GROUPS = [
     label: 'พื้นที่ทำงานหลัก',
     items: [
       { to: '/', label: 'แดชบอร์ดภาพรวม', icon: LayoutDashboard },
-      { to: '/projects', label: 'โปรเจกต์และงาน', icon: FolderKanban },
-      { to: '/approvals', label: 'ศูนย์อนุมัติงาน', icon: ClipboardCheck },
+      { to: '/timeline', label: 'แพลน Timeline รายเดือน', icon: CalendarRange },
       { to: '/clients', label: 'จัดการลูกค้า', icon: Building2 },
     ],
   },
   {
-    label: 'ครีเอทีฟและการตลาด',
+    label: 'พื้นที่จัดการเว็บไซต์และคอนเทนต์',
     items: [
-      { to: '/creative', label: 'กราฟิกและครีเอทีฟ', icon: Palette },
-      { to: '/timeline', label: 'แพลน Timeline รายเดือน', icon: CalendarRange },
-      { to: '/content', label: 'แพลนบทความและคอนเทนต์', icon: CalendarDays },
+      { to: '/content', label: 'บทความ AEO / SEO', icon: CalendarDays },
       { to: '/websites', label: 'จัดการเว็บไซต์', icon: Globe },
       { to: '/assets', label: 'คลังไฟล์และเครื่องมือ', icon: HardDrive },
     ],
@@ -66,10 +64,8 @@ const NAV_GROUPS = [
   {
     label: 'บริหารจัดการและอัตโนมัติ',
     items: [
-      { to: '/time-tracking', label: 'บันทึกเวลาและภาระงาน', icon: Timer },
       { to: '/automations', label: 'งานประจำและอัตโนมัติ', icon: Repeat },
       { to: '/availability', label: 'ตารางความพร้อมทีม', icon: UserCheck },
-      { to: '/employees', label: 'พนักงานและการลา', icon: Users },
       { to: '/meetings', label: 'โน้ตและสรุปคุยงาน', icon: NotebookPen },
       { to: '/subscriptions', label: 'จัดการแพ็กเกจรายเดือน', icon: CreditCard },
       { to: '/credentials', label: 'บัญชีและรหัสผ่าน', icon: KeyRound },
@@ -80,6 +76,14 @@ const NAV_GROUPS = [
   },
 ];
 
+const BETA_SUBMENU_ITEMS = [
+  { to: '/creative', label: 'กราฟิกและครีเอทีฟ', icon: Palette },
+  { to: '/projects', label: 'โปรเจกต์และงาน', icon: FolderKanban },
+  { to: '/approvals', label: 'ศูนย์อนุมัติงาน', icon: ClipboardCheck },
+  { to: '/time-tracking', label: 'บันทึกเวลาและภาระงาน', icon: Timer },
+  { to: '/employees', label: 'พนักงานและการลา', icon: Users },
+];
+
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'แดชบอร์ดภาพรวม',
   '/approvals': 'ศูนย์อนุมัติงาน',
@@ -88,9 +92,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/availability': 'ตารางความพร้อมทีม',
   '/employees': 'พนักงานและการลา',
   '/clients': 'จัดการลูกค้า',
-  '/creative': 'กราฟิกและครีเอทีฟ',
+  '/creative': 'กราฟิกและครีเอทีฟ (Beta)',
   '/timeline': 'แพลน Timeline รายเดือน',
-  '/content': 'แพลนบทความและคอนเทนต์',
+  '/content': 'บทความ AEO / SEO',
   '/projects': 'โปรเจกต์และงาน',
   '/websites': 'จัดการเว็บไซต์',
   '/assets': 'คลังไฟล์และเครื่องมือ',
@@ -124,6 +128,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [betaMenuOpen, setBetaMenuOpen] = useState(() =>
+    BETA_SUBMENU_ITEMS.some((b) => window.location.pathname.startsWith(b.to))
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>(() => {
@@ -241,7 +248,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
       const client = site ? db.clients.find((c) => c.id === site.clientId) : null;
       return [
         { label: 'Fastflow', to: '/' },
-        { label: 'แพลนบทความและคอนเทนต์', to: '/content' },
+        { label: 'บทความ AEO / SEO', to: '/content' },
         { label: wId === 'all' ? 'ภาพรวมทุกแบรนด์' : client?.brandName ?? site?.name ?? 'รายละเอียดบทความ', to: location.pathname },
       ];
     }
@@ -374,6 +381,92 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
               </div>
             </div>
           ))}
+
+          {/* Beta Test collapsible submenu */}
+          <div>
+            {(isMobileDrawer || !collapsed) && (
+              <p className="px-3 mb-1 text-[11.5px] font-semibold tracking-wide text-[#706C84]">
+                ทดลองใช้งาน
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {(() => {
+                const isCompactDesktop = !isMobileDrawer && collapsed;
+                const isBetaActive = BETA_SUBMENU_ITEMS.some((b) => location.pathname.startsWith(b.to));
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isCompactDesktop) {
+                          navigate(BETA_SUBMENU_ITEMS[0].to);
+                        } else {
+                          setBetaMenuOpen((v) => !v);
+                        }
+                      }}
+                      title={isCompactDesktop ? 'Beta Test' : undefined}
+                      aria-label={isCompactDesktop ? 'Beta Test' : undefined}
+                      aria-expanded={!isCompactDesktop ? betaMenuOpen : undefined}
+                      className={cn(
+                        'w-full flex items-center gap-2.5 px-3 rounded-[10px] text-[13px] font-medium transition-all duration-150 cursor-pointer',
+                        isMobileDrawer ? 'min-h-[44px] py-2.5' : 'py-1.5',
+                        isCompactDesktop && 'justify-center px-2 py-2',
+                        isBetaActive && !betaMenuOpen
+                          ? 'bg-gradient-primary text-white shadow-sm'
+                          : isBetaActive
+                          ? 'bg-[#F2EDFC] text-[#402D7F]'
+                          : 'text-[#5E5A72] hover:bg-[#F8F6FD] hover:text-[#28243A]'
+                      )}
+                    >
+                      <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      {!isCompactDesktop && (
+                        <>
+                          <span className="flex-1 text-left truncate">Beta Test</span>
+                          <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full bg-[#402D7F]/12 text-[#402D7F] leading-none">
+                            Beta
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              'w-3.5 h-3.5 shrink-0 transition-transform duration-150',
+                              betaMenuOpen ? 'rotate-180' : ''
+                            )}
+                            aria-hidden="true"
+                          />
+                        </>
+                      )}
+                    </button>
+
+                    {!isCompactDesktop && betaMenuOpen && (
+                      <div className="ml-4 pl-2.5 border-l border-[#E6E0F5] space-y-0.5 pt-0.5">
+                        {BETA_SUBMENU_ITEMS.map((sub) => {
+                          const SubIcon = sub.icon;
+                          return (
+                            <NavLink
+                              key={sub.to}
+                              to={sub.to}
+                              onClick={() => setMobileOpen(false)}
+                              className={({ isActive }) =>
+                                cn(
+                                  'flex items-center gap-2 px-2.5 rounded-[9px] text-[12.5px] font-medium transition-all duration-150',
+                                  isMobileDrawer ? 'min-h-[40px] py-2' : 'py-1.5',
+                                  isActive
+                                    ? 'bg-gradient-primary text-white shadow-sm'
+                                    : 'text-[#5E5A72] hover:bg-[#F8F6FD] hover:text-[#28243A]'
+                                )
+                              }
+                            >
+                              <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <span className="flex-1 truncate">{sub.label}</span>
+                            </NavLink>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
         </nav>
         {/* Subtle bottom fade hint showing there are more items below */}
         <div

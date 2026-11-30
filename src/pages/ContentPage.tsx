@@ -50,7 +50,7 @@ import {
   statusTone,
 } from '@/components/ui';
 import type { ContentItem, ContentWorkflowStatus } from '@/types/agency';
-import { formatDate } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 
 const WORKFLOW_STAGES: { value: ContentWorkflowStatus; label: string; color: string; pillClass: string }[] = [
   { value: 'Idea', label: 'ไอเดีย', color: '#A5A1B2', pillClass: 'bg-[#F3F0FA] text-[#5E5A72] border-[#DCD6EB]' },
@@ -81,6 +81,7 @@ export const ContentPage: React.FC = () => {
     deleteContentItem,
     addSheetColumn,
     deleteSheetColumn,
+    addWebsite,
     updateWebsite,
     updateClient,
     pushToast,
@@ -116,6 +117,14 @@ export const ContentPage: React.FC = () => {
   const [bsDomain, setBsDomain] = useState('');
   const [bsAnnualTarget, setBsAnnualTarget] = useState(48);
   const [bsLogoUrl, setBsLogoUrl] = useState('');
+
+  // Create new AEO / SEO content brand modal (independent from Website Maintenance)
+  const [addBrandOpen, setAddBrandOpen] = useState(false);
+  const [newBrandClientId, setNewBrandClientId] = useState(db.clients[0]?.id ?? '');
+  const [newBrandName, setNewBrandName] = useState('');
+  const [newBrandUrl, setNewBrandUrl] = useState('https://');
+  const [newBrandTarget, setNewBrandTarget] = useState(48);
+  const [newAlsoManageWebsite, setNewAlsoManageWebsite] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -191,9 +200,79 @@ export const ContentPage: React.FC = () => {
   }, [selectedWebsiteId, db.websiteSheetColumns]);
 
   const visibleWebsites = useMemo(
-    () => db.websites.filter((w) => canAccessClient(w.clientId)),
+    () => db.websites.filter((w) => canAccessClient(w.clientId) && w.manageContent !== false),
     [db.websites, canAccessClient]
   );
+
+  const handleCreateContentBrand = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newBrandName.trim()) return;
+    const cleanUrl = newBrandUrl.trim()
+      ? newBrandUrl.trim().startsWith('http')
+        ? newBrandUrl.trim()
+        : `https://${newBrandUrl.trim()}`
+      : 'https://';
+    const domainName = cleanUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '') || newBrandName.trim();
+    const today = new Date().toISOString().slice(0, 10);
+    const nextYear = `${new Date().getFullYear() + 1}-${today.slice(5)}`;
+    addWebsite({
+      clientId: newBrandClientId || db.clients[0]?.id || '',
+      name: newBrandName.trim(),
+      url: cleanUrl,
+      websiteType: 'เว็บไซต์บริษัท',
+      cms: 'WordPress',
+      responsibleId: db.employees[0]?.id ?? '',
+      health: 'Healthy',
+      annualArticleTarget: Math.max(1, Number(newBrandTarget) || 48),
+      manageContent: true,
+      manageWebsite: newAlsoManageWebsite,
+      monitor: {
+        isOnline: true,
+        httpStatus: 200,
+        uptimePercent: 100,
+        responseTimeMs: 200,
+        sslValidUntil: nextYear,
+        lastDowntime: 'ไม่มีประวัติล่ม',
+      },
+      domain: {
+        domainName,
+        registrar: 'Cloudflare',
+        registrationDate: today,
+        expirationDate: nextYear,
+        annualCost: 950,
+        autoRenewal: true,
+      },
+      hosting: {
+        provider: 'อยู่ที่ลูกค้า',
+        packageName: '-',
+        serverIp: '-',
+        startDate: today,
+        expirationDate: nextYear,
+        cost: 0,
+        billingCycle: 'Annual',
+        storageUsedGb: 0,
+        storageTotalGb: 50,
+      },
+      maintenance: {
+        lastInspection: today,
+        nextInspection: nextYear,
+        wpUpdated: true,
+        pluginsUpdated: true,
+        themeUpdated: true,
+        backupStatus: 'Verified',
+        securityScore: 95,
+        performanceScore: 90,
+      },
+      launchChecklist: [],
+      contentCollector: [],
+    });
+    setAddBrandOpen(false);
+    setNewBrandName('');
+    setNewBrandUrl('https://');
+    setNewBrandTarget(48);
+    setNewAlsoManageWebsite(false);
+    pushToast('เพิ่มแบรนด์ทำบทความแล้ว', newBrandName.trim());
+  };
 
   const filtered = useMemo(() => {
     return db.contentItems.filter((c) => {
@@ -232,6 +311,19 @@ export const ContentPage: React.FC = () => {
         : 0;
       const annualTarget = site.annualArticleTarget ?? 48;
       const annualPct = annualTarget > 0 ? Math.min(100, Math.round((writtenCount / annualTarget) * 100)) : 0;
+      const statusCounts = WORKFLOW_STAGES.map((st) => ({
+        valueKey: st.value,
+        name: st.label,
+        value: items.filter((c) => c.status === st.value).length,
+        color: st.color,
+      }));
+      const plannedCount = items.length;
+      const remaining = Math.max(0, annualTarget - plannedCount);
+      const plannedPct = annualTarget > 0 ? Math.min(100, Math.round((plannedCount / annualTarget) * 100)) : 0;
+      const chartData = [
+        ...statusCounts.filter((s) => s.value > 0),
+        ...(remaining > 0 ? [{ valueKey: 'Remaining', name: 'คงเหลือ', value: remaining, color: '#ECE9F3' }] : []),
+      ];
       return {
         websiteId: site.id,
         domain: site.domain.domainName,
@@ -244,6 +336,10 @@ export const ContentPage: React.FC = () => {
         published: publishedCount,
         annualTarget,
         annualPct,
+        plannedPct,
+        remaining,
+        statusCounts,
+        chartData,
         traffic,
         clicks,
         impressions,
@@ -252,7 +348,7 @@ export const ContentPage: React.FC = () => {
         avgAi,
       };
     });
-  }, [db.websites, db.clients, db.contentItems]);
+  }, [visibleWebsites, db.clients, db.contentItems]);
 
   // Pie Chart data synced 1-to-1 with all 7 article statuses + Remaining Annual Target
   const pieSummary = useMemo(() => {
@@ -262,7 +358,7 @@ export const ContentPage: React.FC = () => {
         : db.contentItems.filter((c) => c.websiteId === selectedWebsiteId);
     const annualTarget = activeWebsite
       ? activeWebsite.annualArticleTarget ?? 48
-      : db.websites.reduce((s, w) => s + (w.annualArticleTarget ?? 48), 0);
+      : visibleWebsites.reduce((s, w) => s + (w.annualArticleTarget ?? 48), 0);
 
     const statusCounts = WORKFLOW_STAGES.map((st) => ({
       valueKey: st.value,
@@ -550,9 +646,82 @@ export const ContentPage: React.FC = () => {
             </div>
           )}
 
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#F1EEF7]">
+            {brandSettingsSiteId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                onClick={() => {
+                  if (window.confirm('ซ่อนแบรนด์นี้ออกจากหน้าบทความ AEO / SEO? (ไม่ลบข้อมูลการดูแลเว็บไซต์)')) {
+                    updateWebsite(brandSettingsSiteId, { manageContent: false });
+                    setBrandSettingsSiteId(null);
+                    pushToast('ซ่อนออกจากหน้าบทความแล้ว', undefined, 'info');
+                  }
+                }}
+              >
+                เอาออกจากหน้าบทความ
+              </Button>
+            )}
+            <div className="flex gap-2 ml-auto">
+              <Button type="button" variant="outline" onClick={() => setBrandSettingsSiteId(null)}>ยกเลิก</Button>
+              <Button type="submit">บันทึกการตั้งค่า</Button>
+            </div>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={addBrandOpen}
+        onClose={() => setAddBrandOpen(false)}
+        title="เพิ่มแบรนด์ / เว็บทำบทความ AEO / SEO"
+        subtitle="แยกอิสระจากหน้าจัดการเว็บไซต์ (เลือกได้ว่าดูแลเว็บด้วยหรือไม่)"
+      >
+        <form onSubmit={handleCreateContentBrand} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FieldLabel label="ลูกค้า" required>
+              <Select value={newBrandClientId} onChange={(e) => setNewBrandClientId(e.target.value)}>
+                {db.clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.brandName}</option>
+                ))}
+              </Select>
+            </FieldLabel>
+            <FieldLabel label="ชื่อแบรนด์ / เว็บไซต์" required>
+              <Input
+                value={newBrandName}
+                onChange={(e) => setNewBrandName(e.target.value)}
+                required
+                placeholder="เช่น เว็บบทความลูกค้า ABC"
+              />
+            </FieldLabel>
+            <FieldLabel label="URL เว็บไซต์">
+              <Input
+                value={newBrandUrl}
+                onChange={(e) => setNewBrandUrl(e.target.value)}
+                placeholder="https://example.co.th"
+              />
+            </FieldLabel>
+            <FieldLabel label="เป้าบทความรายปี (เรื่อง/ปี)">
+              <Input
+                type="number"
+                min={1}
+                value={newBrandTarget}
+                onChange={(e) => setNewBrandTarget(Number(e.target.value) || 48)}
+              />
+            </FieldLabel>
+          </div>
+          <label className="flex items-center gap-2 text-[12.5px] text-[#28243A] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newAlsoManageWebsite}
+              onChange={(e) => setNewAlsoManageWebsite(e.target.checked)}
+              className="accent-[#402D7F]"
+            />
+            <span>ดูแลเว็บไซต์ / ตรวจรายวันด้วย (ให้แสดงในหน้าจัดการเว็บไซต์ด้วย)</span>
+          </label>
           <div className="flex justify-end gap-2 pt-3 border-t border-[#F1EEF7]">
-            <Button type="button" variant="outline" onClick={() => setBrandSettingsSiteId(null)}>ยกเลิก</Button>
-            <Button type="submit">บันทึกการตั้งค่า</Button>
+            <Button type="button" variant="outline" onClick={() => setAddBrandOpen(false)}>ยกเลิก</Button>
+            <Button type="submit">เพิ่มแบรนด์ทำบทความ</Button>
           </div>
         </form>
       </Modal>
@@ -591,24 +760,38 @@ export const ContentPage: React.FC = () => {
   // LEVEL 1: BRAND / WEBSITE HUB (/content) — Clean Cards Only
   // =========================================================================
   if (!isDetailView) {
-    const totalAnnualTarget = db.websites.reduce((s, w) => s + (w.annualArticleTarget ?? 48), 0);
-    const totalWritten = db.contentItems.filter((c) => Boolean(c.docTitle || c.articleUrl)).length;
-    const totalPct = totalAnnualTarget > 0 ? Math.min(100, Math.round((totalWritten / totalAnnualTarget) * 100)) : 0;
+    const visibleSiteIds = new Set(visibleWebsites.map((w) => w.id));
+    const totalAnnualTarget = visibleWebsites.reduce((s, w) => s + (w.annualArticleTarget ?? 48), 0);
+    const visibleContentItems = db.contentItems.filter((c) => Boolean(c.websiteId && visibleSiteIds.has(c.websiteId)));
+    const totalPlanned = visibleContentItems.length;
+    const totalPublished = visibleContentItems.filter((c) => c.status === 'Published').length;
+    const totalRemaining = Math.max(0, totalAnnualTarget - totalPlanned);
+    const totalPlannedPct = totalAnnualTarget > 0 ? Math.min(100, Math.round((totalPlanned / totalAnnualTarget) * 100)) : 0;
+    const overviewStatusCounts = WORKFLOW_STAGES.map((st) => ({
+      valueKey: st.value,
+      name: st.label,
+      value: visibleContentItems.filter((c) => c.status === st.value).length,
+      color: st.color,
+    }));
+    const overviewChartData = [
+      ...overviewStatusCounts.filter((s) => s.value > 0),
+      ...(totalRemaining > 0 ? [{ valueKey: 'Remaining', name: 'คงเหลือ', value: totalRemaining, color: '#E5DFF5' }] : []),
+    ];
 
     return (
       <div className="space-y-6">
         <PageHeader
-          title="แพลนบทความและคอนเทนต์"
+          title="บทความ AEO / SEO"
           description="เลือกแบรนด์หรือเว็บไซต์เพื่อเข้าสู่ตารางรวมบทความ Google Sheet และดูความคืบหน้ารายปี"
           actions={
-            <Button variant="outline" onClick={() => navigate('/websites?new=1')}>
-              <Plus className="w-4 h-4" /> เพิ่มเว็บไซต์ใหม่
+            <Button onClick={() => setAddBrandOpen(true)}>
+              <Plus className="w-4 h-4" /> เพิ่มแบรนด์ทำบทความ
             </Button>
           }
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {/* All Brands Overview Card */}
+          {/* All Brands Overview Card with Mini Pie */}
           <div
             onClick={() => navigate('/content/all')}
             className="p-5 rounded-[16px] bg-gradient-banner border border-[#E7DFFC] hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4"
@@ -620,81 +803,179 @@ export const ContentPage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-[11px] font-semibold text-[#402D7F]">ภาพรวมทุกแบรนด์</span>
-                  <h2 className="text-[16px] font-bold text-[#28243A]">ทุกเว็บไซต์ ({db.websites.length} แบรนด์)</h2>
+                  <h2 className="text-[16px] font-bold text-[#28243A]">ทุกเว็บไซต์ ({visibleWebsites.length} แบรนด์)</h2>
                 </div>
               </div>
               <ArrowUpRight className="w-4 h-4 text-[#402D7F]" />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[12px] text-[#5E5A72]">
-                <span>รวมรายปี: <strong className="text-[#28243A]">{totalWritten}/{totalAnnualTarget} เรื่อง</strong></span>
-                <span className="font-semibold text-[#312166]">{totalPct}%</span>
+            {/* Mini Donut Pie + Compact Status Summary */}
+            <div className="flex items-center gap-3.5">
+              <div className="relative w-[76px] h-[76px] shrink-0">
+                <PieChart width={76} height={76}>
+                  <Pie
+                    data={overviewChartData.length > 0 ? overviewChartData : [{ name: 'ว่าง', value: 1, color: '#E5DFF5' }]}
+                    dataKey="value"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={24}
+                    outerRadius={36}
+                    paddingAngle={overviewChartData.length > 1 ? 2 : 0}
+                    strokeWidth={0}
+                    isAnimationActive={false}
+                  >
+                    {(overviewChartData.length > 0 ? overviewChartData : [{ name: 'ว่าง', value: 1, color: '#E5DFF5' }]).map((entry, idx) => (
+                      <Cell key={idx} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-[13px] font-bold text-[#28243A] leading-none">{totalPlannedPct}%</span>
+                  <span className="text-[8.5px] text-[#5E5A72] mt-0.5">เป้ารายปี</span>
+                </div>
               </div>
-              <ProgressBar value={totalPct} className="h-2" />
+
+              <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
+                {overviewStatusCounts
+                  .filter((s) => s.value > 0)
+                  .slice(0, 4)
+                  .map((s) => (
+                    <div key={s.valueKey} className="flex items-center justify-between gap-1 bg-white/75 rounded-md px-2 py-0.5 border border-[#E7DFFC]">
+                      <span className="inline-flex items-center gap-1 truncate text-[#5E5A72]">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                        <span className="truncate">{s.name}</span>
+                      </span>
+                      <strong className="text-[#28243A] shrink-0">{s.value}</strong>
+                    </div>
+                  ))}
+                <div className="flex items-center justify-between gap-1 bg-white/60 rounded-md px-2 py-0.5 border border-dashed border-[#D8CBF8]">
+                  <span className="inline-flex items-center gap-1 truncate text-[#5E5A72]">
+                    <span className="w-2 h-2 rounded-full bg-[#DCD6EB] shrink-0" />
+                    <span>คงเหลือ</span>
+                  </span>
+                  <strong className="text-[#402D7F] shrink-0">{totalRemaining}</strong>
+                </div>
+              </div>
             </div>
 
             <div className="flex items-center justify-between text-[12px] text-[#5E5A72] pt-2 border-t border-[#E7DFFC]">
-              <span>บทความทั้งหมด {db.contentItems.length} เรื่อง</span>
+              <span>
+                ดำเนินการ <strong className="text-[#28243A]">{totalPlanned}/{totalAnnualTarget}</strong> · เผยแพร่ <strong className="text-[#238E60]">{totalPublished}</strong>
+              </span>
               <span className="font-medium text-[#312166]">เปิดดูทั้งหมด →</span>
             </div>
           </div>
 
-          {/* Individual Brand / Website Cards */}
-          {brandStats.map((bs) => (
-            <div
-              key={bs.websiteId}
-              onClick={() => navigate(`/content/${bs.websiteId}`)}
-              className="p-5 rounded-[16px] bg-white border border-[#ECE9F3] hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-3 min-w-0">
-                  {bs.brandLogo ? (
-                    <img
-                      src={bs.brandLogo}
-                      alt={bs.brandName}
-                      className="h-11 w-11 rounded-[12px] object-cover border border-[#ECE9F3] bg-white shrink-0"
-                    />
-                  ) : (
-                    <span
-                      className="h-11 w-11 rounded-[12px] text-white text-[14px] font-bold inline-flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: bs.brandColor }}
-                    >
-                      {bs.brandName.slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <h2 className="text-[16px] font-bold text-[#28243A] truncate">{bs.brandName}</h2>
-                    <p className="text-[12.5px] font-medium text-[#312166] truncate">{bs.domain}</p>
+          {/* Individual Brand / Website Cards with Mini Donut Pie */}
+          {brandStats.map((bs) => {
+            const activeStages = bs.statusCounts.filter((s) => s.value > 0);
+            return (
+              <div
+                key={bs.websiteId}
+                onClick={() => navigate(`/content/${bs.websiteId}`)}
+                className="p-5 rounded-[16px] bg-white border border-[#ECE9F3] hover:border-[#402D7F] hover:shadow-soft-md transition-all cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {bs.brandLogo ? (
+                      <img
+                        src={bs.brandLogo}
+                        alt={bs.brandName}
+                        className="h-11 w-11 rounded-[12px] object-cover border border-[#ECE9F3] bg-white shrink-0"
+                      />
+                    ) : (
+                      <span
+                        className="h-11 w-11 rounded-[12px] text-white text-[14px] font-bold inline-flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: bs.brandColor }}
+                      >
+                        {bs.brandName.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <h2 className="text-[16px] font-bold text-[#28243A] truncate">{bs.brandName}</h2>
+                      <p className="text-[12.5px] font-medium text-[#312166] truncate">{bs.domain}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openBrandSettings(bs.websiteId);
+                    }}
+                    className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#5E5A72] hover:bg-[#F2EDFC] hover:text-[#312166] transition-colors cursor-pointer shrink-0"
+                    title="ตั้งค่าแบรนด์ / โลโก้ / เป้ารายปี"
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Mini Donut Pie + Status Pills */}
+                <div className="flex items-center gap-3.5">
+                  <div className="relative w-[76px] h-[76px] shrink-0">
+                    <PieChart width={76} height={76}>
+                      <Pie
+                        data={bs.chartData.length > 0 ? bs.chartData : [{ name: 'ว่าง', value: 1, color: '#ECE9F3' }]}
+                        dataKey="value"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={24}
+                        outerRadius={36}
+                        paddingAngle={bs.chartData.length > 1 ? 2 : 0}
+                        strokeWidth={0}
+                        isAnimationActive={false}
+                      >
+                        {(bs.chartData.length > 0 ? bs.chartData : [{ name: 'ว่าง', value: 1, color: '#ECE9F3' }]).map((entry, idx) => (
+                          <Cell key={idx} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-[13px] font-bold text-[#28243A] leading-none">{bs.plannedPct}%</span>
+                      <span className="text-[8.5px] text-[#5E5A72] mt-0.5">เป้ารายปี</span>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
+                    {activeStages.length > 0 ? (
+                      activeStages.slice(0, 3).map((s) => (
+                        <div key={s.valueKey} className="flex items-center justify-between gap-1 bg-[#FAF8FE] rounded-md px-2 py-0.5 border border-[#ECE9F3]">
+                          <span className="inline-flex items-center gap-1 truncate text-[#5E5A72]">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                            <span className="truncate">{s.name}</span>
+                          </span>
+                          <strong className="text-[#28243A] shrink-0">{s.value}</strong>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="col-span-2 flex items-center justify-between gap-1 bg-[#FAF8FE] rounded-md px-2 py-0.5 border border-[#ECE9F3] text-[#706C84]">
+                        <span>เผยแพร่แล้ว</span>
+                        <strong className="text-[#238E60]">0</strong>
+                      </div>
+                    )}
+                    <div className={cn(
+                      'flex items-center justify-between gap-1 bg-white rounded-md px-2 py-0.5 border border-dashed border-[#DCD6EB]',
+                      activeStages.length === 0 && 'col-span-2'
+                    )}>
+                      <span className="inline-flex items-center gap-1 truncate text-[#5E5A72]">
+                        <span className="w-2 h-2 rounded-full bg-[#DCD6EB] shrink-0" />
+                        <span>คงเหลือ</span>
+                      </span>
+                      <strong className="text-[#402D7F] shrink-0">{bs.remaining}</strong>
+                    </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openBrandSettings(bs.websiteId);
-                  }}
-                  className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#5E5A72] hover:bg-[#F2EDFC] hover:text-[#312166] transition-colors cursor-pointer shrink-0"
-                  title="ตั้งค่าแบรนด์ / โลโก้ / เป้ารายปี"
-                >
-                  <MoreHorizontal className="w-4 h-4" />
-                </button>
-              </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[12px] text-[#5E5A72]">
-                  <span>รายปี: <strong className="text-[#28243A]">{bs.written}/{bs.annualTarget} เรื่อง</strong></span>
-                  <span className="font-semibold text-[#312166]">{bs.annualPct}%</span>
+                <div className="flex items-center justify-between text-[12px] text-[#5E5A72] pt-2 border-t border-[#F1EEF7]">
+                  <span>
+                    วางแผน <strong className="text-[#28243A]">{bs.total}/{bs.annualTarget}</strong> เรื่อง
+                  </span>
+                  <span>
+                    เผยแพร่แล้ว <strong className="text-[#238E60]">{bs.published} เรื่อง</strong>
+                  </span>
                 </div>
-                <ProgressBar value={bs.annualPct} color={bs.brandColor} className="h-2" />
               </div>
-
-              <div className="flex items-center justify-between text-[12px] text-[#5E5A72] pt-2 border-t border-[#F1EEF7]">
-                <span>วางแผนไว้ {bs.total} เรื่อง</span>
-                <span>คงเหลือ {Math.max(0, bs.annualTarget - bs.written)} เรื่อง/ปี</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {Modals}
@@ -737,7 +1018,7 @@ export const ContentPage: React.FC = () => {
           ) : (
             <div>
               <h1 className="text-[20px] font-bold text-[#28243A]">ภาพรวมบทความทุกแบรนด์</h1>
-              <p className="text-[12.5px] text-[#5E5A72]">รวมทุกเว็บไซต์ ({db.websites.length} แบรนด์)</p>
+              <p className="text-[12.5px] text-[#5E5A72]">รวมทุกเว็บไซต์ ({visibleWebsites.length} แบรนด์)</p>
             </div>
           )}
         </div>

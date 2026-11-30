@@ -360,6 +360,8 @@ export interface WebsiteContentItem {
   note: string;
 }
 
+export type WebsiteDailyCheckStatus = 'ok' | 'warning' | 'down';
+
 export interface Website {
   id: string;
   clientId: string;
@@ -370,6 +372,13 @@ export interface Website {
   responsibleId: string;
   health: WebsiteHealth;
   annualArticleTarget?: number;
+  details?: string;
+  hostingManagedByClient?: boolean;
+  dailyChecks?: Record<string, WebsiteDailyCheckStatus>;
+  /** แสดงในหน้าจัดการเว็บไซต์ / ตรวจรายวัน (default true เพื่อรองรับข้อมูลเดิม) */
+  manageWebsite?: boolean;
+  /** แสดงในหน้าบทความ AEO / SEO (default true เพื่อรองรับข้อมูลเดิม) */
+  manageContent?: boolean;
   monitor: {
     isOnline: boolean;
     httpStatus: number;
@@ -668,4 +677,5 @@ export interface SystemSettings {
   lineNotifyToken: string;
   workCategories: string[];
   leaveCategories: string[];
+  websiteStatusMonths?: string[];
 }
