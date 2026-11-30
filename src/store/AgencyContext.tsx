@@ -1,8 +1,19 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { initialSeedData, type AgencyDatabase } from '@/data/seedData';
 import { daysUntil, generateId } from '@/lib/utils';
 import { advanceRuleAfterGeneration, isRecurringRuleDue } from '@/lib/automationEngine';
 import { calculateDurationMinutes, validateTimeEntry } from '@/lib/timeEngine';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import {
+  SYNCED_COLLECTION_KEYS,
+  createTabSessionId,
+  fetchRemoteCollections,
+  subscribeToRemoteCollections,
+  unsubscribeRemoteChannel,
+  upsertRemoteCollections,
+  type SyncStatus,
+  type SyncedCollectionKey,
+} from '@/lib/supabaseSync';
 import type {
   ActiveTimerState,
   AppNotification,
@@ -30,6 +41,7 @@ import type {
 } from '@/types/agency';
 
 const STORAGE_KEY = 'agency_os_db_v3';
+const LOCAL_USER_KEY = 'fastflow_current_user_id';
 
 interface ToastMessage {
   id: string;
@@ -41,6 +53,8 @@ interface ToastMessage {
 interface AgencyContextValue {
   db: AgencyDatabase;
   currentUser: Employee;
+  syncStatus: SyncStatus;
+  isRemoteSyncEnabled: boolean;
   canSeeAllClients: boolean;
   canAccessClient: (clientId?: string) => boolean;
   toasts: ToastMessage[];
@@ -191,6 +205,10 @@ function loadInitialDb(): AgencyDatabase {
         if (!Array.isArray(parsed.automationRules)) parsed.automationRules = initialSeedData.automationRules;
         if (!Array.isArray(parsed.automationLogs)) parsed.automationLogs = initialSeedData.automationLogs;
         if (!Array.isArray(parsed.timeEntries)) parsed.timeEntries = initialSeedData.timeEntries;
+        const savedUserId = localStorage.getItem(LOCAL_USER_KEY);
+        if (savedUserId && parsed.employees.some((e) => e.id === savedUserId)) {
+          parsed.currentUserId = savedUserId;
+        }
         return parsed;
       }
     }
@@ -202,7 +220,15 @@ function loadInitialDb(): AgencyDatabase {
 
 export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<AgencyDatabase>(loadInitialDb);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(isSupabaseConfigured ? 'connecting' : 'local');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const tabSessionIdRef = useRef<string>(createTabSessionId());
+  const dbRef = useRef<AgencyDatabase>(db);
+  dbRef.current = db;
+  const remoteReadyRef = useRef<boolean>(false);
+  const lastSyncedRef = useRef<Partial<Record<SyncedCollectionKey, unknown>>>({});
+  const pendingKeysRef = useRef<Set<SyncedCollectionKey>>(new Set());
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeTimer, setActiveTimer] = useState<ActiveTimerState | null>(() => {
     try {
       const raw = localStorage.getItem('fastdash_active_timer');
@@ -227,6 +253,113 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch {
       // Ignore quota errors
     }
+  }, [db]);
+
+  // Supabase initial hydration + Realtime subscription (graceful fallback to localStorage)
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setSyncStatus('local');
+      return;
+    }
+
+    let cancelled = false;
+    const tabId = tabSessionIdRef.current;
+
+    const snapshotAll = (target: AgencyDatabase) => {
+      for (const key of SYNCED_COLLECTION_KEYS) {
+        lastSyncedRef.current[key] = target[key];
+      }
+    };
+
+    (async () => {
+      setSyncStatus('connecting');
+      const res = await fetchRemoteCollections();
+      if (cancelled) return;
+
+      if (!res.ok) {
+        console.warn('[Fastflow] Supabase fetch failed, continuing with localStorage:', res.error);
+        setSyncStatus('error');
+        return;
+      }
+
+      if (res.empty) {
+        // First-time bootstrap: seed Supabase from current local state
+        const current = dbRef.current;
+        const entries = SYNCED_COLLECTION_KEYS.map((key) => ({ key, data: current[key] }));
+        snapshotAll(current);
+        const seedRes = await upsertRemoteCollections(entries, tabId);
+        if (cancelled) return;
+        remoteReadyRef.current = true;
+        setSyncStatus(seedRes.ok ? 'synced' : 'error');
+      } else {
+        // Hydrate local state from Supabase while preserving local currentUserId
+        setDb((prev) => {
+          const merged: AgencyDatabase = {
+            ...initialSeedData,
+            ...prev,
+            ...res.patch,
+            currentUserId: prev.currentUserId,
+          };
+          snapshotAll(merged);
+          return merged;
+        });
+        remoteReadyRef.current = true;
+        setSyncStatus('synced');
+      }
+    })();
+
+    const channel = subscribeToRemoteCollections(
+      tabId,
+      (key, data) => {
+        if (cancelled) return;
+        lastSyncedRef.current[key] = data;
+        setDb((prev) => ({ ...prev, [key]: data } as AgencyDatabase));
+      },
+      (connected) => {
+        if (cancelled) return;
+        if (connected && remoteReadyRef.current) {
+          setSyncStatus('synced');
+        }
+      }
+    );
+
+    return () => {
+      cancelled = true;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      unsubscribeRemoteChannel(channel);
+    };
+  }, []);
+
+  // Push only changed collections to Supabase (debounced to batch rapid edits/drags)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !remoteReadyRef.current) return;
+
+    let hasChanges = false;
+    for (const key of SYNCED_COLLECTION_KEYS) {
+      if (db[key] !== lastSyncedRef.current[key]) {
+        pendingKeysRef.current.add(key);
+        hasChanges = true;
+      }
+    }
+    if (!hasChanges) return;
+
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(async () => {
+      const keys = Array.from(pendingKeysRef.current);
+      pendingKeysRef.current.clear();
+      if (keys.length === 0) return;
+
+      const current = dbRef.current;
+      const entries = keys.map((key) => {
+        const val = current[key];
+        lastSyncedRef.current[key] = val;
+        return { key, data: val };
+      });
+
+      setSyncStatus('syncing');
+      const res = await upsertRemoteCollections(entries, tabSessionIdRef.current);
+      setSyncStatus(res.ok ? 'synced' : 'error');
+    }, 250);
   }, [db]);
 
   const currentUser = db.employees.find((e) => e.id === db.currentUserId) ?? db.employees[0];
@@ -292,6 +425,11 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const switchUser = (employeeId: string) => {
+    try {
+      localStorage.setItem(LOCAL_USER_KEY, employeeId);
+    } catch {
+      // ignore
+    }
     setDb((prev) => ({ ...prev, currentUserId: employeeId }));
     const target = db.employees.find((e) => e.id === employeeId);
     if (target) pushToast(`Switched profile to ${target.fullName}`, `Role: ${target.role}`, 'info');
@@ -1711,6 +1849,8 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       value={{
         db,
         currentUser,
+        syncStatus,
+        isRemoteSyncEnabled: isSupabaseConfigured,
         canSeeAllClients,
         canAccessClient,
         toasts,
