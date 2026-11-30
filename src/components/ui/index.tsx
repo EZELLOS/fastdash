@@ -185,8 +185,19 @@ export const Modal: React.FC<{
   title: string;
   subtitle?: string;
   size?: 'md' | 'lg' | 'xl';
+  closeOnBackdropClick?: boolean;
+  closeOnEscape?: boolean;
   children: React.ReactNode;
-}> = ({ open, onClose, title, subtitle, size = 'md', children }) => {
+}> = ({
+  open,
+  onClose,
+  title,
+  subtitle,
+  size = 'md',
+  closeOnBackdropClick = true,
+  closeOnEscape = true,
+  children,
+}) => {
   const titleId = useId();
   const subtitleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -210,6 +221,7 @@ export const Modal: React.FC<{
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (!closeOnEscape) return;
         e.stopPropagation();
         onCloseRef.current();
         return;
@@ -253,7 +265,9 @@ export const Modal: React.FC<{
   const widths = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
   return createPortal(
     <div
-      onClick={onClose}
+      onClick={() => {
+        if (closeOnBackdropClick) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-[#28243A]/45 backdrop-blur-[6px] animate-backdrop-fade"
     >
       <div

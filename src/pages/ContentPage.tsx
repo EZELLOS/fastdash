@@ -22,7 +22,10 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Share2,
+  ClipboardPaste,
+  Sparkles,
 } from 'lucide-react';
+import { ArticleSeoModal } from '@/components/ArticleSeoModal';
 import {
   BarChart,
   Bar,
@@ -95,8 +98,17 @@ export const ContentPage: React.FC = () => {
   const selectedWebsiteId = routeWebsiteId === 'all' ? 'All' : routeWebsiteId ?? 'All';
 
   const [tab, setTab] = useState<'sheet' | 'seo_aeo' | 'calendar'>('sheet');
+  const [articleTypeTab, setArticleTypeTab] = useState<'All' | 'New' | 'Rewrite'>('All');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+
+  // Bulk Paste modal
+  const [bulkPasteOpen, setBulkPasteOpen] = useState(false);
+  const [bulkPasteText, setBulkPasteText] = useState('');
+  const [bulkPasteType, setBulkPasteType] = useState<'New' | 'Rewrite'>('New');
+
+  // Rank Math-style SEO / AEO Analyzer modal
+  const [seoItemId, setSeoItemId] = useState<string | null>(null);
 
   // Add Row quick input
   const [quickTitle, setQuickTitle] = useState('');
@@ -274,10 +286,29 @@ export const ContentPage: React.FC = () => {
     pushToast('เพิ่มแบรนด์ทำบทความแล้ว', newBrandName.trim());
   };
 
+  const siteContentAll = useMemo(
+    () =>
+      db.contentItems.filter((c) => {
+        if (!canAccessClient(c.clientId)) return false;
+        if (selectedWebsiteId !== 'All' && c.websiteId !== selectedWebsiteId) return false;
+        return true;
+      }),
+    [db.contentItems, canAccessClient, selectedWebsiteId]
+  );
+
+  const newArticleCount = useMemo(
+    () => siteContentAll.filter((c) => (c.articleType ?? 'New') === 'New').length,
+    [siteContentAll]
+  );
+  const rewriteArticleCount = useMemo(
+    () => siteContentAll.filter((c) => c.articleType === 'Rewrite').length,
+    [siteContentAll]
+  );
+
   const filtered = useMemo(() => {
-    return db.contentItems.filter((c) => {
-      if (!canAccessClient(c.clientId)) return false;
-      if (selectedWebsiteId !== 'All' && c.websiteId !== selectedWebsiteId) return false;
+    return siteContentAll.filter((c) => {
+      const aType = c.articleType ?? 'New';
+      if (articleTypeTab !== 'All' && aType !== articleTypeTab) return false;
       if (statusFilter !== 'All' && c.status !== statusFilter) return false;
       if (
         search &&
@@ -289,7 +320,60 @@ export const ContentPage: React.FC = () => {
       }
       return true;
     });
-  }, [db.contentItems, selectedWebsiteId, statusFilter, search]);
+  }, [siteContentAll, articleTypeTab, statusFilter, search]);
+
+  const seoModalItem = useMemo(
+    () => (seoItemId ? db.contentItems.find((c) => c.id === seoItemId) ?? null : null),
+    [seoItemId, db.contentItems]
+  );
+
+  const handleBulkPasteSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetWeb = activeWebsite ?? visibleWebsites[0];
+    if (!targetWeb) return;
+    const rawLines = bulkPasteText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (rawLines.length === 0) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const defaultWriter = db.employees.find((emp) => emp.department === 'SEO & Content')?.id ?? db.employees[0]?.id ?? '';
+
+    for (const line of rawLines) {
+      const parts = line.split('\t').map((p) => p.trim());
+      const topic = parts[0];
+      if (!topic) continue;
+      const kw = parts[1] ?? '';
+      const url = parts[2] && parts[2].startsWith('http') ? parts[2] : undefined;
+      addContentItem({
+        clientId: targetWeb.clientId,
+        websiteId: targetWeb.id,
+        articleType: bulkPasteType,
+        topic,
+        docTitle: url ? topic : undefined,
+        articleUrl: url,
+        objective: bulkPasteType === 'Rewrite' ? 'รีไรท์ปรับปรุงอันดับ SEO / AEO' : 'สร้างทราฟฟิก SEO / AEO',
+        targetAudience: 'กลุ่มเป้าหมายหลัก',
+        targetKeyword: kw,
+        category: 'SEO',
+        contentType: bulkPasteType === 'Rewrite' ? 'บทความ Rewrite' : 'บทความ AEO / SEO',
+        platform: targetWeb.domain.domainName || 'Website',
+        writerId: defaultWriter,
+        publishDate: today,
+        status: 'Planning',
+        updateStatus: 'Up to date',
+        metrics: { organicTraffic: 0, clicks: 0, impressions: 0, ctr: 0, keywordRank: 0, aiVisibility: 0, socialEngagement: 0 },
+      });
+    }
+
+    setBulkPasteOpen(false);
+    setBulkPasteText('');
+    pushToast(
+      `นำเข้าบทความสำเร็จ ${rawLines.length} แถว`,
+      `ประเภท: ${bulkPasteType === 'Rewrite' ? 'รีไรท์ (Rewrite)' : 'บทความใหม่ (New)'}`
+    );
+  };
 
   const brandStats = useMemo(() => {
     return visibleWebsites.map((site) => {
@@ -387,6 +471,7 @@ export const ContentPage: React.FC = () => {
     addContentItem({
       clientId: targetWeb.clientId,
       websiteId: targetWeb.id,
+      articleType: articleTypeTab === 'Rewrite' ? 'Rewrite' : 'New',
       topic: quickTitle.trim() || 'หัวข้อบทความใหม่',
       docTitle: quickDocUrl.trim() ? quickTitle.trim() || 'เอกสารบทความ' : undefined,
       articleUrl: quickDocUrl.trim() || undefined,
@@ -753,6 +838,73 @@ export const ContentPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Bulk Paste Modal (Copy-Paste 10-50 rows from Google Sheets) */}
+      <Modal
+        open={bulkPasteOpen}
+        onClose={() => setBulkPasteOpen(false)}
+        title="วางหัวข้อบทความหลายแถวพร้อมกัน (Bulk Paste)"
+        subtitle="ก๊อปปี้จาก Google Sheets / Excel แล้ววางได้เลย (1 บรรทัด = 1 บทความ · รองรับคั่น Tab: หัวข้อ ⇥ คีย์เวิร์ด ⇥ ลิงก์)"
+        size="lg"
+      >
+        <form onSubmit={handleBulkPasteSubmit} className="space-y-4">
+          <div className="flex items-center gap-2">
+            <span className="text-[12.5px] font-semibold text-[#5E5A72]">ประเภทบทความ:</span>
+            {(['New', 'Rewrite'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setBulkPasteType(t)}
+                className={cn(
+                  'px-3 py-1 rounded-full text-[12px] font-semibold border transition-all cursor-pointer',
+                  bulkPasteType === t
+                    ? 'bg-[#402D7F] text-white border-[#402D7F]'
+                    : 'bg-white text-[#5E5A72] border-[#E4DFF2] hover:border-[#402D7F]/40'
+                )}
+              >
+                {t === 'New' ? 'บทความใหม่ (New)' : 'รีไรท์ (Rewrite)'}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={bulkPasteText}
+            onChange={(e) => setBulkPasteText(e.target.value)}
+            rows={9}
+            required
+            placeholder={'ตัวอย่าง (วางจาก Google Sheets ได้เลย):\nAEO คืออะไร ทำไมธุรกิจต้องเริ่มทำปี 2026\tAEO คืออะไร\nวิธีทำ SEO ให้ติด AI Overview ของ Google\tทำ SEO ติด AI Overview\nรีวิวเครื่องมือวิเคราะห์คีย์เวิร์ดฟรี\tเครื่องมือหาคีย์เวิร์ด'}
+            className="w-full rounded-[12px] border border-[#E4DFF2] bg-[#FAF8FE] p-3 text-[13px] text-[#28243A] focus:outline-none focus:border-[#402D7F]"
+          />
+          <div className="flex items-center justify-between pt-2 border-t border-[#F1EEF7]">
+            <span className="text-[12px] text-[#5E5A72]">
+              ตรวจพบ{' '}
+              <strong className="text-[#402D7F]">
+                {bulkPasteText.split(/\r?\n/).filter((l) => l.trim()).length}
+              </strong>{' '}
+              แถว
+            </span>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setBulkPasteOpen(false)}>ยกเลิก</Button>
+              <Button type="submit">นำเข้าทั้งหมด</Button>
+            </div>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Rank Math-style SEO / AEO Editor & Thai Typo Checker */}
+      <ArticleSeoModal
+        open={Boolean(seoModalItem)}
+        item={seoModalItem}
+        domainName={
+          seoModalItem?.websiteId
+            ? db.websites.find((w) => w.id === seoModalItem.websiteId)?.domain.domainName
+            : activeWebsite?.domain.domainName
+        }
+        onClose={() => setSeoItemId(null)}
+        onSave={(patch) => {
+          if (!seoModalItem) return;
+          updateContentItem(seoModalItem.id, patch);
+        }}
+      />
     </>
   );
 
@@ -1183,17 +1335,56 @@ export const ContentPage: React.FC = () => {
       {/* TAB 1: GOOGLE SHEET ARTICLE TRACKER */}
       {tab === 'sheet' && (
         <Card className="overflow-hidden border-[#D9D1F2]">
-          <div className="px-4 py-2.5 bg-[#F8F6FD] border-b border-[#E7DFFC] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[12.5px]">
+          <div className="px-4 py-2.5 bg-[#F8F6FD] border-b border-[#E7DFFC] flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
               <Table2 className="w-4 h-4 text-[#402D7F]" />
               <span className="font-semibold text-[#28243A]">
                 {activeClient ? `${activeClient.brandName} — ${activeWebsite?.domain.domainName}` : 'รวมบทความทุกเว็บไซต์'}
               </span>
-              <span className="text-[11.5px] text-[#5E5A72] hidden sm:inline">
-                · คลิกพิมพ์แก้ไขได้ทุกช่อง บันทึกอัตโนมัติ
-              </span>
+              {/* Sub-tabs: All / New / Rewrite */}
+              <div className="inline-flex items-center rounded-full bg-white border border-[#E4DFF2] p-0.5 ml-1">
+                {(
+                  [
+                    { id: 'All', label: 'ทั้งหมด', count: siteContentAll.length },
+                    { id: 'New', label: 'บทความใหม่', count: newArticleCount },
+                    { id: 'Rewrite', label: 'รีไรท์ (Rewrite)', count: rewriteArticleCount },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setArticleTypeTab(st.id)}
+                    className={cn(
+                      'px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold transition-all cursor-pointer inline-flex items-center gap-1',
+                      articleTypeTab === st.id
+                        ? 'bg-[#402D7F] text-white shadow-2xs'
+                        : 'text-[#5E5A72] hover:text-[#28243A]'
+                    )}
+                  >
+                    <span>{st.label}</span>
+                    <span
+                      className={cn(
+                        'text-[10.5px] px-1 rounded-full',
+                        articleTypeTab === st.id ? 'bg-white/20 text-white' : 'bg-[#F3F0FA] text-[#5E5A72]'
+                      )}
+                    >
+                      {st.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setBulkPasteType(articleTypeTab === 'Rewrite' ? 'Rewrite' : 'New');
+                  setBulkPasteOpen(true);
+                }}
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" /> วางหลายแถว
+              </Button>
               {selectedWebsiteId !== 'All' && (
                 <Button size="sm" variant="secondary" onClick={() => setColModalOpen(true)}>
                   <Columns3 className="w-3.5 h-3.5" /> + เพิ่มคอลัมน์
@@ -1218,6 +1409,14 @@ export const ContentPage: React.FC = () => {
                       #{idx + 1}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setSeoItemId(item.id)}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {typeof item.seoScore === 'number' ? `${Math.round((item.seoScore + (item.aeoScore ?? item.seoScore)) / 2)}` : 'SEO/AEO'}
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -1383,7 +1582,7 @@ export const ContentPage: React.FC = () => {
                       </button>
                     </th>
                   )}
-                  <th className="py-2.5 px-2 text-center w-16">จัดการ</th>
+                  <th className="py-2.5 px-2 text-center w-32">SEO / จัดการ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E6E1F2] text-[12.5px] bg-white">
@@ -1521,8 +1720,30 @@ export const ContentPage: React.FC = () => {
 
                       {selectedWebsiteId !== 'All' && <td className="border-r border-[#E6E1F2]" />}
 
-                      <td className="py-1 px-1 text-center">
-                        <div className="inline-flex items-center gap-0.5">
+                      <td className="py-1 px-1.5 text-center">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setSeoItemId(item.id)}
+                            title="เปิดช่องใส่เนื้อหาและตรวจโครงสร้าง SEO / AEO + คำผิด"
+                            className={cn(
+                              'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10.5px] font-semibold cursor-pointer transition-colors',
+                              typeof item.seoScore === 'number'
+                                ? item.seoScore >= 80
+                                  ? 'bg-[#39B982]/16 text-[#238E60]'
+                                  : item.seoScore >= 55
+                                  ? 'bg-[#E9AC50]/18 text-[#B57B1F]'
+                                  : 'bg-[#E87586]/16 text-[#C94B5F]'
+                                : 'bg-[#FAF8FE] border border-[#E4DFF2] text-[#402D7F] hover:bg-[#F2EDFC]'
+                            )}
+                          >
+                            <Sparkles className="w-3 h-3" />
+                            <span>
+                              {typeof item.seoScore === 'number'
+                                ? Math.round((item.seoScore + (item.aeoScore ?? item.seoScore)) / 2)
+                                : 'SEO'}
+                            </span>
+                          </button>
                           <button
                             onClick={() =>
                               addContentItem({

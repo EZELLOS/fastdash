@@ -113,6 +113,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
   const {
     db,
     currentUser,
+    syncStatus,
     canSeeAllClients,
     canAccessClient,
     visibleNotifications,
@@ -597,6 +598,51 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           </div>
 
           <div ref={headerActionsRef} className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Real-time Cloud Sync Status Pill */}
+            <div
+              title={
+                syncStatus === 'synced'
+                  ? 'เชื่อมต่อ Supabase Real-time และบันทึกข้อมูลล่าสุดแล้ว'
+                  : syncStatus === 'syncing'
+                  ? 'กำลังบันทึกข้อมูลขึ้น Supabase...'
+                  : syncStatus === 'connecting'
+                  ? 'กำลังเชื่อมต่อฐานข้อมูล Supabase...'
+                  : syncStatus === 'error'
+                  ? 'เชื่อมต่อ Supabase ขัดข้อง (สำรองข้อมูลไว้ในเครื่องแล้ว)'
+                  : 'ทำงานด้วยข้อมูลในเครื่อง (localStorage)'
+              }
+              className={cn(
+                'inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-[10px] border text-[11.5px] font-medium select-none',
+                syncStatus === 'synced' && 'bg-[#39B982]/10 border-[#39B982]/25 text-[#238E60]',
+                syncStatus === 'syncing' && 'bg-[#402D7F]/10 border-[#402D7F]/25 text-[#402D7F]',
+                syncStatus === 'connecting' && 'bg-[#E9AC50]/12 border-[#E9AC50]/30 text-[#B57B1F]',
+                syncStatus === 'error' && 'bg-[#E87586]/12 border-[#E87586]/30 text-[#C94B5F]',
+                syncStatus === 'local' && 'bg-[#F8F6FD] border-[#ECE9F3] text-[#5E5A72]'
+              )}
+            >
+              <span
+                className={cn(
+                  'w-2 h-2 rounded-full shrink-0',
+                  syncStatus === 'synced' && 'bg-[#39B982]',
+                  syncStatus === 'syncing' && 'bg-[#402D7F] animate-pulse',
+                  syncStatus === 'connecting' && 'bg-[#E9AC50] animate-pulse',
+                  syncStatus === 'error' && 'bg-[#E87586]',
+                  syncStatus === 'local' && 'bg-[#8B86A0]'
+                )}
+              />
+              <span className="hidden md:inline whitespace-nowrap">
+                {syncStatus === 'synced'
+                  ? 'ซิงก์ออนไลน์แล้ว'
+                  : syncStatus === 'syncing'
+                  ? 'กำลังบันทึก...'
+                  : syncStatus === 'connecting'
+                  ? 'กำลังเชื่อมต่อ...'
+                  : syncStatus === 'error'
+                  ? 'ซิงก์ขัดข้อง'
+                  : 'บันทึกในเครื่อง'}
+              </span>
+            </div>
+
             {/* Active Timer Mini Pill on Mobile (< md) (5.3) */}
             {activeTimer && (
               <button

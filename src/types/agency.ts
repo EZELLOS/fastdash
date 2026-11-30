@@ -318,6 +318,14 @@ export interface ContentItem {
   websiteId?: string;
   topic: string;
   docTitle?: string;
+  /** แยกประเภทบทความ: บทความใหม่ (New) หรือ รีไรท์ (Rewrite) — default 'New' */
+  articleType?: 'New' | 'Rewrite';
+  bodyContent?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  slug?: string;
+  seoScore?: number;
+  aeoScore?: number;
   customFields?: Record<string, string>;
   objective: string;
   targetAudience: string;

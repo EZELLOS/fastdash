@@ -54,6 +54,7 @@ export const ClientPortalPage: React.FC = () => {
   const focusedView = searchParams.get('view');
   const focusedSiteId = searchParams.get('site');
   const [tab, setTab] = useState<'review' | 'content' | 'projects' | 'websites'>('review');
+  const [portalArticleTypeTab, setPortalArticleTypeTab] = useState<'All' | 'New' | 'Rewrite'>('All');
   const [feedbackMap, setFeedbackMap] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
   const [fullscreenArtId, setFullscreenArtId] = useState<string | null>(null);
@@ -136,9 +137,15 @@ export const ClientPortalPage: React.FC = () => {
   // =========================================================================
   if (focusedView === 'content') {
     const siteObj = focusedSiteId ? clientWebsites.find((w) => w.id === focusedSiteId) : null;
-    const sheetRows = focusedSiteId
+    const allSheetRows = focusedSiteId
       ? clientContent.filter((c) => c.websiteId === focusedSiteId)
       : clientContent;
+    const sheetNewCount = allSheetRows.filter((c) => (c.articleType ?? 'New') === 'New').length;
+    const sheetRewriteCount = allSheetRows.filter((c) => c.articleType === 'Rewrite').length;
+    const sheetRows = allSheetRows.filter((c) => {
+      const aType = c.articleType ?? 'New';
+      return portalArticleTypeTab === 'All' || aType === portalArticleTypeTab;
+    });
 
     const CLIENT_CONTENT_STATUSES: { value: ContentWorkflowStatus; label: string }[] = [
       { value: 'Planning', label: 'วางแผน' },
@@ -183,6 +190,32 @@ export const ClientPortalPage: React.FC = () => {
                 ดูพอร์ทัลรวม
               </Button>
             </div>
+          </div>
+          {/* New vs Rewrite Sub-tabs in Focused Client Content View */}
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-1.5 flex-wrap">
+            {(
+              [
+                { id: 'All', label: 'ทั้งหมด', count: allSheetRows.length },
+                { id: 'New', label: 'บทความใหม่', count: sheetNewCount },
+                { id: 'Rewrite', label: 'รีไรท์ (Rewrite)', count: sheetRewriteCount },
+              ] as const
+            ).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setPortalArticleTypeTab(st.id)}
+                className={`px-3 py-1 rounded-full text-[12px] font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                  portalArticleTypeTab === st.id
+                    ? 'bg-[#402D7F] text-white border-[#402D7F]'
+                    : 'bg-white text-[#5E5A72] border-[#E4DFF2] hover:border-[#402D7F]/40'
+                }`}
+              >
+                <span>{st.label}</span>
+                <span className={`text-[10.5px] px-1.5 rounded-full ${portalArticleTypeTab === st.id ? 'bg-white/20 text-white' : 'bg-[#F3F0FA] text-[#5E5A72]'}`}>
+                  {st.count}
+                </span>
+              </button>
+            ))}
           </div>
         </header>
 
@@ -870,6 +903,31 @@ export const ClientPortalPage: React.FC = () => {
             </Card>
 
             <Card className="overflow-hidden">
+              <div className="px-4 py-2.5 bg-[#FAF8FE] border-b border-[#ECE9F3] flex items-center gap-1.5 flex-wrap">
+                {(
+                  [
+                    { id: 'All', label: 'ทั้งหมด', count: clientContent.length },
+                    { id: 'New', label: 'บทความใหม่', count: clientContent.filter((c) => (c.articleType ?? 'New') === 'New').length },
+                    { id: 'Rewrite', label: 'รีไรท์ (Rewrite)', count: clientContent.filter((c) => c.articleType === 'Rewrite').length },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setPortalArticleTypeTab(st.id)}
+                    className={`px-3 py-1 rounded-full text-[12px] font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                      portalArticleTypeTab === st.id
+                        ? 'bg-[#402D7F] text-white border-[#402D7F]'
+                        : 'bg-white text-[#5E5A72] border-[#E4DFF2] hover:border-[#402D7F]/40'
+                    }`}
+                  >
+                    <span>{st.label}</span>
+                    <span className={`text-[10.5px] px-1.5 rounded-full ${portalArticleTypeTab === st.id ? 'bg-white/20 text-white' : 'bg-[#F3F0FA] text-[#5E5A72]'}`}>
+                      {st.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -882,7 +940,9 @@ export const ClientPortalPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#ECE9F3] text-[13px] bg-white">
-                    {clientContent.map((item, idx) => (
+                    {clientContent
+                      .filter((c) => portalArticleTypeTab === 'All' || (c.articleType ?? 'New') === portalArticleTypeTab)
+                      .map((item, idx) => (
                       <tr key={item.id} className="hover:bg-[#FAF8FF]">
                         <td className="py-3 px-3 text-center text-[#5E5A72]">{idx + 1}</td>
                         <td className="py-3 px-4 font-medium text-[#28243A]">{item.topic}</td>
