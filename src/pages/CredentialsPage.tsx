@@ -31,6 +31,13 @@ import {
   Textarea,
 } from '@/components/ui';
 import { generateId } from '@/lib/utils';
+import {
+  decryptVaultData,
+  encryptVaultData,
+  fetchEncryptedVault,
+  saveEncryptedVault,
+  type EncryptedVaultPayload,
+} from '@/lib/vaultCrypto';
 
 type CredentialCategory = 'Website' | 'CompanyEmail' | 'Software' | 'Subscription';
 
@@ -124,11 +131,117 @@ export const CredentialsPage: React.FC = () => {
   const { db, canSeeAllClients, canAccessClient, pushToast } = useAgency();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [items, setItems] = useState<CredentialItem[]>(() => loadCredentials());
+  const [items, setItems] = useState<CredentialItem[]>([]);
+  const [vaultStatus, setVaultStatus] = useState<'loading' | 'setup' | 'locked' | 'unlocked'>('loading');
+  const [vaultPayload, setVaultPayload] = useState<EncryptedVaultPayload | null>(null);
+  const [masterPin, setMasterPin] = useState<string>(''); // kept in memory ONLY while unlocked
+  const [pinInput, setPinInput] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [pinBusy, setPinBusy] = useState(false);
+
   const [categoryTab, setCategoryTab] = useState<'All' | CredentialCategory>('All');
   const [clientFilter, setClientFilter] = useState<string>('All');
   const [search, setSearch] = useState('');
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+
+  // Load encrypted vault on mount
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const res = await fetchEncryptedVault();
+      if (!active) return;
+      if (res.payload) {
+        setVaultPayload(res.payload);
+        setVaultStatus('locked');
+      } else {
+        setVaultStatus('setup');
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Auto-lock vault after 15 minutes for security
+  useEffect(() => {
+    if (vaultStatus !== 'unlocked') return;
+    const timer = setTimeout(() => {
+      setMasterPin('');
+      setItems([]);
+      setRevealedIds({});
+      setVaultStatus('locked');
+      pushToast('ล็อกตู้นิรภัยอัตโนมัติแล้ว', 'กรุณาใส่ Master PIN เพื่อเปิดดูรหัสผ่านอีกครั้ง', 'info');
+    }, 15 * 60 * 1000);
+    return () => clearTimeout(timer);
+  }, [vaultStatus, items]);
+
+  const handleSetupVault = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput.trim().length < 6) {
+      setPinError('กรุณาตั้ง Master PIN อย่างน้อย 6 ตัวอักษร');
+      return;
+    }
+    if (pinInput !== pinConfirm) {
+      setPinError('Master PIN ทั้ง 2 ช่องไม่ตรงกัน');
+      return;
+    }
+    setPinBusy(true);
+    setPinError('');
+    try {
+      // Migrate any existing local credentials into AES-256-GCM encrypted vault
+      const initialList = loadCredentials();
+      const encrypted = await encryptVaultData(initialList, pinInput);
+      const saveRes = await saveEncryptedVault(encrypted);
+      // Remove legacy plain-text credentials from localStorage
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+      setVaultPayload(encrypted);
+      setMasterPin(pinInput);
+      setItems(initialList);
+      setVaultStatus('unlocked');
+      setPinInput('');
+      setPinConfirm('');
+      pushToast(
+        'เปิดใช้งานตู้นิรภัย AES-256 แล้ว',
+        saveRes.ok ? 'เข้ารหัสและซิงก์ขึ้น Supabase เรียบร้อย' : 'เข้ารหัสเก็บในเครื่องแล้ว (รอรัน SQL ตาราง encrypted_vault)',
+        'success'
+      );
+    } catch {
+      setPinError('เกิดข้อผิดพลาดในการเข้ารหัส กรุณาลองใหม่');
+    } finally {
+      setPinBusy(false);
+    }
+  };
+
+  const handleUnlockVault = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vaultPayload || !pinInput) return;
+    setPinBusy(true);
+    setPinError('');
+    try {
+      const decrypted = await decryptVaultData<CredentialItem[]>(vaultPayload, pinInput);
+      setMasterPin(pinInput);
+      setItems(Array.isArray(decrypted) ? decrypted : []);
+      setVaultStatus('unlocked');
+      setPinInput('');
+    } catch {
+      setPinError('Master PIN ไม่ถูกต้อง ไม่สามารถถอดรหัสได้');
+    } finally {
+      setPinBusy(false);
+    }
+  };
+
+  const handleLockVault = () => {
+    setMasterPin('');
+    setItems([]);
+    setRevealedIds({});
+    setVaultStatus('locked');
+    pushToast('ล็อกตู้นิรภัยแล้ว', undefined, 'info');
+  };
 
   // Create / Edit Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -167,7 +280,18 @@ export const CredentialsPage: React.FC = () => {
 
   const persist = (next: CredentialItem[]) => {
     setItems(next);
-    saveCredentials(next);
+    if (!masterPin) {
+      saveCredentials(next);
+      return;
+    }
+    encryptVaultData(next, masterPin)
+      .then((encrypted) => {
+        setVaultPayload(encrypted);
+        return saveEncryptedVault(encrypted);
+      })
+      .catch(() => {
+        pushToast('บันทึกรหัสผ่านไม่สำเร็จ', 'กรุณาลองใหม่อีกครั้ง', 'danger');
+      });
   };
 
   const visibleItems = useMemo(() => {
@@ -308,15 +432,99 @@ export const CredentialsPage: React.FC = () => {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  if (vaultStatus === 'loading') {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Card className="px-6 py-5 text-[13px] font-semibold text-[#402D7F]">
+          กำลังโหลดตู้นิรภัยรหัสผ่าน (AES-256)...
+        </Card>
+      </div>
+    );
+  }
+
+  if (vaultStatus === 'setup' || vaultStatus === 'locked') {
+    const isSetup = vaultStatus === 'setup';
+    return (
+      <div className="max-w-md mx-auto py-10">
+        <Card className="p-6 sm:p-7 space-y-5 border-[#E7DFFC]">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-primary text-white flex items-center justify-center shadow-purple-glow">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-[19px] font-bold text-[#28243A]">
+              {isSetup ? 'ตั้งค่า Master PIN ตู้นิรภัยรหัสผ่าน' : 'ปลดล็อกตู้นิรภัยรหัสผ่าน'}
+            </h1>
+            <p className="text-[12.5px] text-[#5E5A72] leading-relaxed">
+              {isSetup
+                ? 'รหัสผ่านทั้งหมดจะถูกเข้ารหัสด้วย AES-256-GCM ก่อนส่งขึ้นฐานข้อมูล (ไม่มีใครอ่านได้หากไม่มี Master PIN ของทีม)'
+                : 'กรอก Master PIN ของทีมเพื่อถอดรหัสและเปิดดูบัญชีรหัสผ่าน (ล็อกอัตโนมัติใน 15 นาที)'}
+            </p>
+          </div>
+
+          <form onSubmit={isSetup ? handleSetupVault : handleUnlockVault} className="space-y-3.5">
+            <FieldLabel label="Master PIN ของทีม (อย่างน้อย 6 ตัวอักษร)" required>
+              <Input
+                type="password"
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value);
+                  if (pinError) setPinError('');
+                }}
+                autoFocus
+                placeholder="กรอก Master PIN..."
+                className="h-10"
+              />
+            </FieldLabel>
+
+            {isSetup && (
+              <FieldLabel label="ยืนยัน Master PIN อีกครั้ง" required>
+                <Input
+                  type="password"
+                  value={pinConfirm}
+                  onChange={(e) => {
+                    setPinConfirm(e.target.value);
+                    if (pinError) setPinError('');
+                  }}
+                  placeholder="กรอก Master PIN ซ้ำอีกครั้ง..."
+                  className="h-10"
+                />
+              </FieldLabel>
+            )}
+
+            {pinError && (
+              <p className="text-[12px] font-medium text-[#C94B5F] bg-[#FFF5F7] border border-[#F5C6D0] rounded-lg px-3 py-2">
+                {pinError}
+              </p>
+            )}
+
+            <Button type="submit" disabled={pinBusy} className="w-full h-10 justify-center">
+              <ShieldCheck className="w-4 h-4" />
+              {pinBusy ? 'กำลังประมวลผล...' : isSetup ? 'เข้ารหัสและเปิดใช้งานตู้นิรภัย' : 'ปลดล็อกตู้นิรภัย'}
+            </Button>
+          </form>
+
+          <p className="text-[11px] text-center text-[#706C84]">
+            🔒 Zero-Knowledge AES-256-GCM · Master PIN ไม่ถูกบันทึกในเซิร์ฟเวอร์ กรุณาจดเก็บไว้ให้ทีมทราบ
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="บัญชีและรหัสผ่าน"
-        description="ศูนย์รวมบัญชีล็อกอินสำหรับเว็บไซต์ที่ดูแล อีเมลบริษัท โปรแกรม และ Subscription ของออฟฟิศและลูกค้า"
+        title="บัญชีและรหัสผ่าน (เข้ารหัส AES-256)"
+        description="รหัสผ่านทั้งหมดถูกเข้ารหัสด้วย AES-256-GCM ก่อนบันทึกลงฐานข้อมูล — ปลอดภัยแม้ถูกดักข้อมูล"
         actions={
-          <Button onClick={openCreateModal}>
-            <Plus className="w-4 h-4" /> เพิ่มบัญชีรหัสผ่าน
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleLockVault}>
+              <Lock className="w-4 h-4" /> ล็อกตู้นิรภัย
+            </Button>
+            <Button onClick={openCreateModal}>
+              <Plus className="w-4 h-4" /> เพิ่มบัญชีรหัสผ่าน
+            </Button>
+          </div>
         }
       />
 

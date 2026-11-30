@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AgencyProvider } from '@/store/AgencyContext';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { EmployeesPage } from '@/pages/EmployeesPage';
@@ -26,11 +27,15 @@ import { GuidePage } from '@/pages/GuidePage';
 import { LoginPage } from '@/pages/LoginPage';
 
 const AUTH_SESSION_KEY = 'fastdash_auth_session_v1';
-const REQUIRE_LOGIN = false; // Toggle to true when ready to re-enable Login screen
+const REQUIRE_LOGIN = true; // Persistent Supabase Auth enabled for team security
 
 export const App: React.FC = () => {
+  const [authChecking, setAuthChecking] = useState<boolean>(
+    () => REQUIRE_LOGIN && isSupabaseConfigured && Boolean(supabase)
+  );
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     if (!REQUIRE_LOGIN) return true;
+    if (isSupabaseConfigured) return false;
     try {
       return localStorage.getItem(AUTH_SESSION_KEY) === '1';
     } catch {
@@ -38,16 +43,44 @@ export const App: React.FC = () => {
     }
   });
 
+  // Restore & keep Supabase Auth session persistent across reloads
+  useEffect(() => {
+    if (!REQUIRE_LOGIN || !isSupabaseConfigured || !supabase) return;
+
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setIsAuthenticated(Boolean(data.session));
+      setAuthChecking(false);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      setIsAuthenticated(Boolean(session));
+      setAuthChecking(false);
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
   const handleLoginSuccess = () => {
-    try {
-      localStorage.setItem(AUTH_SESSION_KEY, '1');
-    } catch {
-      // ignore
+    if (!isSupabaseConfigured) {
+      try {
+        localStorage.setItem(AUTH_SESSION_KEY, '1');
+      } catch {
+        // ignore
+      }
     }
     setIsAuthenticated(true);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut();
+    }
     try {
       localStorage.removeItem(AUTH_SESSION_KEY);
     } catch {
@@ -63,11 +96,17 @@ export const App: React.FC = () => {
           {/* Standalone Client-Facing Portal (No Internal Login Required) */}
           <Route path="/portal/:clientId" element={<ClientPortalPage />} />
 
-          {/* Internal Agency OS Shell (Protected by Login Gate) */}
+          {/* Internal Agency OS Shell (Protected by Persistent Supabase Auth Gate) */}
           <Route
             path="*"
             element={
-              !REQUIRE_LOGIN || isAuthenticated ? (
+              authChecking ? (
+                <div className="min-h-screen bg-ambient-mesh flex items-center justify-center">
+                  <div className="liquid-glass-card rounded-2xl px-6 py-4 text-[13px] font-semibold text-[#402D7F]">
+                    กำลังตรวจสอบสิทธิ์การเข้าใช้งาน...
+                  </div>
+                </div>
+              ) : !REQUIRE_LOGIN || isAuthenticated ? (
                 <AppLayout onLogout={REQUIRE_LOGIN ? handleLogout : undefined}>
                   <Routes>
                     <Route path="/" element={<DashboardPage />} />

@@ -4,7 +4,7 @@ import { daysUntil, generateId } from '@/lib/utils';
 import { advanceRuleAfterGeneration, isRecurringRuleDue } from '@/lib/automationEngine';
 import { calculateDurationMinutes, validateTimeEntry } from '@/lib/timeEngine';
 import { buildMissingExpiryNotifications } from '@/lib/expiryAlerts';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
   SYNCED_COLLECTION_KEYS,
   createTabSessionId,
@@ -272,7 +272,7 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     };
 
-    (async () => {
+    const hydrateFromRemote = async () => {
       setSyncStatus('connecting');
       const res = await fetchRemoteCollections();
       if (cancelled) return;
@@ -307,7 +307,16 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         remoteReadyRef.current = true;
         setSyncStatus('synced');
       }
-    })();
+    };
+
+    hydrateFromRemote();
+
+    // Re-hydrate full internal collections immediately after a user logs in via Supabase Auth
+    const authSub = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' && !cancelled) {
+        hydrateFromRemote();
+      }
+    });
 
     const channel = subscribeToRemoteCollections(
       tabId,
@@ -327,6 +336,7 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => {
       cancelled = true;
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      authSub?.data.subscription.unsubscribe();
       unsubscribeRemoteChannel(channel);
     };
   }, []);
