@@ -503,12 +503,18 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
     </div>
   );
 
-  // Mobile Bottom Navigation items (5.1)
-  const mobileBottomNav = [
+  // Mobile Bottom Navigation items (5.1) — synced with current active menus
+  const mobileBottomNav: Array<{
+    to: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    end: boolean;
+    badge?: number;
+  }> = [
     { to: '/', label: 'หน้าหลัก', icon: LayoutDashboard, end: true },
-    { to: '/projects', label: 'โปรเจกต์', icon: FolderKanban, end: false },
-    { to: '/creative', label: 'กราฟิก', icon: Palette, end: false },
-    { to: '/approvals', label: 'อนุมัติ', icon: ClipboardCheck, end: false, badge: pendingApprovalCount },
+    { to: '/content', label: 'บทความ', icon: CalendarDays, end: false },
+    { to: '/websites', label: 'เว็บไซต์', icon: Globe, end: false },
+    { to: '/timeline', label: 'Timeline', icon: CalendarRange, end: false },
   ];
 
   return (
