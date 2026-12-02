@@ -27,7 +27,7 @@ import { GuidePage } from '@/pages/GuidePage';
 import { LoginPage } from '@/pages/LoginPage';
 
 const AUTH_SESSION_KEY = 'fastdash_auth_session_v1';
-const REQUIRE_LOGIN = true; // Persistent Supabase Auth enabled for team security
+const REQUIRE_LOGIN = false; // Temporarily hidden for open testing (set true to re-enable Supabase Auth)
 
 export const App: React.FC = () => {
   const [authChecking, setAuthChecking] = useState<boolean>(
