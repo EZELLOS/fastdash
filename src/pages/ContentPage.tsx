@@ -26,6 +26,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ArticleSeoModal } from '@/components/ArticleSeoModal';
+import { LiveUrlAuditModal } from '@/components/LiveUrlAuditModal';
 import {
   BarChart,
   Bar,
@@ -109,6 +110,8 @@ export const ContentPage: React.FC = () => {
 
   // Rank Math-style SEO / AEO Analyzer modal
   const [seoItemId, setSeoItemId] = useState<string | null>(null);
+  const [auditModalOpen, setAuditModalOpen] = useState(false);
+  const [auditInitialUrl, setAuditInitialUrl] = useState('');
 
   // Add Row quick input
   const [quickTitle, setQuickTitle] = useState('');
@@ -899,11 +902,23 @@ export const ContentPage: React.FC = () => {
             ? db.websites.find((w) => w.id === seoModalItem.websiteId)?.domain.domainName
             : activeWebsite?.domain.domainName
         }
+        siblingArticles={
+          seoModalItem?.websiteId
+            ? db.contentItems.filter((c) => c.websiteId === seoModalItem.websiteId && c.id !== seoModalItem.id)
+            : []
+        }
         onClose={() => setSeoItemId(null)}
         onSave={(patch) => {
           if (!seoModalItem) return;
           updateContentItem(seoModalItem.id, patch);
         }}
+      />
+
+      {/* Live On-Page SEO & AEO URL Audit Modal */}
+      <LiveUrlAuditModal
+        open={auditModalOpen}
+        initialUrl={auditInitialUrl}
+        onClose={() => setAuditModalOpen(false)}
       />
     </>
   );
@@ -936,9 +951,20 @@ export const ContentPage: React.FC = () => {
           title="บทความ AEO / SEO"
           description="เลือกแบรนด์หรือเว็บไซต์เพื่อเข้าสู่ตารางรวมบทความ Google Sheet และดูความคืบหน้ารายปี"
           actions={
-            <Button onClick={() => setAddBrandOpen(true)}>
-              <Plus className="w-4 h-4" /> เพิ่มแบรนด์ทำบทความ
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAuditInitialUrl('');
+                  setAuditModalOpen(true);
+                }}
+              >
+                <Search className="w-4 h-4" /> สแกน URL เว็บจริง
+              </Button>
+              <Button onClick={() => setAddBrandOpen(true)}>
+                <Plus className="w-4 h-4" /> เพิ่มแบรนด์ทำบทความ
+              </Button>
+            </div>
           }
         />
 
@@ -1375,6 +1401,16 @@ export const ContentPage: React.FC = () => {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setAuditInitialUrl(activeWebsite?.url ?? '');
+                  setAuditModalOpen(true);
+                }}
+              >
+                <Search className="w-3.5 h-3.5" /> สแกนเว็บจริง
+              </Button>
               <Button
                 size="sm"
                 variant="secondary"

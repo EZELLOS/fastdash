@@ -1,6 +1,6 @@
 export interface SeoCheckItem {
   id: string;
-  group: 'SEO' | 'AEO' | 'Readability';
+  group: 'SEO' | 'AEO' | 'EEAT' | 'Readability';
   label: string;
   status: 'pass' | 'warn' | 'fail';
   detail: string;
@@ -256,6 +256,38 @@ export function analyzeArticleSeoAeo(input: {
         ? 'มีรายการแบบ Bullet/ตาราง ช่วยให้ AI และผู้อ่านสแกนข้อมูลไวขึ้น'
         : 'เพิ่มรายการแบบ - หรือ 1. 2. 3. เพื่อให้ AI Extract ข้อมูลได้แม่นยำ',
     },
+    // --- E-E-A-T & Traffic Recovery Checks ---
+    {
+      id: 'eeat-authority',
+      group: 'EEAT',
+      label: 'สัญญาณความน่าเชื่อถือ (E-E-A-T: ผู้เชี่ยวชาญ / แหล่งอ้างอิง)',
+      status: /(แพทย์|หมอ|เภสัชกร|ผู้เชี่ยวชาญ|ผู้เขียน|งานวิจัย|สถิติ|อ้างอิง|เคสจริง|ประสบการณ์|review|study|source)/i.test(body)
+        ? 'pass'
+        : 'warn',
+      detail: /(แพทย์|หมอ|เภสัชกร|ผู้เชี่ยวชาญ|ผู้เขียน|งานวิจัย|สถิติ|อ้างอิง|เคสจริง|ประสบการณ์|review|study|source)/i.test(body)
+        ? 'พบคำบ่งชี้ความน่าเชื่อถือ/แหล่งอ้างอิง ช่วยสู้ Google Core Update'
+        : 'แนะนำเพิ่มชื่อผู้ตรวจทาน/ผู้เชี่ยวชาญ แหล่งอ้างอิง หรือประสบการณ์จริงเพื่อเสริม E-E-A-T',
+    },
+    {
+      id: 'eeat-freshness',
+      group: 'EEAT',
+      label: 'ความสดใหม่ของเนื้อหา (ระบุปี 2026 / 2569 / อัปเดตล่าสุด)',
+      status: /(2026|2569|ล่าสุด|อัปเดต)/i.test(`${title} ${desc} ${body}`) ? 'pass' : 'warn',
+      detail: /(2026|2569|ล่าสุด|อัปเดต)/i.test(`${title} ${desc} ${body}`)
+        ? 'มีสัญญาณความสดใหม่ (2026/ล่าสุด) ช่วยเพิ่มโอกาสติด AI Overview'
+        : 'แนะนำระบุปีล่าสุด (2026 / 2569) หรือวันอัปเดตเพื่อให้ Google & AI มองว่าเนื้อหาสดใหม่',
+    },
+    {
+      id: 'eeat-value',
+      group: 'EEAT',
+      label: 'เนื้อหาเชิงลึก / เปรียบเทียบ / ข้อดี-ข้อเสีย (กัน Zero-Click)',
+      status: /(ข้อดี|ข้อเสีย|เปรียบเทียบ|ต่างกัน|ราคา|รีวิว|ตาราง|แนะนำ|เหมาะกับใคร)/i.test(body)
+        ? 'pass'
+        : 'warn',
+      detail: /(ข้อดี|ข้อเสีย|เปรียบเทียบ|ต่างกัน|ราคา|รีวิว|ตาราง|แนะนำ|เหมาะกับใคร)/i.test(body)
+        ? 'มีมิติเปรียบเทียบ/ข้อดี-ข้อเสีย กระตุ้นให้คนคลิกอ่านต่อแม้มี AI Overview'
+        : 'เพิ่มหัวข้อ "ข้อดี-ข้อเสีย / เปรียบเทียบ / เหมาะกับใคร" เพื่อดึงคลิกที่ AI ตอบแทนไม่ได้',
+    },
     {
       id: 'readability-para',
       group: 'Readability',
@@ -291,7 +323,7 @@ export function analyzeArticleSeoAeo(input: {
   };
 
   const seoScore = scoreGroup(checks.filter((c) => c.group === 'SEO'));
-  const aeoScore = scoreGroup(checks.filter((c) => c.group === 'AEO' || c.group === 'Readability'));
+  const aeoScore = scoreGroup(checks.filter((c) => c.group === 'AEO' || c.group === 'EEAT' || c.group === 'Readability'));
   const typoPenalty = Math.min(12, typos.length * 3);
   const overallScore = Math.max(0, Math.round(seoScore * 0.55 + aeoScore * 0.45) - typoPenalty);
 
@@ -532,4 +564,77 @@ export async function generateSmartEnglishSlug(title: string, keyword?: string):
   }
 
   return generateConciseEnglishSlug(title, keyword);
+}
+
+/**
+ * Generates copy-ready JSON-LD <script> combining Article + FAQPage (if FAQ headings found)
+ * for WordPress / Rank Math / AEO AI Overview optimization.
+ */
+export function generateArticleFaqSchemaJsonLd(input: {
+  title: string;
+  description: string;
+  domainName?: string;
+  slug?: string;
+  bodyContent: string;
+}): { scriptTag: string; faqCount: number } {
+  const cleanDomain = (input.domainName || 'example.co.th').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const url = `https://${cleanDomain}/${(input.slug || 'article').replace(/^\/+/, '')}`;
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Extract Q&A pairs from Markdown headings ending with '?' or Thai question words
+  const lines = (input.bodyContent || '').split(/\r?\n/);
+  const faqs: Array<{ q: string; a: string }> = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const hMatch = line.match(/^#{2,3}\s+(.+)$/);
+    if (!hMatch) continue;
+    const heading = hMatch[1].trim();
+    if (!/(\?|คืออะไร|อย่างไร|ทำไม|ปกติไหม|ดีไหม|กี่วัน|ต่างกัน)/.test(heading)) continue;
+    const answerLines: string[] = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const next = lines[j].trim();
+      if (/^#{1,3}\s+/.test(next)) break;
+      if (next) answerLines.push(next.replace(/^[-*•]\s+/, ''));
+      if (answerLines.join(' ').length > 320) break;
+    }
+    const answer = answerLines.join(' ').trim();
+    if (answer) {
+      faqs.push({ q: heading, a: answer });
+    }
+  }
+
+  const graph: unknown[] = [
+    {
+      '@type': 'Article',
+      headline: input.title || 'Article Title',
+      description: input.description || '',
+      mainEntityOfPage: url,
+      datePublished: today,
+      dateModified: today,
+      publisher: {
+        '@type': 'Organization',
+        name: cleanDomain,
+      },
+    },
+  ];
+
+  if (faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: faqs.slice(0, 8).map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: f.a,
+        },
+      })),
+    });
+  }
+
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2);
+  return {
+    scriptTag: `<script type="application/ld+json">\n${json}\n</script>`,
+    faqCount: faqs.length,
+  };
 }

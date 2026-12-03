@@ -10,9 +10,17 @@ import {
   Search,
   Link2,
   Check,
+  Code2,
+  Copy,
+  ShieldCheck,
+  Plus,
 } from 'lucide-react';
 import { Badge, Button, FieldLabel, Input, Modal } from '@/components/ui';
-import { analyzeArticleSeoAeo, generateSmartEnglishSlug } from '@/lib/seoAnalyzer';
+import {
+  analyzeArticleSeoAeo,
+  generateArticleFaqSchemaJsonLd,
+  generateSmartEnglishSlug,
+} from '@/lib/seoAnalyzer';
 import { cn } from '@/lib/utils';
 import type { ContentItem } from '@/types/agency';
 
@@ -20,6 +28,7 @@ interface ArticleSeoModalProps {
   open: boolean;
   item: ContentItem | null;
   domainName?: string;
+  siblingArticles?: ContentItem[];
   onClose: () => void;
   onSave: (patch: Partial<ContentItem>) => void;
 }
@@ -28,6 +37,7 @@ export const ArticleSeoModal: React.FC<ArticleSeoModalProps> = ({
   open,
   item,
   domainName,
+  siblingArticles = [],
   onClose,
   onSave,
 }) => {
@@ -38,6 +48,7 @@ export const ArticleSeoModal: React.FC<ArticleSeoModalProps> = ({
   const [bodyContent, setBodyContent] = useState('');
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
   const [generatingSlug, setGeneratingSlug] = useState(false);
+  const [schemaCopied, setSchemaCopied] = useState(false);
 
   // Track which item ID is currently hydrated so auto-save never writes stale state
   const hydratedItemIdRef = useRef<string | null>(null);
@@ -69,6 +80,54 @@ export const ArticleSeoModal: React.FC<ArticleSeoModalProps> = ({
       }),
     [focusKeyword, metaTitle, metaDescription, bodyContent]
   );
+
+  const schemaBundle = useMemo(
+    () =>
+      generateArticleFaqSchemaJsonLd({
+        title: metaTitle || item?.topic || '',
+        description: metaDescription,
+        domainName,
+        slug,
+        bodyContent,
+      }),
+    [metaTitle, item?.topic, metaDescription, domainName, slug, bodyContent]
+  );
+
+  const suggestedInternalLinks = useMemo(() => {
+    if (!siblingArticles || siblingArticles.length === 0) return [];
+    const tokens = `${focusKeyword} ${metaTitle} ${item?.topic ?? ''}`
+      .toLowerCase()
+      .split(/[\s,./\-?!()]+/)
+      .filter((t) => t.length >= 2);
+    const cleanDomain = (domainName || 'example.co.th').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+
+    return siblingArticles
+      .map((sib) => {
+        const hay = `${sib.topic} ${sib.targetKeyword}`.toLowerCase();
+        const overlap = tokens.reduce((acc, tok) => acc + (hay.includes(tok) ? 1 : 0), 0);
+        const url = sib.slug
+          ? `https://${cleanDomain}/${sib.slug}`
+          : sib.articleUrl || `https://${cleanDomain}/`;
+        return { sib, overlap, url };
+      })
+      .sort((a, b) => b.overlap - a.overlap)
+      .slice(0, 5);
+  }, [siblingArticles, focusKeyword, metaTitle, item?.topic, domainName]);
+
+  const handleCopySchema = async () => {
+    try {
+      await navigator.clipboard.writeText(schemaBundle.scriptTag);
+      setSchemaCopied(true);
+      setTimeout(() => setSchemaCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleInsertInternalLink = (title: string, url: string) => {
+    const mdLink = `\nอ่านเพิ่มเติม: [${title}](${url})`;
+    setBodyContent((prev) => `${prev.trimEnd()}${mdLink}\n`);
+  };
 
   // Auto-save debounced whenever any field changes
   useEffect(() => {
@@ -319,8 +378,8 @@ export const ArticleSeoModal: React.FC<ArticleSeoModalProps> = ({
             )}
           </div>
 
-          {/* SEO & AEO Checklist */}
-          {(['SEO', 'AEO', 'Readability'] as const).map((group) => {
+          {/* SEO, AEO & E-E-A-T Checklist */}
+          {(['SEO', 'AEO', 'EEAT', 'Readability'] as const).map((group) => {
             const items = analysis.checks.filter((c) => c.group === group);
             if (items.length === 0) return null;
             return (
@@ -328,6 +387,8 @@ export const ArticleSeoModal: React.FC<ArticleSeoModalProps> = ({
                 <h4 className="text-[12.5px] font-bold text-[#312166] flex items-center gap-1.5">
                   {group === 'SEO' ? (
                     <FileText className="w-3.5 h-3.5 text-[#402D7F]" />
+                  ) : group === 'EEAT' ? (
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#39B982]" />
                   ) : (
                     <Sparkles className="w-3.5 h-3.5 text-[#402D7F]" />
                   )}
@@ -335,6 +396,8 @@ export const ArticleSeoModal: React.FC<ArticleSeoModalProps> = ({
                     ? 'เกณฑ์ SEO (แบบ Rank Math)'
                     : group === 'AEO'
                     ? 'เกณฑ์ AEO (Google AI Overview / ChatGPT)'
+                    : group === 'EEAT'
+                    ? 'เกณฑ์ E-E-A-T & กู้ Traffic (Core Update)'
                     : 'ความอ่านง่าย (Readability)'}
                 </h4>
                 <div className="space-y-1.5">
@@ -357,6 +420,52 @@ export const ArticleSeoModal: React.FC<ArticleSeoModalProps> = ({
               </div>
             );
           })}
+
+          {/* Internal Link Suggester */}
+          {suggestedInternalLinks.length > 0 && (
+            <div className="p-3.5 rounded-[12px] border border-[#ECE9F3] bg-white space-y-2">
+              <h4 className="text-[12.5px] font-bold text-[#312166] flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-[#402D7F]" /> แนะนำ Internal Link ในเว็บเดียวกัน
+              </h4>
+              <div className="space-y-1.5">
+                {suggestedInternalLinks.map(({ sib, url }) => (
+                  <div
+                    key={sib.id}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#FAF8FE] border border-[#ECE9F3] text-[11.5px]"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#28243A] truncate">{sib.topic}</p>
+                      <p className="text-[10.5px] text-[#706C84] truncate">{sib.targetKeyword || url}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleInsertInternalLink(sib.topic, url)}
+                      className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-white border border-[#E4DFF2] text-[11px] font-semibold text-[#402D7F] hover:bg-[#F2EDFC] cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3 h-3" /> แทรก
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 1-Click Schema JSON-LD Generator */}
+          <div className="p-3.5 rounded-[12px] border border-[#ECE9F3] bg-[#FAF8FE] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-[12.5px] font-bold text-[#312166] flex items-center gap-1.5">
+                <Code2 className="w-3.5 h-3.5 text-[#402D7F]" />
+                Schema JSON-LD ({schemaBundle.faqCount > 0 ? `Article + FAQ ${schemaBundle.faqCount} ข้อ` : 'Article'})
+              </h4>
+              <Button size="sm" variant="secondary" onClick={handleCopySchema}>
+                {schemaCopied ? <Check className="w-3.5 h-3.5 text-[#238E60]" /> : <Copy className="w-3.5 h-3.5" />}
+                {schemaCopied ? 'คัดลอกโค้ดแล้ว' : 'คัดลอก Schema'}
+              </Button>
+            </div>
+            <p className="text-[11px] text-[#5E5A72]">
+              ก๊อปปี้ไปวางในช่อง Custom HTML / Rank Math Schema ของเว็บลูกค้า เพื่อดันติด AI Overview &amp; Rich Snippet
+            </p>
+          </div>
         </div>
       </div>
 

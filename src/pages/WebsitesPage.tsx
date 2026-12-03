@@ -37,6 +37,7 @@ import {
 } from '@/components/ui';
 import { cn, daysUntil, formatCurrency, formatDate, thLabel } from '@/lib/utils';
 import type { Website, WebsiteDailyCheckStatus, WebsiteHealth } from '@/types/agency';
+import { LiveUrlAuditModal } from '@/components/LiveUrlAuditModal';
 
 const THAI_MONTHS_SHORT = [
   'ม.ค.',
@@ -151,6 +152,7 @@ export const WebsitesPage: React.FC = () => {
   const [drawerSiteId, setDrawerSiteId] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState('monitor');
   const [editingMeta, setEditingMeta] = useState(false);
+  const [auditUrl, setAuditUrl] = useState<string | null>(null);
 
   // Quick edit form inside drawer
   const [editDetails, setEditDetails] = useState('');
@@ -880,9 +882,14 @@ export const WebsitesPage: React.FC = () => {
                   <option value="Offline">สถานะ: ออฟไลน์</option>
                 </Select>
               </div>
-              <Button size="sm" variant="secondary" onClick={() => runHealthPing(drawerSite)}>
-                <RefreshCw className="w-3.5 h-3.5" /> ตรวจสอบสถานะตอนนี้
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={() => setAuditUrl(drawerSite.url)}>
+                  <Search className="w-3.5 h-3.5" /> สแกน SEO/AEO
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => runHealthPing(drawerSite)}>
+                  <RefreshCw className="w-3.5 h-3.5" /> ตรวจสอบสถานะตอนนี้
+                </Button>
+              </div>
             </div>
 
             <Tabs
@@ -1273,6 +1280,12 @@ export const WebsitesPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <LiveUrlAuditModal
+        open={Boolean(auditUrl)}
+        initialUrl={auditUrl ?? ''}
+        onClose={() => setAuditUrl(null)}
+      />
     </div>
   );
 };
