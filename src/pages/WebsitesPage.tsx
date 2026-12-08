@@ -38,6 +38,7 @@ import {
 import { cn, daysUntil, formatCurrency, formatDate, thLabel } from '@/lib/utils';
 import type { Website, WebsiteDailyCheckStatus, WebsiteHealth } from '@/types/agency';
 import { LiveUrlAuditModal } from '@/components/LiveUrlAuditModal';
+import { BrandAvatar } from '@/components/BrandAvatar';
 
 const THAI_MONTHS_SHORT = [
   'ม.ค.',
@@ -648,36 +649,39 @@ export const WebsitesPage: React.FC = () => {
                         </td>
                         <td className="sticky left-10 z-10 bg-white group-hover:bg-[#FAF8FE] px-3 py-2.5 border-r border-[#E5DFF5]">
                           <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setDrawerSiteId(site.id)}
-                                  className="text-left font-semibold text-[#312166] hover:text-[#402D7F] hover:underline truncate block max-w-[165px] cursor-pointer"
-                                  title="คลิกเพื่อดู Host, วันหมดอายุ และรายละเอียดทั้งหมด"
-                                >
-                                  {site.domain.domainName || site.name}
-                                </button>
-                                {minExpDays <= 30 && (
-                                  <span
-                                    title={`ใกล้หมดอายุใน ${minExpDays} วัน (คลิกเพื่อดูรายละเอียด)`}
-                                    className={cn(
-                                      'px-1.5 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 leading-none',
-                                      minExpDays <= 7
-                                        ? 'bg-[#E87586]/18 text-[#C94B5F]'
-                                        : minExpDays <= 15
-                                        ? 'bg-[#E9AC50]/20 text-[#B57B1F]'
-                                        : 'bg-[#6D9CEB]/18 text-[#3A6EC4]'
-                                    )}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <BrandAvatar client={client} fallbackName={site.name} size="xs" />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDrawerSiteId(site.id)}
+                                    className="text-left font-semibold text-[#312166] hover:text-[#402D7F] hover:underline truncate block max-w-[155px] cursor-pointer"
+                                    title="คลิกเพื่อดู Host, วันหมดอายุ และรายละเอียดทั้งหมด"
                                   >
-                                    {minExpDays < 0 ? 'หมดอายุ' : `${minExpDays}ว.`}
-                                  </span>
-                                )}
+                                    {site.domain.domainName || site.name}
+                                  </button>
+                                  {minExpDays <= 30 && (
+                                    <span
+                                      title={`ใกล้หมดอายุใน ${minExpDays} วัน (คลิกเพื่อดูรายละเอียด)`}
+                                      className={cn(
+                                        'px-1.5 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 leading-none',
+                                        minExpDays <= 7
+                                          ? 'bg-[#E87586]/18 text-[#C94B5F]'
+                                          : minExpDays <= 15
+                                          ? 'bg-[#E9AC50]/20 text-[#B57B1F]'
+                                          : 'bg-[#6D9CEB]/18 text-[#3A6EC4]'
+                                      )}
+                                    >
+                                      {minExpDays < 0 ? 'หมดอายุ' : `${minExpDays}ว.`}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[10.5px] text-[#706C84] truncate block max-w-[170px]">
+                                  {client?.brandName ? `${client.brandName} · ` : ''}
+                                  {site.name}
+                                </span>
                               </div>
-                              <span className="text-[10.5px] text-[#706C84] truncate block max-w-[185px]">
-                                {client?.brandName ? `${client.brandName} · ` : ''}
-                                {site.name}
-                              </span>
                             </div>
                             <a
                               href={site.url}

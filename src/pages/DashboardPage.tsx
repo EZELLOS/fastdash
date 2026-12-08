@@ -31,6 +31,7 @@ import {
 import { PieChart, Pie, Cell } from 'recharts';
 import { useAgency } from '@/store/AgencyContext';
 import { Badge, Button, Card, ProgressBar, Select, StatCard, statusTone } from '@/components/ui';
+import { BrandAvatar } from '@/components/BrandAvatar';
 import { cn, daysUntil, formatCurrency, formatDate, thLabel } from '@/lib/utils';
 import {
   WORKSPACE_PRESETS,
@@ -545,8 +546,11 @@ export const DashboardPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-bold text-[#28243A] truncate">{client?.brandName ?? site.name}</p>
-                      <p className="text-[11px] text-[#5E5A72] truncate">{site.domain.domainName}</p>
+                      <div className="flex items-center gap-1.5">
+                        <BrandAvatar client={client} fallbackName={site.name} size="xs" />
+                        <p className="text-[13px] font-bold text-[#28243A] truncate">{client?.brandName ?? site.name}</p>
+                      </div>
+                      <p className="text-[11px] text-[#5E5A72] truncate mt-0.5">{site.domain.domainName}</p>
                       <p className="text-[11px] text-[#402D7F] font-semibold mt-0.5">
                         {items.length}/{target} เรื่อง · เผยแพร่ {items.filter((i) => i.status === 'Published').length}
                       </p>
@@ -836,12 +840,7 @@ export const DashboardPage: React.FC = () => {
                     className="p-2.5 rounded-[11px] border border-[#ECE9F3] hover:border-[#402D7F] bg-white flex items-center justify-between gap-2 cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-7 h-7 rounded-lg text-white text-[11px] font-bold flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: c.logoColor }}
-                      >
-                        {c.brandName.slice(0, 2).toUpperCase()}
-                      </span>
+                      <BrandAvatar client={c} size="sm" />
                       <span className="text-[12.5px] font-semibold text-[#28243A] truncate">{c.brandName}</span>
                     </div>
                     <button

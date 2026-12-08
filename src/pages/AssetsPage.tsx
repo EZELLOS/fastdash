@@ -12,6 +12,7 @@ import {
   Palette,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
+import { BrandAvatar } from '@/components/BrandAvatar';
 import {
   Badge,
   Button,
@@ -396,9 +397,7 @@ export const AssetsPage: React.FC = () => {
             <Card key={c.id} className="p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div style={{ backgroundColor: c.logoColor }} className="h-9 w-9 rounded-xl text-white font-bold flex items-center justify-center text-xs">
-                    {c.brandName.slice(0, 2).toUpperCase()}
-                  </div>
+                  <BrandAvatar client={c} size="md" />
                   <div>
                     <h3 className="text-[15px] font-semibold text-[#28243A]">{c.brandName}</h3>
                     <p className="text-[11.5px] text-[#5E5A72]">{c.brandGuideline.thaiFont} / {c.brandGuideline.englishFont}</p>

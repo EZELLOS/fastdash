@@ -33,6 +33,7 @@ import {
   Textarea,
 } from '@/components/ui';
 import { generateId } from '@/lib/utils';
+import { BrandAvatar } from '@/components/BrandAvatar';
 import {
   decryptVaultData,
   fetchEncryptedVault,
@@ -187,7 +188,10 @@ export const CredentialsPage: React.FC = () => {
   }, [items, isAdmin, canAccessClient, categoryTab, clientFilter, search, db.clients]);
 
   const groupedByClient = useMemo(() => {
-    const groups = new Map<string, { id: string; label: string; color: string; items: CredentialItem[] }>();
+    const groups = new Map<
+      string,
+      { id: string; label: string; color: string; client?: (typeof db.clients)[number] | null; items: CredentialItem[] }
+    >();
     for (const item of visibleItems) {
       const isInternal = !item.clientId || item.clientId === 'internal';
       const client = !isInternal ? db.clients.find((c) => c.id === item.clientId) : null;
@@ -200,6 +204,7 @@ export const CredentialsPage: React.FC = () => {
           id: key,
           label: client ? client.brandName : 'บัญชีกลางของออฟฟิศ',
           color: client ? client.logoColor : '#402D7F',
+          client,
           items: [item],
         });
       }
@@ -543,12 +548,12 @@ export const CredentialsPage: React.FC = () => {
                   >
                     <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EFEBF8]">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="w-7 h-7 rounded-lg text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0 shadow-xs"
-                          style={{ backgroundColor: group.color }}
-                        >
-                          {group.label.slice(0, 2).toUpperCase()}
-                        </span>
+                        <BrandAvatar
+                          client={group.client}
+                          fallbackName={group.label}
+                          fallbackColor={group.color}
+                          size="sm"
+                        />
                         <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{group.label}</h3>
                       </div>
                       <Badge tone="purple">{group.items.length} บัญชี</Badge>

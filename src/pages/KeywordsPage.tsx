@@ -29,6 +29,7 @@ import {
   Tabs,
 } from '@/components/ui';
 import { cn, generateId } from '@/lib/utils';
+import { BrandAvatar } from '@/components/BrandAvatar';
 import {
   calculateQuickWinScore,
   classifyKeywordIntent,
@@ -316,6 +317,13 @@ export const KeywordsPage: React.FC = () => {
         />
 
         <div className="flex items-center gap-2">
+          {activeWebsite && (
+            <BrandAvatar
+              client={db.clients.find((c) => c.id === activeWebsite.clientId)}
+              fallbackName={activeWebsite.name}
+              size="sm"
+            />
+          )}
           <span className="text-[12px] font-semibold text-[#5E5A72] whitespace-nowrap">แบรนด์เป้าหมาย:</span>
           <Select
             value={selectedWebsiteId}
