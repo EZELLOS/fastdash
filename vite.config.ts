@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import { runLiveSeoAudit } from './api/seo-audit';
+import { runLiveKeywordIdeas } from './api/keyword-ideas';
 
 function localApiPlugin(): Plugin {
   return {
@@ -27,6 +28,30 @@ function localApiPlugin(): Plugin {
             JSON.stringify({
               ok: false,
               error: err instanceof Error ? err.message : 'ไม่สามารถสแกน URL ได้',
+            })
+          );
+        }
+      });
+
+      server.middlewares.use('/api/keyword-ideas', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        try {
+          const parsed = new URL(req.url || '/', 'http://localhost');
+          const seed = parsed.searchParams.get('seed') ?? '';
+          if (!seed.trim()) {
+            res.statusCode = 400;
+            res.end(JSON.stringify({ ok: false, error: 'กรุณาระบุพารามิเตอร์ seed' }));
+            return;
+          }
+          const data = await runLiveKeywordIdeas(seed);
+          res.statusCode = 200;
+          res.end(JSON.stringify({ ok: true, data }));
+        } catch (err) {
+          res.statusCode = 400;
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: err instanceof Error ? err.message : 'ไม่สามารถดึงไอเดียคีย์เวิร์ดได้',
             })
           );
         }

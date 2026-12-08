@@ -9,6 +9,7 @@ import { ClientsPage } from '@/pages/ClientsPage';
 import { ClientDetailPage } from '@/pages/ClientDetailPage';
 import { CreativePage } from '@/pages/CreativePage';
 import { ContentPage } from '@/pages/ContentPage';
+import { KeywordsPage } from '@/pages/KeywordsPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
 import { WebsitesPage } from '@/pages/WebsitesPage';
 import { AssetsPage } from '@/pages/AssetsPage';
@@ -118,6 +119,7 @@ export const App: React.FC = () => {
                     <Route path="/timeline/:clientId" element={<TimelinePage />} />
                     <Route path="/content" element={<ContentPage />} />
                     <Route path="/content/:websiteId" element={<ContentPage />} />
+                    <Route path="/keywords" element={<KeywordsPage />} />
                     <Route path="/projects" element={<ProjectsPage />} />
                     <Route path="/websites" element={<WebsitesPage />} />
                     <Route path="/assets" element={<AssetsPage />} />

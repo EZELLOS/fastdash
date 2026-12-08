@@ -34,6 +34,7 @@ import {
   LogOut,
   BookOpen,
   FlaskConical,
+  Sparkles,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import { Avatar, Badge, Button, Modal, ToastContainer } from '@/components/ui';
@@ -57,6 +58,7 @@ const NAV_GROUPS = [
     label: 'พื้นที่จัดการเว็บไซต์และคอนเทนต์',
     items: [
       { to: '/content', label: 'บทความ AEO / SEO', icon: CalendarDays },
+      { to: '/keywords', label: 'ช่วยคิดคีย์เวิร์ด', icon: Sparkles },
       { to: '/websites', label: 'จัดการเว็บไซต์', icon: Globe },
       { to: '/assets', label: 'คลังไฟล์และเครื่องมือ', icon: HardDrive },
     ],
@@ -95,6 +97,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/creative': 'กราฟิกและครีเอทีฟ (Beta)',
   '/timeline': 'แพลน Timeline รายเดือน',
   '/content': 'บทความ AEO / SEO',
+  '/keywords': 'ช่วยคิดคีย์เวิร์ด',
   '/projects': 'โปรเจกต์และงาน',
   '/websites': 'จัดการเว็บไซต์',
   '/assets': 'คลังไฟล์และเครื่องมือ',
