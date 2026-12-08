@@ -16,6 +16,8 @@ import {
   Mail,
   ShieldCheck,
   Lock,
+  Star,
+  Layers,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -51,10 +53,12 @@ interface CredentialItem {
   password: string;
   note: string;
   adminOnly?: boolean;
+  isPinned?: boolean;
   updatedAt: string;
 }
 
 const STORAGE_KEY = 'fastdash_credentials_v1';
+const REQUIRE_VAULT_PIN = false; // Toggle to true when ready to enforce Master PIN lock screen
 
 const CATEGORY_META: Record<
   CredentialCategory,
@@ -131,8 +135,10 @@ export const CredentialsPage: React.FC = () => {
   const { db, canSeeAllClients, canAccessClient, pushToast } = useAgency();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [items, setItems] = useState<CredentialItem[]>([]);
-  const [vaultStatus, setVaultStatus] = useState<'loading' | 'setup' | 'locked' | 'unlocked'>('loading');
+  const [items, setItems] = useState<CredentialItem[]>(() => (REQUIRE_VAULT_PIN ? [] : loadCredentials()));
+  const [vaultStatus, setVaultStatus] = useState<'loading' | 'setup' | 'locked' | 'unlocked'>(
+    REQUIRE_VAULT_PIN ? 'loading' : 'unlocked'
+  );
   const [vaultPayload, setVaultPayload] = useState<EncryptedVaultPayload | null>(null);
   const [masterPin, setMasterPin] = useState<string>(''); // kept in memory ONLY while unlocked
   const [pinInput, setPinInput] = useState('');
@@ -142,11 +148,13 @@ export const CredentialsPage: React.FC = () => {
 
   const [categoryTab, setCategoryTab] = useState<'All' | CredentialCategory>('All');
   const [clientFilter, setClientFilter] = useState<string>('All');
+  const [groupByClient, setGroupByClient] = useState<boolean>(true);
   const [search, setSearch] = useState('');
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
 
-  // Load encrypted vault on mount
+  // Load encrypted vault on mount (only when REQUIRE_VAULT_PIN is enabled)
   useEffect(() => {
+    if (!REQUIRE_VAULT_PIN) return;
     let active = true;
     (async () => {
       const res = await fetchEncryptedVault();
@@ -163,9 +171,9 @@ export const CredentialsPage: React.FC = () => {
     };
   }, []);
 
-  // Auto-lock vault after 15 minutes for security
+  // Auto-lock vault after 15 minutes when PIN mode is enabled
   useEffect(() => {
-    if (vaultStatus !== 'unlocked') return;
+    if (!REQUIRE_VAULT_PIN || vaultStatus !== 'unlocked') return;
     const timer = setTimeout(() => {
       setMasterPin('');
       setItems([]);
@@ -295,35 +303,68 @@ export const CredentialsPage: React.FC = () => {
   };
 
   const visibleItems = useMemo(() => {
-    return items.filter((item) => {
-      if (item.adminOnly && !isAdmin) return false;
-      if (item.clientId && item.clientId !== 'internal' && !canAccessClient(item.clientId)) {
-        return false;
-      }
-      if (categoryTab !== 'All' && item.category !== categoryTab) return false;
-      if (clientFilter !== 'All') {
-        if (clientFilter === 'internal') {
-          if (item.clientId && item.clientId !== 'internal') return false;
-        } else if (item.clientId !== clientFilter) {
+    return items
+      .filter((item) => {
+        if (item.adminOnly && !isAdmin) return false;
+        if (item.clientId && item.clientId !== 'internal' && !canAccessClient(item.clientId)) {
           return false;
         }
-      }
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const clientName =
-          db.clients.find((c) => c.id === item.clientId)?.brandName.toLowerCase() ?? '';
-        if (
-          !item.title.toLowerCase().includes(q) &&
-          !item.username.toLowerCase().includes(q) &&
-          !item.note.toLowerCase().includes(q) &&
-          !clientName.includes(q)
-        ) {
-          return false;
+        if (categoryTab !== 'All' && item.category !== categoryTab) return false;
+        if (clientFilter !== 'All') {
+          if (clientFilter === 'internal') {
+            if (item.clientId && item.clientId !== 'internal') return false;
+          } else if (item.clientId !== clientFilter) {
+            return false;
+          }
         }
-      }
-      return true;
-    });
+        if (search.trim()) {
+          const q = search.toLowerCase();
+          const clientName =
+            db.clients.find((c) => c.id === item.clientId)?.brandName.toLowerCase() ?? '';
+          if (
+            !item.title.toLowerCase().includes(q) &&
+            !item.username.toLowerCase().includes(q) &&
+            !item.note.toLowerCase().includes(q) &&
+            !clientName.includes(q)
+          ) {
+            return false;
+          }
+        }
+        return true;
+      })
+      .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
   }, [items, isAdmin, canAccessClient, categoryTab, clientFilter, search, db.clients]);
+
+  const groupedByClient = useMemo(() => {
+    const groups = new Map<string, { id: string; label: string; color: string; items: CredentialItem[] }>();
+    for (const item of visibleItems) {
+      const isInternal = !item.clientId || item.clientId === 'internal';
+      const client = !isInternal ? db.clients.find((c) => c.id === item.clientId) : null;
+      const key = client ? client.id : 'internal';
+      const existing = groups.get(key);
+      if (existing) {
+        existing.items.push(item);
+      } else {
+        groups.set(key, {
+          id: key,
+          label: client ? client.brandName : 'บัญชีกลางของออฟฟิศ',
+          color: client ? client.logoColor : '#402D7F',
+          items: [item],
+        });
+      }
+    }
+    return Array.from(groups.values()).sort((a, b) => {
+      if (a.id === 'internal') return -1;
+      if (b.id === 'internal') return 1;
+      return a.label.localeCompare(b.label, 'th');
+    });
+  }, [visibleItems, db.clients]);
+
+  const togglePin = (item: CredentialItem) => {
+    const nextPinned = !item.isPinned;
+    persist(items.map((x) => (x.id === item.id ? { ...x, isPinned: nextPinned } : x)));
+    pushToast(nextPinned ? 'ปักหมุดไว้บนสุดแล้ว' : 'ยกเลิกปักหมุดแล้ว', item.title, 'info');
+  };
 
   const counts = useMemo(() => {
     const base = items.filter((item) => {
@@ -514,13 +555,15 @@ export const CredentialsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="บัญชีและรหัสผ่าน (เข้ารหัส AES-256)"
-        description="รหัสผ่านทั้งหมดถูกเข้ารหัสด้วย AES-256-GCM ก่อนบันทึกลงฐานข้อมูล — ปลอดภัยแม้ถูกดักข้อมูล"
+        title="บัญชีและรหัสผ่าน"
+        description="ศูนย์รวมบัญชีล็อกอินสำหรับเว็บไซต์ที่ดูแล อีเมลบริษัท โปรแกรม และ Subscription ของออฟฟิศและลูกค้า"
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleLockVault}>
-              <Lock className="w-4 h-4" /> ล็อกตู้นิรภัย
-            </Button>
+            {REQUIRE_VAULT_PIN && (
+              <Button variant="outline" onClick={handleLockVault}>
+                <Lock className="w-4 h-4" /> ล็อกตู้นิรภัย
+              </Button>
+            )}
             <Button onClick={openCreateModal}>
               <Plus className="w-4 h-4" /> เพิ่มบัญชีรหัสผ่าน
             </Button>
@@ -543,7 +586,7 @@ export const CredentialsPage: React.FC = () => {
             ]}
           />
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <div className="relative w-full sm:w-60">
+            <div className="relative w-full sm:w-56">
               <Search className="w-3.5 h-3.5 text-[#706C84] absolute left-3 top-2.5" />
               <Input
                 value={search}
@@ -555,7 +598,7 @@ export const CredentialsPage: React.FC = () => {
             <Select
               value={clientFilter}
               onChange={(e) => setClientFilter(e.target.value)}
-              className="w-full sm:w-48"
+              className="w-full sm:w-44"
             >
               <option value="All">ทุกแบรนด์และออฟฟิศ</option>
               <option value="internal">บัญชีกลางของออฟฟิศ</option>
@@ -565,13 +608,21 @@ export const CredentialsPage: React.FC = () => {
                 </option>
               ))}
             </Select>
+            <Button
+              size="sm"
+              variant={groupByClient ? 'primary' : 'outline'}
+              onClick={() => setGroupByClient((v) => !v)}
+              title="สลับจัดกลุ่มตามชื่อลูกค้า"
+            >
+              <Layers className="w-3.5 h-3.5" /> จัดกลุ่มตามลูกค้า
+            </Button>
           </div>
         </div>
       </Card>
 
-      {/* Credentials List */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {visibleItems.map((item) => {
+      {/* Credentials List (Grouped by Client OR Flat Grid, Pinned items always on top) */}
+      {(() => {
+        const renderCredentialCard = (item: CredentialItem) => {
           const meta = CATEGORY_META[item.category];
           const Icon = meta.icon;
           const client =
@@ -583,7 +634,9 @@ export const CredentialsPage: React.FC = () => {
           return (
             <Card
               key={item.id}
-              className="p-4 hover:border-[#C7B7F5] transition-all flex flex-col justify-between gap-3.5"
+              className={`p-4 hover:border-[#C7B7F5] transition-all flex flex-col justify-between gap-3.5 ${
+                item.isPinned ? 'border-[#E9AC50]/55 bg-[#FFFDF8]' : ''
+              }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
@@ -614,6 +667,18 @@ export const CredentialsPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => togglePin(item)}
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                      item.isPinned
+                        ? 'text-[#E9AC50] bg-[#E9AC50]/14 hover:bg-[#E9AC50]/24'
+                        : 'text-[#8B86A0] hover:text-[#E9AC50] hover:bg-[#FAF8FE]'
+                    }`}
+                    title={item.isPinned ? 'ยกเลิกปักหมุด' : 'ปักหมุดไว้บนสุด'}
+                  >
+                    <Star className={`w-4 h-4 ${item.isPinned ? 'fill-[#E9AC50]' : ''}`} />
+                  </button>
                   {item.loginUrl && (
                     <a
                       href={item.loginUrl}
@@ -690,8 +755,40 @@ export const CredentialsPage: React.FC = () => {
               )}
             </Card>
           );
-        })}
-      </div>
+        };
+
+        if (groupByClient) {
+          return (
+            <div className="space-y-5">
+              {groupedByClient.map((group) => (
+                <div key={group.id} className="space-y-2.5">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-6 h-6 rounded-lg text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: group.color }}
+                      >
+                        {group.label.slice(0, 2).toUpperCase()}
+                      </span>
+                      <h3 className="text-[14.5px] font-bold text-[#28243A]">{group.label}</h3>
+                    </div>
+                    <Badge tone="purple">{group.items.length} บัญชี</Badge>
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {group.items.map(renderCredentialCard)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        }
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {visibleItems.map(renderCredentialCard)}
+          </div>
+        );
+      })()}
 
       {visibleItems.length === 0 && (
         <Card className="p-10 text-center space-y-2">

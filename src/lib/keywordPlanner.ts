@@ -4,8 +4,8 @@ export interface SavedKeywordIdea {
   id: string;
   websiteId: string;
   keyword: string;
-  volume: number;
-  kd: number; // 0..100
+  volume: number | null;
+  kd: number | null; // 0..100
   intent: KeywordIntentType;
   cluster?: string;
   status: 'Saved' | 'SentToContent';
@@ -25,10 +25,13 @@ export function classifyKeywordIntent(kw: string): KeywordIntentType {
 
 export function calculateQuickWinScore(input: {
   keyword: string;
-  volume: number;
-  kd: number;
+  volume: number | null;
+  kd: number | null;
   intent: KeywordIntentType;
-}): { score: number; tier: 'quick_win' | 'good' | 'later'; label: string } {
+}): { score: number | null; tier: 'quick_win' | 'good' | 'later' | 'pending'; label: string } {
+  if (input.volume === null || input.kd === null) {
+    return { score: null, tier: 'pending', label: 'รอกรอก Vol/KD' };
+  }
   const vol = Math.max(0, Number(input.volume) || 0);
   const kd = Math.min(100, Math.max(0, Number(input.kd) || 0));
 

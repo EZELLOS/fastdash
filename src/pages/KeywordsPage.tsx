@@ -161,8 +161,8 @@ export const KeywordsPage: React.FC = () => {
       id: generateId('kw'),
       websiteId: siteId,
       keyword: kw.trim(),
-      volume: 300,
-      kd: 20,
+      volume: null,
+      kd: null,
       intent: intent ?? classifyKeywordIntent(kw),
       status: 'Saved',
       createdAt: new Date().toISOString().slice(0, 10),
@@ -234,8 +234,10 @@ export const KeywordsPage: React.FC = () => {
       const parts = line.split('\t').map((p) => p.trim());
       const kw = parts[0];
       if (!kw) continue;
-      const volume = Number((parts[1] ?? '').replace(/,/g, '')) || 0;
-      const kd = Math.min(100, Math.max(0, Number(parts[2] ?? 20) || 20));
+      const rawVol = (parts[1] ?? '').replace(/,/g, '').trim();
+      const rawKd = (parts[2] ?? '').trim();
+      const volume = rawVol !== '' && !Number.isNaN(Number(rawVol)) ? Math.max(0, Number(rawVol)) : null;
+      const kd = rawKd !== '' && !Number.isNaN(Number(rawKd)) ? Math.min(100, Math.max(0, Number(rawKd))) : null;
       added.push({
         id: generateId('kw'),
         websiteId: siteId,
@@ -275,7 +277,7 @@ export const KeywordsPage: React.FC = () => {
           intent: item.intent,
         }),
       }))
-      .sort((a, b) => b.scoring.score - a.scoring.score);
+      .sort((a, b) => (b.scoring.score ?? -1) - (a.scoring.score ?? -1));
   }, [bank, activeWebsite]);
 
   const titleIdeas = useMemo(
@@ -537,9 +539,11 @@ export const KeywordsPage: React.FC = () => {
                           <Input
                             type="number"
                             min={0}
-                            value={item.volume}
+                            value={item.volume ?? ''}
+                            placeholder="ใส่ Vol"
                             onChange={(e) => {
-                              const val = Math.max(0, Number(e.target.value) || 0);
+                              const raw = e.target.value.trim();
+                              const val = raw === '' ? null : Math.max(0, Number(raw) || 0);
                               setBank((prev) => prev.map((b) => (b.id === item.id ? { ...b, volume: val } : b)));
                             }}
                             className="h-8 text-center text-[12px]"
@@ -550,9 +554,11 @@ export const KeywordsPage: React.FC = () => {
                             type="number"
                             min={0}
                             max={100}
-                            value={item.kd}
+                            value={item.kd ?? ''}
+                            placeholder="ใส่ KD"
                             onChange={(e) => {
-                              const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                              const raw = e.target.value.trim();
+                              const val = raw === '' ? null : Math.min(100, Math.max(0, Number(raw) || 0));
                               setBank((prev) => prev.map((b) => (b.id === item.id ? { ...b, kd: val } : b)));
                             }}
                             className="h-8 text-center text-[12px]"
@@ -569,10 +575,11 @@ export const KeywordsPage: React.FC = () => {
                               'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold',
                               item.scoring.tier === 'quick_win' && 'bg-[#39B982]/16 text-[#238E60]',
                               item.scoring.tier === 'good' && 'bg-[#402D7F]/12 text-[#402D7F]',
-                              item.scoring.tier === 'later' && 'bg-[#F3F0FA] text-[#706C84]'
+                              item.scoring.tier === 'later' && 'bg-[#F3F0FA] text-[#706C84]',
+                              item.scoring.tier === 'pending' && 'bg-[#FAF8FE] text-[#8B86A0] border border-dashed border-[#DCD4F0] font-medium'
                             )}
                           >
-                            {item.scoring.label} ({item.scoring.score})
+                            {item.scoring.score !== null ? `${item.scoring.label} (${item.scoring.score})` : item.scoring.label}
                           </span>
                         </td>
                         <td className="px-4 py-2 text-right whitespace-nowrap">
