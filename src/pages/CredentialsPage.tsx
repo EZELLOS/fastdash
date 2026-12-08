@@ -531,26 +531,40 @@ export const CredentialsPage: React.FC = () => {
 
         if (groupByClient) {
           return (
-            <div className="space-y-5">
-              {groupedByClient.map((group) => (
-                <div key={group.id} className="space-y-2.5">
-                  <div className="flex items-center justify-between px-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-6 h-6 rounded-lg text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: group.color }}
-                      >
-                        {group.label.slice(0, 2).toUpperCase()}
-                      </span>
-                      <h3 className="text-[14.5px] font-bold text-[#28243A]">{group.label}</h3>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+              {groupedByClient.map((group) => {
+                const isWideGroup = group.items.length >= 3;
+                return (
+                  <div
+                    key={group.id}
+                    className={`rounded-[16px] bg-white/65 border border-[#E7E1F5] p-3.5 sm:p-4 space-y-3 ${
+                      isWideGroup ? 'xl:col-span-2' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EFEBF8]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-7 h-7 rounded-lg text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0 shadow-xs"
+                          style={{ backgroundColor: group.color }}
+                        >
+                          {group.label.slice(0, 2).toUpperCase()}
+                        </span>
+                        <h3 className="text-[14.5px] font-bold text-[#28243A] truncate">{group.label}</h3>
+                      </div>
+                      <Badge tone="purple">{group.items.length} บัญชี</Badge>
                     </div>
-                    <Badge tone="purple">{group.items.length} บัญชี</Badge>
+                    <div
+                      className={
+                        isWideGroup
+                          ? 'grid grid-cols-1 lg:grid-cols-2 gap-3.5'
+                          : 'space-y-3.5'
+                      }
+                    >
+                      {group.items.map(renderCredentialCard)}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {group.items.map(renderCredentialCard)}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           );
         }
