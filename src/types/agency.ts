@@ -687,3 +687,19 @@ export interface SystemSettings {
   leaveCategories: string[];
   websiteStatusMonths?: string[];
 }
+
+export type CredentialCategory = 'Website' | 'CompanyEmail' | 'Software' | 'Subscription';
+
+export interface CredentialItem {
+  id: string;
+  title: string;
+  category: CredentialCategory;
+  clientId?: string; // undefined or 'internal' = บัญชีกลางออฟฟิศ
+  loginUrl: string;
+  username: string;
+  password: string;
+  note: string;
+  adminOnly?: boolean;
+  isPinned?: boolean;
+  updatedAt: string;
+}

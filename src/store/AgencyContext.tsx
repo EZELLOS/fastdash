@@ -25,6 +25,7 @@ import type {
   AutomationRule,
   Client,
   ContentItem,
+  CredentialItem,
   Employee,
   LeaveRequest,
   Meeting,
@@ -119,6 +120,9 @@ interface AgencyContextValue {
   updateSubscription: (id: string, patch: Partial<Subscription>) => void;
   deleteSubscription: (id: string) => void;
 
+  // Credentials (Synced to Supabase Real-time)
+  setCredentials: (items: CredentialItem[]) => void;
+
   // Notifications & Settings
   visibleNotifications: AppNotification[];
   triggerNotification: (
@@ -206,6 +210,18 @@ function loadInitialDb(): AgencyDatabase {
         if (!Array.isArray(parsed.automationRules)) parsed.automationRules = initialSeedData.automationRules;
         if (!Array.isArray(parsed.automationLogs)) parsed.automationLogs = initialSeedData.automationLogs;
         if (!Array.isArray(parsed.timeEntries)) parsed.timeEntries = initialSeedData.timeEntries;
+        if (!Array.isArray(parsed.credentials)) {
+          // Non-destructive migration from legacy localStorage credentials if present
+          try {
+            const legacyRaw = localStorage.getItem('fastdash_credentials_v1');
+            const legacyParsed = legacyRaw ? (JSON.parse(legacyRaw) as CredentialItem[]) : null;
+            parsed.credentials = Array.isArray(legacyParsed) && legacyParsed.length > 0
+              ? legacyParsed
+              : initialSeedData.credentials ?? [];
+          } catch {
+            parsed.credentials = initialSeedData.credentials ?? [];
+          }
+        }
         const savedUserId = localStorage.getItem(LOCAL_USER_KEY);
         if (savedUserId && parsed.employees.some((e) => e.id === savedUserId)) {
           parsed.currentUserId = savedUserId;
@@ -1873,6 +1889,13 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     pushToast('ลบบันทึกเวลาแล้ว', undefined, 'warning');
   };
 
+  const setCredentials = useCallback((items: CredentialItem[]) => {
+    setDb((prev) => ({
+      ...prev,
+      credentials: items,
+    }));
+  }, []);
+
   return (
     <AgencyContext.Provider
       value={{
@@ -1924,6 +1947,7 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         addSubscription,
         updateSubscription,
         deleteSubscription,
+        setCredentials,
         visibleNotifications,
         triggerNotification,
         markNotificationRead,

@@ -8,6 +8,7 @@ import type {
   AutomationRule,
   Client,
   ContentItem,
+  CredentialItem,
   Employee,
   LeaveRequest,
   Meeting,
@@ -37,6 +38,7 @@ export interface AgencyDatabase {
   licenses: ResourceLicense[];
   meetings: Meeting[];
   subscriptions: Subscription[];
+  credentials?: CredentialItem[];
   notifications: AppNotification[];
   notificationPreferences: NotificationPreference[];
   activityLogs: ActivityLog[];
@@ -1635,4 +1637,42 @@ export const initialSeedData: AgencyDatabase = {
     workCategories: ['Graphic Design', 'Video Production', 'Website Development', 'SEO', 'AEO', 'Digital Marketing'],
     leaveCategories: ['Sick Leave', 'Personal Leave', 'Vacation'],
   },
+  credentials: [
+    {
+      id: 'cred-1',
+      title: 'WordPress Admin — เว็บไซต์ลูกค้า',
+      category: 'Website',
+      clientId: 'cli-1',
+      loginUrl: 'https://example.com/wp-admin',
+      username: 'admin@fastclick.co.th',
+      password: 'FC#Web2026!Secure',
+      note: 'บัญชีผู้ดูแลหลักสำหรับอัปเดตปลั๊กอินและบทความ',
+      adminOnly: false,
+      updatedAt: '2026-11-28',
+    },
+    {
+      id: 'cred-2',
+      title: 'Adobe Creative Cloud (ทีมกราฟิก)',
+      category: 'Software',
+      clientId: 'internal',
+      loginUrl: 'https://account.adobe.com',
+      username: 'design@fastclick.co.th',
+      password: 'Adobe@Fast2026',
+      note: 'ใช้ได้ 2 เครื่องพร้อมกัน (Photoshop / Illustrator / Premiere)',
+      adminOnly: false,
+      updatedAt: '2026-11-28',
+    },
+    {
+      id: 'cred-3',
+      title: 'Canva Pro / Teams ออฟฟิศ',
+      category: 'Subscription',
+      clientId: 'internal',
+      loginUrl: 'https://www.canva.com',
+      username: 'team@fastclick.co.th',
+      password: 'Canva#Team2026',
+      note: 'ตัดบัตรบริษัททุกวันที่ 1 ของเดือน',
+      adminOnly: false,
+      updatedAt: '2026-11-28',
+    },
+  ],
 };
