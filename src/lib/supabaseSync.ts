@@ -22,6 +22,7 @@ export const SYNCED_COLLECTION_KEYS = [
   'meetings',
   'subscriptions',
   'credentials',
+  'reminders',
   'notifications',
   'notificationPreferences',
   'activityLogs',

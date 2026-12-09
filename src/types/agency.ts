@@ -703,3 +703,15 @@ export interface CredentialItem {
   isPinned?: boolean;
   updatedAt: string;
 }
+
+export interface QuickReminder {
+  id: string;
+  title: string;
+  /** Local ISO datetime string e.g. '2026-12-09T17:00' */
+  remindAt: string;
+  done: boolean;
+  createdBy: string;
+  clientId?: string;
+  createdAt: string;
+  notifiedFor?: string; // stores remindAt string once fired so snoozing re-arms cleanly
+}

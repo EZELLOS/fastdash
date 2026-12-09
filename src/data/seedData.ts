@@ -14,6 +14,7 @@ import type {
   Meeting,
   NotificationPreference,
   Project,
+  QuickReminder,
   RecurringTaskRule,
   ResourceLicense,
   SheetColumn,
@@ -39,6 +40,7 @@ export interface AgencyDatabase {
   meetings: Meeting[];
   subscriptions: Subscription[];
   credentials?: CredentialItem[];
+  reminders?: QuickReminder[];
   notifications: AppNotification[];
   notificationPreferences: NotificationPreference[];
   activityLogs: ActivityLog[];

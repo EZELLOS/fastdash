@@ -35,7 +35,9 @@ import {
   BookOpen,
   FlaskConical,
   Sparkles,
+  AlarmClock,
 } from 'lucide-react';
+import { QuickReminderModal } from '@/components/QuickReminderModal';
 import { useAgency } from '@/store/AgencyContext';
 import { Avatar, Badge, Button, Modal, ToastContainer } from '@/components/ui';
 import { cn, thLabel } from '@/lib/utils';
@@ -148,6 +150,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
   const [notifOpen, setNotifOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [reminderOpen, setReminderOpen] = useState(false);
   const [timerTick, setTimerTick] = useState(0);
 
   const headerActionsRef = useRef<HTMLDivElement>(null);
@@ -646,6 +649,41 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
               </span>
             </div>
 
+            {/* Quick Reminder Button (Header top-right) */}
+            {(() => {
+              const activeRems = (db.reminders ?? []).filter((r) => !r.done);
+              const dueCount = activeRems.filter((r) => new Date(r.remindAt).getTime() <= Date.now()).length;
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeAllDropdowns();
+                    setReminderOpen(true);
+                  }}
+                  title="ตั้งเตือนฉันด่วน (Quick Reminder + Snooze)"
+                  className={cn(
+                    'relative inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-[10px] border text-[12px] font-semibold transition-colors cursor-pointer',
+                    dueCount > 0
+                      ? 'bg-[#FFF5F7] border-[#F5C6D0] text-[#C94B5F] hover:bg-[#FEE8ED]'
+                      : 'bg-[#F8F6FD] border-[#E7E1F5] text-[#402D7F] hover:bg-[#F2EDFC]'
+                  )}
+                >
+                  <AlarmClock className={cn('w-4 h-4 shrink-0', dueCount > 0 && 'animate-pulse')} />
+                  <span className="hidden sm:inline">เตือนฉัน</span>
+                  {activeRems.length > 0 && (
+                    <span
+                      className={cn(
+                        'min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-bold inline-flex items-center justify-center leading-none text-white',
+                        dueCount > 0 ? 'bg-[#C94B5F]' : 'bg-[#402D7F]'
+                      )}
+                    >
+                      {activeRems.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })()}
+
             {/* Active Timer Mini Pill on Mobile (< md) (5.3) */}
             {activeTimer && (
               <button
@@ -1125,6 +1163,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
         </div>
       </Modal>
 
+      <QuickReminderModal open={reminderOpen} onClose={() => setReminderOpen(false)} />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

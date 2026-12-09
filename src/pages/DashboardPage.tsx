@@ -27,11 +27,15 @@ import {
   StickyNote,
   ExternalLink,
   X,
+  AlarmClock,
+  Wrench,
+  Sun,
 } from 'lucide-react';
 import { PieChart, Pie, Cell } from 'recharts';
 import { useAgency } from '@/store/AgencyContext';
 import { Badge, Button, Card, ProgressBar, Select, StatCard, statusTone } from '@/components/ui';
 import { BrandAvatar } from '@/components/BrandAvatar';
+import { QuickReminderModal } from '@/components/QuickReminderModal';
 import { cn, daysUntil, formatCurrency, formatDate, thLabel } from '@/lib/utils';
 import {
   WORKSPACE_PRESETS,
@@ -87,6 +91,7 @@ export const DashboardPage: React.FC = () => {
   const [config, setConfig] = useState<SavedWorkspaceConfig>(() => loadWorkspaceConfig(currentUser));
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [pinSelectClientId, setPinSelectClientId] = useState('');
+  const [briefingReminderOpen, setBriefingReminderOpen] = useState(false);
 
   // Guard against overwriting another user's config on profile switch
   const loadedForUserIdRef = useRef<string>(currentUser.id);
@@ -245,6 +250,16 @@ export const DashboardPage: React.FC = () => {
 
   const unreadNotifCount = visibleNotifications.filter((n) => !n.isRead && !n.isArchived).length;
   const checkedTodayCount = maintainedWebsites.filter((w) => Boolean(w.dailyChecks?.[todayIso])).length;
+  const uncheckedTodayCount = Math.max(0, maintainedWebsites.length - checkedTodayCount);
+  const urgentExpiryCount = upcomingExpiries.filter((e) => e.daysLeft <= 7).length;
+  const wpDueCount = maintainedWebsites.filter((w) => {
+    const next = w.maintenance?.nextInspection;
+    return !next || daysUntil(next) <= 3;
+  }).length;
+  const activeRemindersCount = (db.reminders ?? []).filter((r) => !r.done).length;
+  const dueRemindersCount = (db.reminders ?? []).filter(
+    (r) => !r.done && new Date(r.remindAt).getTime() <= Date.now()
+  ).length;
 
   // Workspace mutation helpers (all trigger FLIP spring animation)
   const applyPreset = (presetId: WorkspacePresetId) => {
@@ -1038,6 +1053,87 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Morning Briefing — Anti-Forgetfulness Summary Strip */}
+      <Card className="p-3.5 sm:p-4 bg-gradient-to-r from-[#FAF8FE] via-white to-[#F4EFFC] border-[#E7DFFC]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-[10px] bg-gradient-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Sun className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-[13px] font-bold text-[#28243A]">สรุปงานด่วนวันนี้ (กันลืม)</p>
+              <p className="text-[11.5px] text-[#5E5A72]">คลิกที่แต่ละรายการเพื่อจัดการได้ทันที</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBriefingReminderOpen(true)}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer',
+                dueRemindersCount > 0
+                  ? 'bg-[#FFF5F7] border-[#F5C6D0] text-[#C94B5F] hover:bg-[#FEE8ED]'
+                  : 'bg-white border-[#E4DFF2] text-[#402D7F] hover:bg-[#F2EDFC]'
+              )}
+            >
+              <AlarmClock className="w-3.5 h-3.5" />
+              <span>
+                เตือนความจำ: <strong>{dueRemindersCount > 0 ? `ถึงเวลา ${dueRemindersCount}` : activeRemindersCount}</strong>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/websites')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer',
+                urgentExpiryCount > 0
+                  ? 'bg-[#FFF5F7] border-[#F5C6D0] text-[#C94B5F] hover:bg-[#FEE8ED]'
+                  : 'bg-white border-[#E4DFF2] text-[#5E5A72] hover:border-[#402D7F]/40'
+              )}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>ใกล้หมดอายุ ≤7 วัน: <strong>{urgentExpiryCount}</strong></span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/websites')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer',
+                wpDueCount > 0
+                  ? 'bg-[#E9AC50]/14 border-[#E9AC50]/35 text-[#B57B1F] hover:bg-[#E9AC50]/22'
+                  : 'bg-white border-[#E4DFF2] text-[#238E60]'
+              )}
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>อัปเดตปลั๊กอิน WP: <strong>{wpDueCount}</strong></span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/websites')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer',
+                uncheckedTodayCount > 0
+                  ? 'bg-[#F2EDFC] border-[#D8CBF8] text-[#402D7F] hover:bg-[#E7DFFC]'
+                  : 'bg-[#39B982]/12 border-[#39B982]/30 text-[#238E60]'
+              )}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>
+                {uncheckedTodayCount > 0 ? (
+                  <>ยังไม่เช็กเว็บวันนี้: <strong>{uncheckedTodayCount}</strong></>
+                ) : (
+                  <>เช็กเว็บวันนี้ครบแล้ว ✓</>
+                )}
+              </span>
+            </button>
+          </div>
+        </div>
+      </Card>
+
       {/* Customize Workspace Panel */}
       {customizeOpen && (
         <Card className="p-5 border-[#402D7F]/30 bg-gradient-to-br from-[#FAF8FE] via-white to-[#F4EFFC] space-y-4">
@@ -1243,6 +1339,8 @@ export const DashboardPage: React.FC = () => {
           </div>,
           document.body
         )}
+
+      <QuickReminderModal open={briefingReminderOpen} onClose={() => setBriefingReminderOpen(false)} />
     </div>
   );
 };

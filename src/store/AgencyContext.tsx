@@ -33,6 +33,7 @@ import type {
   NotificationPriority,
   NotificationType,
   Project,
+  QuickReminder,
   RecurringTaskRule,
   ResourceLicense,
   Subscription,
@@ -122,6 +123,12 @@ interface AgencyContextValue {
 
   // Credentials (Synced to Supabase Real-time)
   setCredentials: (items: CredentialItem[]) => void;
+
+  // Quick Reminders + Snooze (Synced to Supabase Real-time)
+  addReminder: (title: string, remindAt: string, clientId?: string) => void;
+  toggleReminderDone: (id: string) => void;
+  snoozeReminder: (id: string, nextRemindAt: string, label?: string) => void;
+  deleteReminder: (id: string) => void;
 
   // Notifications & Settings
   visibleNotifications: AppNotification[];
@@ -1896,6 +1903,115 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }));
   }, []);
 
+  const addReminder = useCallback(
+    (title: string, remindAt: string, clientId?: string) => {
+      const clean = title.trim();
+      if (!clean || !remindAt) return;
+      const newRem: QuickReminder = {
+        id: generateId('rem'),
+        title: clean,
+        remindAt,
+        done: false,
+        createdBy: dbRef.current.currentUserId,
+        clientId: clientId || undefined,
+        createdAt: nowStamp(),
+      };
+      setDb((prev) => ({
+        ...prev,
+        reminders: [newRem, ...(prev.reminders ?? [])],
+      }));
+      pushToast('ตั้งเตือนความจำแล้ว ⏰', `${clean} (${remindAt.replace('T', ' ')})`);
+    },
+    [pushToast]
+  );
+
+  const toggleReminderDone = useCallback((id: string) => {
+    setDb((prev) => ({
+      ...prev,
+      reminders: (prev.reminders ?? []).map((r) => (r.id === id ? { ...r, done: !r.done } : r)),
+    }));
+  }, []);
+
+  const snoozeReminder = useCallback(
+    (id: string, nextRemindAt: string, label?: string) => {
+      setDb((prev) => ({
+        ...prev,
+        reminders: (prev.reminders ?? []).map((r) =>
+          r.id === id ? { ...r, remindAt: nextRemindAt, done: false, notifiedFor: undefined } : r
+        ),
+      }));
+      pushToast('เลื่อนเตือน (Snooze) แล้ว', label ? `เตือนอีกครั้ง: ${label}` : nextRemindAt.replace('T', ' '), 'info');
+    },
+    [pushToast]
+  );
+
+  const deleteReminder = useCallback((id: string) => {
+    setDb((prev) => ({
+      ...prev,
+      reminders: (prev.reminders ?? []).filter((r) => r.id !== id),
+    }));
+  }, []);
+
+  // Live 30-second watcher for Quick Reminders (fires Toast + Notification Bell when due)
+  useEffect(() => {
+    const checkDueReminders = () => {
+      const reminders = dbRef.current.reminders ?? [];
+      if (reminders.length === 0) return;
+      const now = Date.now();
+      const due = reminders.filter((r) => {
+        if (r.done || r.notifiedFor === r.remindAt) return false;
+        const ts = new Date(r.remindAt).getTime();
+        return !Number.isNaN(ts) && ts <= now;
+      });
+      if (due.length === 0) return;
+
+      const d = new Date();
+      const stamp = `${d.toISOString().slice(0, 10)} ${d.toTimeString().slice(0, 5)}`;
+
+      setDb((prev) => {
+        const dueMap = new Map(due.map((r) => [r.id, r]));
+        const nextReminders = (prev.reminders ?? []).map((r) =>
+          dueMap.has(r.id) ? { ...r, notifiedFor: r.remindAt } : r
+        );
+        const existingKeys = new Set(prev.notifications.map((n) => n.dedupeKey).filter(Boolean));
+        const newNotifs: AppNotification[] = [];
+        for (const r of due) {
+          const dedupeKey = `rem-${r.id}-${r.remindAt}`;
+          if (existingKeys.has(dedupeKey)) continue;
+          newNotifs.push({
+            id: generateId('ntf'),
+            type: 'System Alert',
+            priority: 'High',
+            title: `⏰ เตือนความจำ: ${r.title}`,
+            message: `ถึงเวลาที่ตั้งเตือนไว้ (${r.remindAt.replace('T', ' ')})`,
+            channel: 'In-app',
+            isRead: false,
+            isArchived: false,
+            dedupeKey,
+            clientId: r.clientId,
+            sourceModule: 'Reminders',
+            sourceId: r.id,
+            link: '/',
+            createdAt: stamp,
+          });
+        }
+        return {
+          ...prev,
+          reminders: nextReminders,
+          notifications: newNotifs.length > 0 ? [...newNotifs, ...prev.notifications] : prev.notifications,
+        };
+      });
+
+      for (const r of due) {
+        pushToast(`⏰ เตือนความจำ: ${r.title}`, 'กดปุ่มตั้งเตือนด้านบนเพื่อติ๊กเสร็จหรือเลื่อนเตือน (Snooze)', 'warning');
+      }
+    };
+
+    checkDueReminders();
+    const interval = setInterval(checkDueReminders, 30_000);
+    return () => clearInterval(interval);
+  }, [pushToast]);
+
   return (
     <AgencyContext.Provider
       value={{
@@ -1948,6 +2064,10 @@ export const AgencyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updateSubscription,
         deleteSubscription,
         setCredentials,
+        addReminder,
+        toggleReminderDone,
+        snoozeReminder,
+        deleteReminder,
         visibleNotifications,
         triggerNotification,
         markNotificationRead,
