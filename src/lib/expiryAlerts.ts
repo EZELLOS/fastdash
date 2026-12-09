@@ -133,6 +133,42 @@ export function buildMissingExpiryNotifications(
 
   const created: AppNotification[] = [];
 
+  // 4. WordPress / CMS Monthly Plugin Update Reminders (fires when nextInspection is <= 3 days away or overdue)
+  for (const site of db.websites) {
+    if (site.manageWebsite === false) continue;
+    const nextDate = site.maintenance?.nextInspection;
+    if (!nextDate) continue;
+    const daysLeft = daysUntil(nextDate);
+    if (Number.isNaN(daysLeft) || daysLeft > 3) continue;
+
+    const dedupeKey = `exp-wp-maint-${site.id}-${nextDate}`;
+    if (existingKeys.has(dedupeKey)) continue;
+    existingKeys.add(dedupeKey);
+
+    const label = site.domain.domainName || site.name;
+    created.push({
+      id: generateId('ntf'),
+      type: 'System Alert',
+      priority: daysLeft < 0 ? 'High' : 'Normal',
+      title: `ถึงรอบอัปเดตปลั๊กอิน (${site.cms || 'WP'}): ${label}`,
+      message:
+        daysLeft < 0
+          ? `เลยรอบอัปเดตปลั๊กอินมาแล้ว ${Math.abs(daysLeft)} วัน (รอบวันที่ ${formatDate(nextDate)})`
+          : daysLeft === 0
+          ? `ถึงรอบอัปเดตปลั๊กอินวันนี้ (${formatDate(nextDate)})`
+          : `ใกล้ถึงรอบอัปเดตปลั๊กอินในอีก ${daysLeft} วัน (${formatDate(nextDate)})`,
+      channel: 'In-app',
+      isRead: false,
+      isArchived: false,
+      dedupeKey,
+      clientId: site.clientId,
+      sourceModule: 'Websites',
+      sourceId: site.id,
+      link: '/websites',
+      createdAt: nowStamp,
+    });
+  }
+
   for (const c of candidates) {
     const daysLeft = daysUntil(c.expirationDate);
     if (Number.isNaN(daysLeft)) continue;

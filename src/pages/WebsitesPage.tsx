@@ -19,6 +19,9 @@ import {
   Trash2,
   Pencil,
   Clock,
+  Wrench,
+  Loader2,
+  Zap,
 } from 'lucide-react';
 import { useAgency } from '@/store/AgencyContext';
 import {
@@ -120,8 +123,9 @@ export const WebsitesPage: React.FC = () => {
   );
 
   // View mode & filters
-  const [viewMode, setViewMode] = useState<'sheet' | 'overview'>('sheet');
+  const [viewMode, setViewMode] = useState<'sheet' | 'overview' | 'plugins'>('sheet');
   const [groupByHost, setGroupByHost] = useState(false);
+  const [checkingAllUptime, setCheckingAllUptime] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [hostFilter, setHostFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'EXPIRING' | 'ISSUES'>('ALL');
@@ -305,6 +309,117 @@ export const WebsitesPage: React.FC = () => {
     pushToast('บันทึกสถานะปกติครบทุกเว็บแล้ว', `${label} (${filteredWebsites.length} เว็บไซต์)`);
   };
 
+  // Real HTTP Uptime Ping for all visible websites via /api/check-uptime
+  const handleCheckAllRealUptime = async () => {
+    if (filteredWebsites.length === 0 || checkingAllUptime) return;
+    setCheckingAllUptime(true);
+    try {
+      const targets = filteredWebsites.map((w) => ({ id: w.id, url: w.url }));
+      const res = await fetch('/api/check-uptime', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targets }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        results?: Array<{
+          id: string;
+          ok: boolean;
+          httpStatus: number;
+          responseTimeMs: number;
+          dailyStatus: WebsiteDailyCheckStatus;
+        }>;
+        error?: string;
+      };
+      if (!json.ok || !Array.isArray(json.results)) {
+        pushToast('เช็กสถานะไม่สำเร็จ', json.error || 'กรุณาลองใหม่', 'warning');
+        return;
+      }
+
+      let okCount = 0;
+      let warnCount = 0;
+      let downCount = 0;
+
+      for (const r of json.results) {
+        const site = filteredWebsites.find((w) => w.id === r.id);
+        if (!site) continue;
+        if (r.dailyStatus === 'ok') okCount++;
+        else if (r.dailyStatus === 'warning') warnCount++;
+        else downCount++;
+
+        updateWebsite(site.id, {
+          health: r.dailyStatus === 'ok' ? 'Healthy' : r.dailyStatus === 'warning' ? 'Warning' : 'Offline',
+          monitor: {
+            ...site.monitor,
+            isOnline: r.ok,
+            httpStatus: r.httpStatus || 503,
+            responseTimeMs: r.responseTimeMs,
+          },
+          dailyChecks: {
+            ...(site.dailyChecks ?? {}),
+            [todayIso]: r.dailyStatus,
+          },
+        });
+      }
+
+      pushToast(
+        `เช็กเว็บจริงครบ ${json.results.length} เว็บแล้ว`,
+        `ปกติ ${okCount} · ช้า/เฝ้าระวัง ${warnCount} · ล่ม ${downCount}`,
+        downCount > 0 ? 'warning' : 'success'
+      );
+    } catch {
+      pushToast('เชื่อมต่อระบบเช็กเว็บไม่สำเร็จ', undefined, 'warning');
+    } finally {
+      setCheckingAllUptime(false);
+    }
+  };
+
+  // Mark WordPress / CMS plugins updated & schedule next 30-day cycle automatically
+  const markPluginsUpdated = (site: Website) => {
+    const nextDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    updateWebsite(site.id, {
+      health: site.health === 'Warning' ? 'Healthy' : site.health,
+      maintenance: {
+        ...site.maintenance,
+        wpUpdated: true,
+        pluginsUpdated: true,
+        themeUpdated: true,
+        backupStatus: 'Verified',
+        lastInspection: todayIso,
+        nextInspection: nextDate,
+      },
+    });
+    pushToast('บันทึกอัปเดตปลั๊กอินครบแล้ว ✓', `${site.domain.domainName || site.name} · รอบถัดไป ${formatDate(nextDate)}`);
+  };
+
+  const getWpAdminUrl = (rawUrl: string) => {
+    try {
+      const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const u = new URL(normalized);
+      return `${u.origin}/wp-admin/update-core.php`;
+    } catch {
+      return rawUrl;
+    }
+  };
+
+  const pluginsDueCount = useMemo(
+    () =>
+      visibleWebsites.filter((w) => {
+        const next = w.maintenance?.nextInspection;
+        if (!next) return true;
+        return daysUntil(next) <= 3;
+      }).length,
+    [visibleWebsites]
+  );
+
+  const sortedPluginQueue = useMemo(() => {
+    return [...filteredWebsites].sort((a, b) => {
+      const aDays = a.maintenance?.nextInspection ? daysUntil(a.maintenance.nextInspection) : -999;
+      const bDays = b.maintenance?.nextInspection ? daysUntil(b.maintenance.nextInspection) : -999;
+      return aDays - bDays;
+    });
+  }, [filteredWebsites]);
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !url.trim()) return;
@@ -455,7 +570,7 @@ export const WebsitesPage: React.FC = () => {
       <Card className="p-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* View Mode Toggle */}
-          <div className="inline-flex items-center rounded-[11px] bg-[#F3F0FA] p-1 self-start">
+          <div className="inline-flex flex-wrap items-center rounded-[11px] bg-[#F3F0FA] p-1 self-start gap-0.5">
             <button
               type="button"
               onClick={() => setViewMode('sheet')}
@@ -467,6 +582,28 @@ export const WebsitesPage: React.FC = () => {
               )}
             >
               <CalendarDays className="w-3.5 h-3.5" /> ตารางตรวจรายวัน (Sheet)
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('plugins')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12.5px] font-semibold transition-all cursor-pointer',
+                viewMode === 'plugins'
+                  ? 'bg-[#402D7F] text-white shadow-sm'
+                  : 'text-[#5E5A72] hover:text-[#28243A]'
+              )}
+            >
+              <Wrench className="w-3.5 h-3.5" /> คิวอัปเดตปลั๊กอิน (WP)
+              {pluginsDueCount > 0 && (
+                <span
+                  className={cn(
+                    'px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none',
+                    viewMode === 'plugins' ? 'bg-white/25 text-white' : 'bg-[#E9AC50] text-white'
+                  )}
+                >
+                  {pluginsDueCount}
+                </span>
+              )}
             </button>
             <button
               type="button"
@@ -561,14 +698,30 @@ export const WebsitesPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {isTodayInActiveMonth && (
-                <Button
-                  size="sm"
-                  onClick={() => markAllOkForDate(todayIso, `วันนี้ (${formatDate(todayIso)})`)}
-                >
-                  <CheckCheck className="w-3.5 h-3.5" /> ปกติทั้งหมดวันนี้
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={checkingAllUptime || filteredWebsites.length === 0}
+                    onClick={handleCheckAllRealUptime}
+                    title="ยิง Ping ตรวจสอบ HTTP จริงทุกเว็บพร้อมกันและลงสีวันนี้ให้อัตโนมัติ"
+                  >
+                    {checkingAllUptime ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Zap className="w-3.5 h-3.5 text-[#402D7F]" />
+                    )}
+                    {checkingAllUptime ? 'กำลังเช็กเว็บจริง...' : 'เช็กเว็บจริงทั้งหมด'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => markAllOkForDate(todayIso, `วันนี้ (${formatDate(todayIso)})`)}
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" /> ปกติทั้งหมดวันนี้
+                  </Button>
+                </>
               )}
               <div className="flex items-center gap-2.5 text-[11.5px] text-[#5E5A72]">
                 <span className="inline-flex items-center gap-1.5">
@@ -747,6 +900,121 @@ export const WebsitesPage: React.FC = () => {
               💡 <strong>วิธีใช้เร็ว:</strong> คลิกช่องวันที่เพื่อสลับสถานะ (🟢 ปกติ → 🟡 เฝ้าระวัง → 🔴 ล่ม) · คลิกตัวเลขหัวคอลัมน์เพื่อติ๊กปกติทั้งวัน · คลิกชื่อเว็บเพื่อดู/แก้ไขรายละเอียด
             </span>
             <span>แสดง {filteredWebsites.length} จาก {visibleWebsites.length} เว็บไซต์</span>
+          </div>
+        </Card>
+      )}
+
+      {/* ====================================================================
+          MODE 3: WORDPRESS / CMS PLUGIN UPDATE QUEUE (30-DAY AUTO REMINDER)
+         ==================================================================== */}
+      {viewMode === 'plugins' && (
+        <Card className="overflow-hidden">
+          <div className="p-4 bg-[#FAF8FE] border-b border-[#ECE9F3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Wrench className="w-4 h-4 text-[#402D7F]" />
+                <h3 className="text-[14.5px] font-bold text-[#28243A]">คิวอัปเดต WordPress / Plugins รายเดือน (แจ้งเตือนทุก 30 วัน)</h3>
+              </div>
+              <p className="text-[12px] text-[#5E5A72]">
+                อัปเดตแล้ว{' '}
+                <strong className="text-[#238E60]">
+                  {visibleWebsites.length - pluginsDueCount}/{visibleWebsites.length} เว็บไซต์
+                </strong>{' '}
+                · เว็บที่ถึงรอบหรือเลยกำหนดจะอยู่ด้านบนสุดและเด้งเตือนในกระดิ่งอัตโนมัติ
+              </p>
+            </div>
+            <div className="w-full sm:w-48">
+              <ProgressBar
+                value={
+                  visibleWebsites.length > 0
+                    ? Math.round(((visibleWebsites.length - pluginsDueCount) / visibleWebsites.length) * 100)
+                    : 100
+                }
+                color={pluginsDueCount === 0 ? '#39B982' : '#402D7F'}
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[12.5px]">
+              <thead>
+                <tr className="bg-[#F6F2FD] text-[#312166] border-b border-[#E5DFF5] text-[11.5px]">
+                  <th className="px-4 py-2.5 font-semibold">เว็บไซต์ / แบรนด์</th>
+                  <th className="px-3 py-2.5 font-semibold text-center">CMS</th>
+                  <th className="px-3 py-2.5 font-semibold text-center">อัปเดตล่าสุด</th>
+                  <th className="px-3 py-2.5 font-semibold text-center">รอบถัดไป</th>
+                  <th className="px-3 py-2.5 font-semibold text-center">สถานะรอบนี้</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">จัดการด่วน</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1EEF7] bg-white">
+                {sortedPluginQueue.map((site) => {
+                  const client = db.clients.find((c) => c.id === site.clientId);
+                  const nextDate = site.maintenance?.nextInspection;
+                  const daysLeft = nextDate ? daysUntil(nextDate) : -1;
+                  const isOverdue = daysLeft < 0;
+                  const isDueSoon = daysLeft >= 0 && daysLeft <= 3;
+
+                  return (
+                    <tr key={site.id} className="hover:bg-[#FAF8FE] transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <BrandAvatar client={client} fallbackName={site.name} size="sm" />
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => setDrawerSiteId(site.id)}
+                              className="font-bold text-[#28243A] hover:text-[#402D7F] hover:underline text-left cursor-pointer block truncate max-w-[220px]"
+                            >
+                              {site.domain.domainName || site.name}
+                            </button>
+                            <span className="text-[11px] text-[#706C84]">
+                              {client?.brandName ? `${client.brandName} · ` : ''}{site.name}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        <span className="px-2 py-0.5 rounded-md bg-[#F6F4FB] text-[#402D7F] text-[11.5px] font-medium">
+                          {site.cms || 'WordPress'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-center text-[#5E5A72] whitespace-nowrap">
+                        {site.maintenance?.lastInspection ? formatDate(site.maintenance.lastInspection) : 'ยังไม่เคยบันทึก'}
+                      </td>
+                      <td className="px-3 py-3 text-center text-[#28243A] font-medium whitespace-nowrap">
+                        {nextDate ? formatDate(nextDate) : 'ถึงรอบแล้ว'}
+                      </td>
+                      <td className="px-3 py-3 text-center whitespace-nowrap">
+                        {isOverdue ? (
+                          <Badge tone="danger">เลยรอบ {Math.abs(daysLeft)} วัน</Badge>
+                        ) : isDueSoon ? (
+                          <Badge tone="warning">{daysLeft === 0 ? 'ถึงรอบวันนี้' : `อีก ${daysLeft} วัน`}</Badge>
+                        ) : (
+                          <Badge tone="success">เรียบร้อย (อีก {daysLeft} วัน)</Badge>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <a
+                            href={getWpAdminUrl(site.url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4DFF2] bg-white hover:bg-[#F2EDFC] text-[#402D7F] text-[11.5px] font-semibold transition-colors"
+                            title="เปิดหน้าอัปเดตปลั๊กอิน /wp-admin/update-core.php"
+                          >
+                            /wp-admin <ExternalLink className="w-3 h-3" />
+                          </a>
+                          <Button size="sm" onClick={() => markPluginsUpdated(site)}>
+                            <CheckCircle2 className="w-3.5 h-3.5" /> อัปเดตครบแล้ว
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </Card>
       )}
