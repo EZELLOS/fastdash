@@ -677,6 +677,50 @@ export interface ActivityLog {
   createdAt: string;
 }
 
+export type SiteMenuGroupKey = 'main' | 'web_content' | 'admin' | 'beta';
+
+export interface SiteMenuOverride {
+  label?: string;
+  hidden?: boolean;
+  group?: SiteMenuGroupKey;
+}
+
+export type CustomPageBlockType = 'heading' | 'text' | 'banner' | 'links' | 'checklist';
+
+export interface CustomPageBlock {
+  id: string;
+  type: CustomPageBlockType;
+  title?: string;
+  content?: string;
+  tone?: 'purple' | 'success' | 'warning' | 'danger';
+  items?: Array<{ id: string; label: string; url?: string; done?: boolean }>;
+}
+
+export interface CustomSitePage {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle?: string;
+  showInSidebar: boolean;
+  blocks: CustomPageBlock[];
+  updatedAt: string;
+}
+
+export interface SiteControlConfig {
+  /** Override REQUIRE_LOGIN from inside Settings without editing code */
+  requireLogin?: boolean;
+  /** Custom primary brand color (defaults to #402D7F) */
+  primaryColor?: string;
+  /** Custom site logo image (base64 or URL) */
+  customLogoUrl?: string;
+  /** Days between WordPress plugin update reminders (default 30) */
+  wpUpdateCycleDays?: number;
+  /** Per-route menu label, visibility, and group overrides */
+  menuOverrides?: Record<string, SiteMenuOverride>;
+  /** Custom Elementor-style block pages */
+  customPages?: CustomSitePage[];
+}
+
 export interface SystemSettings {
   companyName: string;
   companyTagline: string;
@@ -686,6 +730,7 @@ export interface SystemSettings {
   workCategories: string[];
   leaveCategories: string[];
   websiteStatusMonths?: string[];
+  siteControl?: SiteControlConfig;
 }
 
 export type CredentialCategory = 'Website' | 'CompanyEmail' | 'Software' | 'Subscription';

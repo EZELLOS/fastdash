@@ -36,8 +36,10 @@ import {
   FlaskConical,
   Sparkles,
   AlarmClock,
+  FileText,
 } from 'lucide-react';
 import { QuickReminderModal } from '@/components/QuickReminderModal';
+import type { SiteMenuGroupKey } from '@/types/agency';
 import { useAgency } from '@/store/AgencyContext';
 import { Avatar, Badge, Button, Modal, ToastContainer } from '@/components/ui';
 import { cn, thLabel } from '@/lib/utils';
@@ -47,8 +49,13 @@ import { FastflowLogo } from '@/components/FastflowLogo';
 
 const RECENT_SEARCH_KEY = 'fastdash_recent_searches';
 
-const NAV_GROUPS = [
+const NAV_GROUPS: Array<{
+  key: SiteMenuGroupKey;
+  label: string;
+  items: Array<{ to: string; label: string; icon: React.ComponentType<{ className?: string }> }>;
+}> = [
   {
+    key: 'main',
     label: 'พื้นที่ทำงานหลัก',
     items: [
       { to: '/', label: 'แดชบอร์ดภาพรวม', icon: LayoutDashboard },
@@ -57,6 +64,7 @@ const NAV_GROUPS = [
     ],
   },
   {
+    key: 'web_content',
     label: 'พื้นที่จัดการเว็บไซต์และคอนเทนต์',
     items: [
       { to: '/content', label: 'บทความ AEO / SEO', icon: CalendarDays },
@@ -66,6 +74,7 @@ const NAV_GROUPS = [
     ],
   },
   {
+    key: 'admin',
     label: 'บริหารจัดการและอัตโนมัติ',
     items: [
       { to: '/automations', label: 'งานประจำและอัตโนมัติ', icon: Repeat },
@@ -78,6 +87,19 @@ const NAV_GROUPS = [
       { to: '/settings', label: 'ตั้งค่าระบบ', icon: Settings },
     ],
   },
+];
+
+export const DEFAULT_MENU_ITEMS_FOR_BUILDER: Array<{
+  to: string;
+  defaultLabel: string;
+  defaultGroup: SiteMenuGroupKey;
+}> = [
+  ...NAV_GROUPS.flatMap((g) => g.items.map((i) => ({ to: i.to, defaultLabel: i.label, defaultGroup: g.key }))),
+  { to: '/creative', defaultLabel: 'กราฟิกและครีเอทีฟ', defaultGroup: 'beta' },
+  { to: '/projects', defaultLabel: 'โปรเจกต์และงาน', defaultGroup: 'beta' },
+  { to: '/approvals', defaultLabel: 'ศูนย์อนุมัติงาน', defaultGroup: 'beta' },
+  { to: '/time-tracking', defaultLabel: 'บันทึกเวลาและภาระงาน', defaultGroup: 'beta' },
+  { to: '/employees', defaultLabel: 'พนักงานและการลา', defaultGroup: 'beta' },
 ];
 
 const BETA_SUBMENU_ITEMS = [
@@ -294,7 +316,40 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
     return Array.from(groups.entries());
   }, [db, searchQuery, canAccessClient, canSeeAllClients, currentUser.id]);
 
-  const renderSidebarBody = (isMobileDrawer: boolean) => (
+  const renderSidebarBody = (isMobileDrawer: boolean) => {
+    const siteCtrl = db.settings.siteControl;
+    const overrides = siteCtrl?.menuOverrides ?? {};
+    const customPages = (siteCtrl?.customPages ?? []).filter((p) => p.showInSidebar);
+
+    // Flatten all built-in items and apply user's WordPress-style menu overrides (rename / hide / move group)
+    const allBuiltIn = [
+      ...NAV_GROUPS.flatMap((g) => g.items.map((item) => ({ ...item, defaultGroup: g.key }))),
+      ...BETA_SUBMENU_ITEMS.map((item) => ({ ...item, defaultGroup: 'beta' as SiteMenuGroupKey })),
+    ];
+
+    const resolvedByGroup: Record<SiteMenuGroupKey, Array<{ to: string; label: string; icon: React.ComponentType<{ className?: string }> }>> = {
+      main: [],
+      web_content: [],
+      admin: [],
+      beta: [],
+    };
+
+    for (const item of allBuiltIn) {
+      const ov = overrides[item.to];
+      // Never allow accidentally hiding /settings so admin can always recover
+      if (ov?.hidden && item.to !== '/settings') continue;
+      const targetGroup: SiteMenuGroupKey = ov?.group ?? item.defaultGroup;
+      const label = ov?.label?.trim() || item.label;
+      resolvedByGroup[targetGroup].push({ to: item.to, label, icon: item.icon });
+    }
+
+    const activeNavGroups = NAV_GROUPS.map((g) => ({
+      ...g,
+      items: resolvedByGroup[g.key],
+    })).filter((g) => g.items.length > 0);
+    const activeBetaItems = resolvedByGroup.beta;
+
+    return (
     <div
       className={cn(
         'flex flex-col h-full border-r border-[#ECE9F3]',
@@ -308,7 +363,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
         )}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <FastflowLogo compact={!isMobileDrawer && collapsed} />
+          <FastflowLogo
+            compact={!isMobileDrawer && collapsed}
+            customLogoUrl={siteCtrl?.customLogoUrl}
+            customName={db.settings.companyName}
+          />
         </div>
         {isMobileDrawer ? (
           <button
@@ -338,7 +397,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
           aria-label="เมนูหลัก"
           className="flex-1 overflow-y-auto overscroll-contain py-2.5 px-2.5 pb-6 space-y-3"
         >
-          {NAV_GROUPS.map((group) => (
+          {activeNavGroups.map((group) => (
             <div key={group.label}>
               {(isMobileDrawer || !collapsed) && (
                 <p className="px-3 mb-1 text-[11.5px] font-semibold tracking-wide text-[#706C84]">
@@ -389,7 +448,45 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
             </div>
           ))}
 
+          {/* Custom Elementor-style Pages added by Admin */}
+          {customPages.length > 0 && (
+            <div>
+              {(isMobileDrawer || !collapsed) && (
+                <p className="px-3 mb-1 text-[11.5px] font-semibold tracking-wide text-[#706C84]">
+                  หน้าเพจที่สร้างเอง
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {customPages.map((pg) => {
+                  const isCompactDesktop = !isMobileDrawer && collapsed;
+                  return (
+                    <NavLink
+                      key={pg.id}
+                      to={`/p/${pg.slug}`}
+                      onClick={() => setMobileOpen(false)}
+                      title={isCompactDesktop ? pg.title : undefined}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-2.5 px-3 rounded-[10px] text-[13px] font-medium transition-all duration-150',
+                          isMobileDrawer ? 'min-h-[44px] py-2.5' : 'py-1.5',
+                          isCompactDesktop && 'justify-center px-2 py-2',
+                          isActive
+                            ? 'bg-gradient-primary text-white shadow-sm'
+                            : 'text-[#5E5A72] hover:bg-[#F8F6FD] hover:text-[#28243A]'
+                        )
+                      }
+                    >
+                      <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      {!isCompactDesktop && <span className="flex-1 truncate">{pg.title}</span>}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Beta Test collapsible submenu */}
+          {activeBetaItems.length > 0 && (
           <div>
             {(isMobileDrawer || !collapsed) && (
               <p className="px-3 mb-1 text-[11.5px] font-semibold tracking-wide text-[#706C84]">
@@ -399,14 +496,14 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
             <div className="space-y-0.5">
               {(() => {
                 const isCompactDesktop = !isMobileDrawer && collapsed;
-                const isBetaActive = BETA_SUBMENU_ITEMS.some((b) => location.pathname.startsWith(b.to));
+                const isBetaActive = activeBetaItems.some((b) => location.pathname.startsWith(b.to));
                 return (
                   <>
                     <button
                       type="button"
                       onClick={() => {
                         if (isCompactDesktop) {
-                          navigate(BETA_SUBMENU_ITEMS[0].to);
+                          navigate(activeBetaItems[0].to);
                         } else {
                           setBetaMenuOpen((v) => !v);
                         }
@@ -445,7 +542,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
 
                     {!isCompactDesktop && betaMenuOpen && (
                       <div className="ml-4 pl-2.5 border-l border-[#E6E0F5] space-y-0.5 pt-0.5">
-                        {BETA_SUBMENU_ITEMS.map((sub) => {
+                        {activeBetaItems.map((sub) => {
                           const SubIcon = sub.icon;
                           return (
                             <NavLink
@@ -474,6 +571,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
               })()}
             </div>
           </div>
+          )}
         </nav>
         {/* Subtle bottom fade hint showing there are more items below */}
         <div
@@ -508,7 +606,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode; onLogout?: () => v
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   // Mobile Bottom Navigation items (5.1) — synced with current active menus
   const mobileBottomNav: Array<{

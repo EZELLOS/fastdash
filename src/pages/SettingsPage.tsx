@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { SiteBuilderPanel } from '@/components/SiteBuilderPanel';
 import {
   Shield,
   Database,
@@ -42,12 +43,21 @@ const ROLE_MATRIX = [
 export const SettingsPage: React.FC = () => {
   const { db, updateSettings, updateEmployee, resetDemoData, pushToast } = useAgency();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState('general');
+  const [tab, setTab] = useState(() => searchParams.get('tab') || 'builder');
+  const [builderPageId, setBuilderPageId] = useState<string | null>(() => searchParams.get('page'));
   const [companyName, setCompanyName] = useState(db.settings.companyName);
   const [tagline, setTagline] = useState(db.settings.companyTagline);
   const [timezone, setTimezone] = useState(db.settings.timezone);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const qTab = searchParams.get('tab');
+    const qPage = searchParams.get('page');
+    if (qTab) setTab(qTab);
+    if (qPage) setBuilderPageId(qPage);
+  }, [searchParams]);
 
   const handleSaveGeneral = (e: React.FormEvent) => {
     e.preventDefault();
@@ -239,11 +249,14 @@ export const SettingsPage: React.FC = () => {
         active={tab}
         onChange={setTab}
         tabs={[
+          { id: 'builder', label: 'ปรับแต่งเว็บ (Site Builder)' },
           { id: 'general', label: 'ข้อมูลบริษัทและฐานข้อมูล' },
           { id: 'rbac', label: 'ผู้ใช้งานและสิทธิ์ (RBAC)' },
           { id: 'logs', label: 'บันทึกกิจกรรมระบบ', count: db.activityLogs.length },
         ]}
       />
+
+      {tab === 'builder' && <SiteBuilderPanel initialPageId={builderPageId} />}
 
       {tab === 'general' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
