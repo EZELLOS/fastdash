@@ -24,6 +24,7 @@ import {
   CheckSquare,
   ListCollapse,
   Globe,
+  Code2,
   GripVertical,
   Copy,
   Trash2,
@@ -66,6 +67,7 @@ const WIDGET_CATALOG: WidgetDef[] = [
   { type: 'checklist', label: 'เช็กลิสต์ SOP', category: 'pro', icon: CheckSquare },
   { type: 'accordion', label: 'คำถามพับได้ FAQ', category: 'pro', icon: ListCollapse },
   { type: 'embed', label: 'ฝังเว็บ / YouTube', category: 'pro', icon: Globe },
+  { type: 'html', label: 'โค้ด HTML / JS', category: 'pro', icon: Code2 },
 ];
 
 const BG_PRESETS = [
@@ -201,6 +203,22 @@ export function createDefaultBlock(type: CustomPageBlockType): CustomPageBlock {
         title: 'วิดีโอ / แดชบอร์ดฝังในหน้า',
         url: '',
         style: { colSpan: 12, padding: 'md', radius: 'lg' },
+      };
+    case 'html':
+      return {
+        id,
+        type,
+        title: '',
+        content: `<div style="padding:16px;border-radius:12px;background:#F6F2FD;border:1px solid #DCD4F0;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+  <div>
+    <strong style="color:#402D7F;font-size:15px;">Custom HTML / JS ทำงานได้จริง!</strong>
+    <p id="msg" style="margin:4px 0 0;font-size:13px;color:#5E5A72;">ลองแก้โค้ดทางแถบซ้าย หรือวาง Embed / Widget ของคุณได้เลย</p>
+  </div>
+  <button onclick="document.getElementById('msg').textContent='คลิกทำงานแล้วเมื่อ ' + new Date().toLocaleTimeString('th-TH')" style="padding:8px 14px;border:none;border-radius:8px;background:#402D7F;color:#fff;font-weight:600;cursor:pointer;">
+    ทดสอบคลิก
+  </button>
+</div>`,
+        style: { colSpan: 12, padding: 'sm', radius: 'lg' },
       };
   }
 }
@@ -763,6 +781,46 @@ export const PageBuilderEditor: React.FC = () => {
                               placeholder="https://..."
                               className="h-8.5 text-[12px] font-mono"
                             />
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'html' && (
+                          <div className="space-y-2.5">
+                            <div className="space-y-1">
+                              <label className="text-[11.5px] font-semibold text-[#5E5A72]">
+                                โค้ด HTML / CSS / JavaScript
+                              </label>
+                              <textarea
+                                value={selectedBlock.content ?? ''}
+                                onChange={(e) => updateBlock(selectedBlock.id, { content: e.target.value })}
+                                rows={12}
+                                spellCheck={false}
+                                placeholder="<div>วางโค้ด HTML, <style> และ <script> ที่นี่...</div>"
+                                className="w-full rounded-[10px] border border-[#3B2E66] bg-[#1D1730] p-2.5 text-[11.5px] font-mono text-[#EAE4FF] leading-relaxed focus:outline-none focus:border-[#7A5AF8]"
+                              />
+                              <p className="text-[10.5px] text-[#706C84]">
+                                ✅ รองรับ HTML + <code>&lt;style&gt;</code> + <code>&lt;script&gt;</code> ทำงานได้จริง (รันแยกใน Sandbox ปลอดภัย)
+                              </p>
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[11.5px] font-semibold text-[#5E5A72]">
+                                ความสูงกล่อง (px — เว้นว่างเพื่อปรับอัตโนมัติ)
+                              </label>
+                              <Input
+                                type="number"
+                                min={60}
+                                max={2400}
+                                value={selectedBlock.style?.height ?? ''}
+                                onChange={(e) => {
+                                  const v = e.target.value.trim();
+                                  updateBlockStyle(selectedBlock.id, {
+                                    height: v ? Number(v) : undefined,
+                                  });
+                                }}
+                                placeholder="อัตโนมัติ (Auto)"
+                                className="h-8 text-[12px] font-mono"
+                              />
+                            </div>
                           </div>
                         )}
 

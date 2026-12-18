@@ -696,6 +696,7 @@ export type CustomPageBlockType =
   | 'stats'
   | 'accordion'
   | 'embed'
+  | 'html'
   | 'divider';
 
 export interface CustomPageBlockStyle {
@@ -706,6 +707,8 @@ export interface CustomPageBlockStyle {
   padding?: 'sm' | 'md' | 'lg';
   radius?: 'none' | 'md' | 'lg' | 'xl';
   fontSize?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Optional explicit height in px for 'html' or 'embed' blocks */
+  height?: number;
 }
 
 export interface CustomPageBlock {

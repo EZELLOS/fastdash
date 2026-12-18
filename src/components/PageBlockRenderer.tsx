@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ExternalLink,
   Info,
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Image as ImageIcon,
   Globe,
+  Code2,
 } from 'lucide-react';
 import { Card } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -76,6 +77,60 @@ function normalizeEmbedUrl(raw?: string): string {
   return trimmed;
 }
 
+function buildHtmlSrcDoc(rawCode: string, blockId: string): string {
+  const autoResizeScript = `
+<script>
+(function(){
+  function sendHeight(){
+    try {
+      var h = Math.max(
+        document.documentElement.scrollHeight || 0,
+        document.body ? document.body.scrollHeight : 0
+      );
+      window.parent.postMessage({ type: 'FASTFLOW_HTML_HEIGHT', blockId: ${JSON.stringify(blockId)}, height: h }, '*');
+    } catch(e) {}
+  }
+  window.addEventListener('load', sendHeight);
+  window.addEventListener('resize', sendHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+  setTimeout(sendHeight, 120);
+  setTimeout(sendHeight, 500);
+})();
+</script>`;
+
+  const trimmed = rawCode.trim();
+  const isFullDoc = /^<!doctype html/i.test(trimmed) || /^<html[\s>]/i.test(trimmed);
+  if (isFullDoc) {
+    return trimmed.includes('</body>')
+      ? trimmed.replace('</body>', `${autoResizeScript}</body>`)
+      : `${trimmed}${autoResizeScript}`;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #28243A;
+    background: transparent;
+  }
+</style>
+</head>
+<body>
+${trimmed}
+${autoResizeScript}
+</body>
+</html>`;
+}
+
 export const PageBlockRenderer: React.FC<PageBlockRendererProps> = ({
   block,
   onToggleChecklist,
@@ -84,6 +139,24 @@ export const PageBlockRenderer: React.FC<PageBlockRendererProps> = ({
   const [openAccordionId, setOpenAccordionId] = useState<string | null>(
     block.type === 'accordion' ? block.items?.[0]?.id ?? null : null
   );
+  const [autoHeight, setAutoHeight] = useState<number>(220);
+
+  useEffect(() => {
+    if (block.type !== 'html') return;
+    const onMsg = (ev: MessageEvent) => {
+      if (
+        ev.data &&
+        ev.data.type === 'FASTFLOW_HTML_HEIGHT' &&
+        ev.data.blockId === block.id &&
+        typeof ev.data.height === 'number' &&
+        ev.data.height > 20
+      ) {
+        setAutoHeight(Math.min(Math.max(ev.data.height + 8, 80), 2400));
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [block.id, block.type]);
 
   const st = block.style ?? {};
   const alignCls = getAlignClass(st.align);
@@ -432,6 +505,36 @@ export const PageBlockRenderer: React.FC<PageBlockRendererProps> = ({
           <div className="w-full h-44 rounded-[12px] bg-[#F5F1FD] border border-dashed border-[#C7B7F5] flex flex-col items-center justify-center gap-1.5 text-[#706C84]">
             <Globe className="w-7 h-7 text-[#9B87D8]" />
             <span className="text-[12px] font-medium">วางลิงก์ YouTube, Google Sheets, Looker Studio หรือ Figma ทางแถบซ้าย</span>
+          </div>
+        )}
+      </Card>
+    );
+  }
+
+  if (block.type === 'html') {
+    const code = (block.content ?? '').trim();
+    const resolvedHeight = st.height && st.height >= 60 ? st.height : autoHeight;
+    return (
+      <Card style={customBoxStyle} className={cn('h-full space-y-2', padCls, radCls)}>
+        {block.title && (
+          <h3 className={cn('text-[14.5px] font-bold', !st.textColor && 'text-[#28243A]')}>
+            {block.title}
+          </h3>
+        )}
+        {code ? (
+          <div className={cn('w-full overflow-hidden rounded-[10px]', !interactive && 'pointer-events-none')}>
+            <iframe
+              title={block.title || 'Custom HTML Widget'}
+              srcDoc={buildHtmlSrcDoc(code, block.id)}
+              sandbox="allow-scripts allow-forms allow-popups allow-modals"
+              style={{ height: `${resolvedHeight}px` }}
+              className="w-full border-0 bg-transparent block"
+            />
+          </div>
+        ) : (
+          <div className="w-full h-36 rounded-[12px] bg-[#F5F1FD] border border-dashed border-[#C7B7F5] flex flex-col items-center justify-center gap-1.5 text-[#706C84]">
+            <Code2 className="w-7 h-7 text-[#9B87D8]" />
+            <span className="text-[12px] font-medium">วางโค้ด HTML / CSS / JavaScript ทางแถบซ้ายเพื่อรันใช้งานจริง</span>
           </div>
         )}
       </Card>
