@@ -27,6 +27,7 @@ import { CredentialsPage } from '@/pages/CredentialsPage';
 import { GuidePage } from '@/pages/GuidePage';
 import { LoginPage } from '@/pages/LoginPage';
 import { CustomPageView } from '@/pages/CustomPageView';
+import { PageBuilderEditor } from '@/pages/PageBuilderEditor';
 
 const AUTH_SESSION_KEY = 'fastdash_auth_session_v1';
 const DEFAULT_REQUIRE_LOGIN = false; // Can be toggled live from Settings -> ควบคุมเว็บด้วยตัวเอง
@@ -106,6 +107,24 @@ const AppShell: React.FC = () => {
           path="/login"
           element={
             isAuthenticated ? <Navigate to="/" replace /> : <LoginPage onLoginSuccess={handleLoginSuccess} />
+          }
+        />
+
+        {/* Full-Screen Elementor Pro Visual Page Builder */}
+        <Route
+          path="/builder/:pageId"
+          element={
+            requireLogin && authChecking ? (
+              <div className="min-h-screen bg-ambient-mesh flex items-center justify-center">
+                <div className="liquid-glass-card rounded-2xl px-6 py-4 text-[13px] font-semibold text-[#402D7F]">
+                  กำลังตรวจสอบสิทธิ์การเข้าใช้งาน...
+                </div>
+              </div>
+            ) : !requireLogin || isAuthenticated ? (
+              <PageBuilderEditor />
+            ) : (
+              <LoginPage onLoginSuccess={handleLoginSuccess} />
+            )
           }
         />
 

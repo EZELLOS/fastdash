@@ -685,7 +685,28 @@ export interface SiteMenuOverride {
   group?: SiteMenuGroupKey;
 }
 
-export type CustomPageBlockType = 'heading' | 'text' | 'banner' | 'links' | 'checklist';
+export type CustomPageBlockType =
+  | 'heading'
+  | 'text'
+  | 'banner'
+  | 'links'
+  | 'checklist'
+  | 'image'
+  | 'button'
+  | 'stats'
+  | 'accordion'
+  | 'embed'
+  | 'divider';
+
+export interface CustomPageBlockStyle {
+  align?: 'left' | 'center' | 'right';
+  colSpan?: 4 | 6 | 8 | 12; // 12-column grid (12=full, 6=half, 4=1/3, 8=2/3)
+  bgColor?: string;
+  textColor?: string;
+  padding?: 'sm' | 'md' | 'lg';
+  radius?: 'none' | 'md' | 'lg' | 'xl';
+  fontSize?: 'sm' | 'md' | 'lg' | 'xl';
+}
 
 export interface CustomPageBlock {
   id: string;
@@ -693,7 +714,23 @@ export interface CustomPageBlock {
   title?: string;
   content?: string;
   tone?: 'purple' | 'success' | 'warning' | 'danger';
-  items?: Array<{ id: string; label: string; url?: string; done?: boolean }>;
+  /** Image URL or base64 for 'image' block */
+  imageUrl?: string;
+  /** Target URL for 'button' or 'embed' block */
+  url?: string;
+  /** Button variant */
+  buttonStyle?: 'primary' | 'secondary' | 'outline';
+  /** Visual styling & 12-col layout */
+  style?: CustomPageBlockStyle;
+  /** List items for links, checklist, stats (label + value), accordion (label + content) */
+  items?: Array<{
+    id: string;
+    label: string;
+    url?: string;
+    value?: string;
+    content?: string;
+    done?: boolean;
+  }>;
 }
 
 export interface CustomSitePage {
